@@ -399,6 +399,9 @@ const END_WORD: Record<Theme, Record<Exclude<AgentStatus, 'running'>, string>> =
   official: { completed: '回報', failed: '退件', stopped: '撤回' },
   blueprint: { completed: '回報', failed: '失敗', stopped: '已停止' },
   standard: { completed: '回報', failed: '失敗', stopped: '已停止' },
+  gitlog: { completed: '回報', failed: '失敗', stopped: '已停止' },
+  pert: { completed: '交回', failed: '中斷', stopped: '停止' },
+  pcb: { completed: '回報', failed: '失敗', stopped: '已停止' },
 }
 
 /** 某一列有哪些分支是直直穿過去的（不含這一列才分出或結束的那條） */

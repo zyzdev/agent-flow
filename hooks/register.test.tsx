@@ -3,7 +3,7 @@ import { expect, test } from 'claude-code/testing'
 import type { FlowAgent, Task } from '../types'
 
 import { buildGraph, textGraph } from './graph'
-import { fitDashboard } from './svg'
+import { PALETTES, fitDashboard } from './svg'
 import { LEGEND, TERM, cellStyle, colsOf, laneColor, runsOf, toneStyle, wrapCols } from './term'
 import type { View } from './graph'
 
@@ -249,7 +249,15 @@ test('外觀：/agent-flow-theme 依序切換或直接指定，reset 不會清�
   expect(await source()).toContain('工期尺寸線')
   expect(await run('agent-flow-theme')).toBe('Agent Flow 外觀：標準 Git 分支圖')
   expect(await source()).toContain('每條分支一種顏色')
+  expect(await run('agent-flow-theme')).toBe('Agent Flow 外觀：字元圖')
+  expect(await run('agent-flow-theme')).toBe('Agent Flow 外觀：要徑圖')
+  expect(await run('agent-flow-theme')).toBe('Agent Flow 外觀：電路板')
   expect(await run('agent-flow-theme')).toBe('Agent Flow 外觀：公文會簽')
+  expect(await run('agent-flow-theme', 'gitlog')).toBe('Agent Flow 外觀：字元圖')
+  expect(await run('agent-flow-theme', '要徑圖')).toBe('Agent Flow 外觀：要徑圖')
+  expect(await run('agent-flow-theme', 'pcb')).toBe('Agent Flow 外觀：電路板')
+  expect(await run('agent-flow-theme', 'git')).toBe('Agent Flow 外觀：標準 Git 分支圖')
+  expect(await run('agent-flow-theme', '彩虹')).toMatch(/字元圖、要徑圖、電路板/)
   expect(await run('agent-flow-theme', '藍晒圖')).toBe('Agent Flow 外觀：藍晒圖')
   expect(await run('agent-flow-theme', 'standard')).toBe('Agent Flow 外觀：標準 Git 分支圖')
   expect(await run('agent-flow-theme', '公文')).toBe('Agent Flow 外觀：公文會簽')
@@ -259,14 +267,14 @@ test('外觀：/agent-flow-theme 依序切換或直接指定，reset 不會清�
   expect(await source()).toContain('工期尺寸線')
 })
 
-test('三套外觀都有深淺兩組色票，字不小於 12px，只用純向量', async ($, on) => {
+test('六套外觀都有深淺兩組色票，字不小於 12px，只用純向量', async ($, on) => {
   engine(on, () => 1_000)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: '讀', status: 'in_progress' }], scope: 'first_task' })
   await $.agent.spawn(spawn('找'))
   await $.agent.spawn(spawn('停', undefined, 'Plan'))
   await $.agent.report(report('a2', 'stopped', '使用者停止'))
-  for (const look of ['公文', '藍晒圖', '標準']) {
+  for (const look of ['公文', '藍晒圖', '標準', '字元圖', '要徑圖', '電路板']) {
     await $.command.run({ command: 'agent-flow-theme', args: look } as never)
     for (const cols of [60, 100, 150]) {
       const ui = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: cols }, surface: 'desktop' })
@@ -718,6 +726,20 @@ const contrast = (a: string, b: string) => {
 }
 const blend = (fg: string, bg: string, op: number) =>
   `#${[1, 3, 5].map(i => Math.round(op * parseInt(fg.slice(i, i + 2), 16) + (1 - op) * parseInt(bg.slice(i, i + 2), 16)).toString(16).padStart(2, '0')).join('')}`
+
+test('新外觀的色票對比：文字 ≥ 4.5、線與記號 ≥ 3', () => {
+  for (const t of ['gitlog', 'pert', 'pcb'] as const)
+    for (const mode of ['light', 'dark'] as const) {
+      const p = PALETTES[t][mode]
+      const bg = p.bg!
+      for (const k of ['ink', 'ink2', 'run', 'fail']) expect([t, mode, k, contrast(p[k]!, bg) >= 4.5]).toEqual([t, mode, k, true])
+      if (t === 'gitlog') expect(contrast(p.failtx!, p.failbg!)).toBeGreaterThanOrEqual(4.5)
+      for (const k of ['mute', 'mark', 'l0', 'l1', 'l2', 'l3', 'l4', 'led', ...(t === 'pcb' ? ['grid'] : [])]) {
+        if (p[k] === undefined) continue
+        expect([t, mode, k, contrast(p[k]!, bg) >= 3]).toEqual([t, mode, k, true])
+      }
+    }
+})
 
 test('三套外觀都替分支上色：同時開著的分支各一色，失敗與停止改用狀態色', async ($, on) => {
   engine(on, () => 1_000)

@@ -7,8 +7,8 @@ import type { AgentStatus, FlowAgent, Task, TaskStatus, Theme } from '../types'
 import { EMPTY_NOTE, STATUS_WORD, TASK_WORD, buildFlow, buildGraph, clip, elapsed, esc, foldNote, headline, mainLabel, roleLegend, roleName, textW, wrapLines } from './graph'
 import type { Branch, Flow, Graph, Headline, View } from './graph'
 
-export const THEMES: Theme[] = ['official', 'blueprint', 'standard']
-export const THEME_WORD: Record<Theme, string> = { official: '公文會簽', blueprint: '藍晒圖', standard: '標準 Git 分支圖' }
+export const THEMES: Theme[] = ['official', 'blueprint', 'standard', 'gitlog', 'pert', 'pcb']
+export const THEME_WORD: Record<Theme, string> = { official: '公文會簽', blueprint: '藍晒圖', standard: '標準 Git 分支圖', gitlog: '字元圖', pert: '要徑圖', pcb: '電路板' }
 
 // ---------- 色票：每套外觀深淺各一，一個顏色只負責一件事 ----------
 
@@ -16,7 +16,7 @@ type Palette = Record<string, string>
 /** 分支色盤：l0 是主幹，l1–l4 四色依分支輪流（l5、l6 重複 l1、l2，留給舊的類別名） */
 const lanes = (l0: string, [l1, l2, l3, l4]: [string, string, string, string]) => ({ l0, l1, l2, l3, l4, l5: l1, l6: l2 })
 
-const PALETTES: Record<Theme, { dark: Palette; light: Palette }> = {
+export const PALETTES: Record<Theme, { dark: Palette; light: Palette }> = {
   // 公文會簽：米白紙、紅框、黑墨；朱紅只給「已回報」。分支用傳統顏料色（靛青、松綠、赭石、紫棠），不用朱紅系
   official: {
     light: { bg: '#f7f3ea', ink: '#22201c', ink2: '#5f594f', mute: '#93897a', rule: '#c0604d', mark: '#c8321e', onmark: '#f7f3ea', fail: '#22201c', stop: '#6c665c', run: '#22201c', done: '#22201c', grid: '#f7f3ea', grid2: '#f7f3ea', ...lanes('#22201c', ['#2c4f8a', '#2f6f55', '#8a5a24', '#6a4483']) },
@@ -32,19 +32,46 @@ const PALETTES: Record<Theme, { dark: Palette; light: Palette }> = {
     dark: { bg: '#1e1f24', ink: '#e8e9ed', ink2: '#a7aab3', mute: '#6c6f79', rule: '#383a42', mark: '#4aa3ff', onmark: '#1e1f24', fail: '#ff6b6b', stop: '#f0b44c', run: '#e8e9ed', done: '#e8e9ed', grid: '#1e1f24', grid2: '#1e1f24', l0: '#4aa3ff', l1: '#b67cff', l2: '#3fd0d8', l3: '#f07ac0', l4: '#6fd36f', l5: '#b67cff', l6: '#3fd0d8' },
     light: { bg: '#ffffff', ink: '#1d1f24', ink2: '#565a64', mute: '#858994', rule: '#e3e4e8', mark: '#1f6fd1', onmark: '#ffffff', fail: '#d1312f', stop: '#a35f00', run: '#1d1f24', done: '#1d1f24', grid: '#ffffff', grid2: '#ffffff', l0: '#1f6fd1', l1: '#8240d6', l2: '#00808c', l3: '#c0267a', l4: '#2e7d32', l5: '#8240d6', l6: '#00808c' },
   },
+  // 字元圖：淺色是連續報表紙（綠條、送紙孔），深色是暖黑底琥珀字的終端機。每條車道一色（git log --graph --color）；
+  // 失敗墊一塊 failbg、字用 failtx：淺色是紙底紅字，深色是琥珀底黑字（反白）
+  gitlog: {
+    light: { bg: '#fbfbf6', ink: '#141414', ink2: '#4f4f4a', mute: '#8a8a80', rule: '#b4b4a8', mark: '#141414', onmark: '#fbfbf6', fail: '#b81d16', stop: '#4f4f4a', run: '#141414', done: '#141414', grid: '#e3eedd', grid2: '#b4b4a8', failbg: '#fbfbf6', failtx: '#b81d16', ...lanes('#141414', ['#00708a', '#7a3fb8', '#2e7a32', '#2556c4']) },
+    dark: { bg: '#120c04', ink: '#ffb347', ink2: '#c08a3a', mute: '#7a5a2a', rule: '#3a2a12', mark: '#ffb347', onmark: '#120c04', fail: '#ffb347', stop: '#c08a3a', run: '#ffb347', done: '#ffb347', grid: '#120c04', grid2: '#3a2a12', failbg: '#ffb347', failtx: '#120c04', ...lanes('#ffb347', ['#6fd3e8', '#d59cff', '#8fdc7a', '#8fb4ff']) },
+  },
+  // 要徑圖：製圖白紙／石板底；要徑色只給主幹與要徑，一般活動是墨色，分支不分色
+  pert: {
+    light: { bg: '#f7f6f1', ink: '#1d1d1b', ink2: '#57554e', mute: '#8d8a80', rule: '#c9c6bc', mark: '#c4122f', onmark: '#f7f6f1', fail: '#1d1d1b', stop: '#57554e', run: '#1d1d1b', done: '#1d1d1b', grid: '#f7f6f1', grid2: '#f7f6f1', ...lanes('#c4122f', ['#1d1d1b', '#1d1d1b', '#1d1d1b', '#1d1d1b']) },
+    dark: { bg: '#15181c', ink: '#ebe8e1', ink2: '#aaa79f', mute: '#7b7e85', rule: '#33373d', mark: '#ff6b4d', onmark: '#15181c', fail: '#ebe8e1', stop: '#aaa79f', run: '#ebe8e1', done: '#ebe8e1', grid: '#15181c', grid2: '#15181c', ...lanes('#ff6b4d', ['#ebe8e1', '#ebe8e1', '#ebe8e1', '#ebe8e1']) },
+  },
+  // 電路板：白色／綠色防焊。走線一色（平行靠位置分）；金色只給焊點（回報）、LED 色只給執行中、紅只給失敗。
+  // grid 是底層走線（較暗、虛線），grid2 是安裝孔
+  pcb: {
+    light: { bg: '#f3f2ec', ink: '#1b1b18', ink2: '#4c4b43', mute: '#8a8775', rule: '#b9b6a5', mark: '#a8760c', onmark: '#f3f2ec', fail: '#c4321f', stop: '#4c4b43', run: '#1b1b18', done: '#1b1b18', grid: '#8f8c7c', grid2: '#dcdad2', led: '#0a7fb0', ...lanes('#8a8775', ['#8a8775', '#8a8775', '#8a8775', '#8a8775']) },
+    dark: { bg: '#0f3b2b', ink: '#f3f1e7', ink2: '#b8cabd', mute: '#57a67a', rule: '#2f6e4c', mark: '#e2b24e', onmark: '#0f3b2b', fail: '#ff7461', stop: '#b8cabd', run: '#f3f1e7', done: '#f3f1e7', grid: '#448f65', grid2: '#08130e', led: '#6fe0ff', ...lanes('#57a67a', ['#57a67a', '#57a67a', '#57a67a', '#57a67a']) },
+  },
 }
 
 const BODY_FONT = `'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif`
+/** 等寬字：字元圖整張用它，電路板的絲印編號也用它（系統字，不內嵌） */
+const MONO_FONT = `Menlo, 'SF Mono', ui-monospace, 'PingFang TC', monospace`
+/** 整張畫布的字：字元圖是等寬字，其他用內文字 */
+const FONT: Record<Theme, string> = { official: BODY_FONT, blueprint: BODY_FONT, standard: BODY_FONT, gitlog: MONO_FONT, pert: BODY_FONT, pcb: BODY_FONT }
 /** 公文會簽的標題用明體；系統沒有就退回 PingFang TC */
 const HEAD_FONT: Record<Theme, string> = {
   official: `'Songti TC', 'Noto Serif TC', 'PMingLiU', ${BODY_FONT}`,
   blueprint: BODY_FONT,
   standard: BODY_FONT,
+  gitlog: FONT.gitlog,
+  pert: FONT.pert,
+  pcb: FONT.pcb,
 }
 const WORDS: Record<Theme, { tasks: string; graph: string; results: string }> = {
   official: { tasks: '辦理事項', graph: '會簽流程', results: '會簽意見' },
   blueprint: { tasks: '任務', graph: '分支圖', results: '結果' },
   standard: { tasks: '任務', graph: '分支', results: '結果' },
+  gitlog: { tasks: '# 任務', graph: '# 分支', results: '# 回報' },
+  pert: { tasks: '任務', graph: '網路圖', results: '回報' },
+  pcb: { tasks: '任務', graph: '線路', results: '回報' },
 }
 
 /** 一次性動畫的時效（秒）：超過就畫成靜止的最終狀態 */
@@ -841,7 +868,7 @@ function shell(v: View, f: Flow, W: number, H: number, parts: string[]): string 
   const t = themeOf(v)
   const doneAge = f.allDone ? ageOf(v.now, f.endAt) : undefined
   const flip = t === 'blueprint' && doneAge !== undefined ? ` style="animation: negative 1.6s linear ${n(-doneAge)}s both"` : ''
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(W)} ${n(H)}" width="${n(W)}" height="${n(H)}" font-family="${BODY_FONT}"${flip}>
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(W)} ${n(H)}" width="${n(W)}" height="${n(H)}" font-family="${FONT[t]}"${flip}>
 ${style(t)}
 <rect width="${n(W)}" height="${n(H)}" class="f-bg"/>
 ${frame(t, W, H)}

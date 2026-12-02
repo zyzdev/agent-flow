@@ -58,6 +58,12 @@ const THEME_NAMES: Record<string, Theme> = {
   標準: 'standard',
   'git': 'standard',
   standard: 'standard',
+  字元圖: 'gitlog',
+  gitlog: 'gitlog',
+  要徑圖: 'pert',
+  pert: 'pert',
+  電路板: 'pcb',
+  pcb: 'pcb',
 }
 
 /** 不帶參數依序切換；帶名稱就直接換。認不得的名稱回 undefined */
@@ -277,8 +283,8 @@ export const register: Register = on => {
     })
     await $.command.register({
       name: 'agent-flow-theme',
-      description: '切換 Agent Flow 的外觀：公文、藍晒圖、標準；不帶參數就依序換',
-      argumentHint: '[公文|藍晒圖|標準]',
+      description: '切換 Agent Flow 的外觀：公文、藍晒圖、標準、字元圖、要徑圖、電路板；不帶參數就依序換',
+      argumentHint: '[公文|藍晒圖|標準|字元圖|要徑圖|電路板]',
     })
     const folder = String(e.cwd ?? '').replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? ''
     await update($, place, () => folder)
@@ -323,7 +329,7 @@ export const register: Register = on => {
   on('command.run', { command: 'agent-flow-theme' }, async ($, e) => {
     const cur = await read($, theme)
     const want = nextTheme(cur, e.args)
-    if (!want) return { text: `認不得「${e.args.trim()}」。可以用：公文、藍晒圖、標準（或 official、blueprint、standard）。` }
+    if (!want) return { text: `認不得「${e.args.trim()}」。可以用：公文、藍晒圖、標準、字元圖、要徑圖、電路板（或 official、blueprint、standard、gitlog、pert、pcb）。` }
     await update($, theme, () => want)
 
     return { text: `Agent Flow 外觀：${THEME_WORD[want]}` }

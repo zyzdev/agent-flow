@@ -18,8 +18,8 @@ export type Task = {
 /** 畫布字級 */
 export type Zoom = 'S' | 'M' | 'L' | 'XL'
 
-/** 畫布外觀：公文會簽（預設）、藍晒圖、標準 Git 分支圖 */
-export type Theme = 'official' | 'blueprint' | 'standard'
+/** 畫布外觀：公文會簽（預設）、藍晒圖、標準 Git 分支圖、字元圖、要徑圖、電路板 */
+export type Theme = 'official' | 'blueprint' | 'standard' | 'gitlog' | 'pert' | 'pcb'
 
 export type AgentStatus = 'running' | 'completed' | 'failed' | 'stopped'
 
