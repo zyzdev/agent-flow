@@ -1,0 +1,1593 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T12:00:00Z",
+  "title": "Design System: Agent Flow",
+  "extensions": {
+    "colorMeta": {
+      "official-dark-bg": {
+        "role": "neutral",
+        "displayName": "公文會簽・畫布底（深）",
+        "tonalRamp": [
+          "#060505",
+          "#0c0b0a",
+          "#11100e",
+          "#171613",
+          "#1d1b18",
+          "#615f5d",
+          "#a5a4a3",
+          "#dddddc"
+        ]
+      },
+      "official-dark-ink": {
+        "role": "neutral",
+        "displayName": "公文會簽・墨：主要線與字（深）",
+        "tonalRamp": [
+          "#2f2e2b",
+          "#5f5c56",
+          "#8e8a80",
+          "#beb8ab",
+          "#ede6d6",
+          "#f2eee2",
+          "#f8f5ef",
+          "#fcfbf9"
+        ]
+      },
+      "official-dark-ink2": {
+        "role": "neutral",
+        "displayName": "公文會簽・次要墨：中繼資訊、用時、摘要（深）",
+        "tonalRamp": [
+          "#24221f",
+          "#48453e",
+          "#6d675d",
+          "#918a7c",
+          "#b5ac9b",
+          "#cbc5b9",
+          "#e1ded7",
+          "#f4f3f0"
+        ]
+      },
+      "official-dark-mute": {
+        "role": "neutral",
+        "displayName": "公文會簽・淡墨：待辦點與引線（深）",
+        "tonalRamp": [
+          "#191714",
+          "#312e29",
+          "#4a453d",
+          "#625c52",
+          "#7b7366",
+          "#a39d94",
+          "#cac7c2",
+          "#ebeae8"
+        ]
+      },
+      "official-dark-rule": {
+        "role": "neutral",
+        "displayName": "公文會簽・框線與分隔線（深）",
+        "tonalRamp": [
+          "#2b1c18",
+          "#573730",
+          "#825348",
+          "#ae6e60",
+          "#d98a78",
+          "#e4ada0",
+          "#f0d0c9",
+          "#f9edeb"
+        ]
+      },
+      "official-dark-mark": {
+        "role": "primary",
+        "displayName": "公文會簽・朱紅印泥：只給已回報（深）",
+        "tonalRamp": [
+          "#2f120d",
+          "#5e241a",
+          "#8e3626",
+          "#bd4833",
+          "#ec5a40",
+          "#f28c79",
+          "#f7bdb3",
+          "#fce6e2"
+        ]
+      },
+      "official-dark-onmark": {
+        "role": "neutral",
+        "displayName": "公文會簽・印上的紙色字（深）",
+        "tonalRamp": [
+          "#060505",
+          "#0c0b0a",
+          "#11100e",
+          "#171613",
+          "#1d1b18",
+          "#615f5d",
+          "#a5a4a3",
+          "#dddddc"
+        ]
+      },
+      "official-dark-fail": {
+        "role": "tertiary",
+        "displayName": "公文會簽・失敗（＝墨，黑框退件）（深）",
+        "tonalRamp": [
+          "#2f2e2b",
+          "#5f5c56",
+          "#8e8a80",
+          "#beb8ab",
+          "#ede6d6",
+          "#f2eee2",
+          "#f8f5ef",
+          "#fcfbf9"
+        ]
+      },
+      "official-dark-stop": {
+        "role": "tertiary",
+        "displayName": "公文會簽・已停止（深）",
+        "tonalRamp": [
+          "#211f1c",
+          "#423f38",
+          "#645e55",
+          "#857e71",
+          "#a69d8d",
+          "#c1baaf",
+          "#dbd8d1",
+          "#f2f0ee"
+        ]
+      },
+      "official-dark-run": {
+        "role": "primary",
+        "displayName": "公文會簽・執行中文字（＝墨）（深）",
+        "tonalRamp": [
+          "#2f2e2b",
+          "#5f5c56",
+          "#8e8a80",
+          "#beb8ab",
+          "#ede6d6",
+          "#f2eee2",
+          "#f8f5ef",
+          "#fcfbf9"
+        ]
+      },
+      "official-dark-l1": {
+        "role": "primary",
+        "displayName": "公文會簽・分支色 1 靛青（深）",
+        "tonalRamp": [
+          "#1d232e",
+          "#39465c",
+          "#566a8a",
+          "#728db8",
+          "#8fb0e6",
+          "#b1c8ee",
+          "#d2dff5",
+          "#eef3fb"
+        ]
+      },
+      "official-dark-l2": {
+        "role": "primary",
+        "displayName": "公文會簽・分支色 2 松綠（深）",
+        "tonalRamp": [
+          "#192721",
+          "#334e41",
+          "#4c7662",
+          "#669d82",
+          "#7fc4a3",
+          "#a5d6bf",
+          "#cce7da",
+          "#ecf6f1"
+        ]
+      },
+      "official-dark-l3": {
+        "role": "primary",
+        "displayName": "公文會簽・分支色 3 赭石（深）",
+        "tonalRamp": [
+          "#2b2215",
+          "#57432a",
+          "#826540",
+          "#ae8655",
+          "#d9a86a",
+          "#e4c297",
+          "#f0dcc3",
+          "#f9f2e9"
+        ]
+      },
+      "official-dark-l4": {
+        "role": "primary",
+        "displayName": "公文會簽・分支色 4 紫棠（深）",
+        "tonalRamp": [
+          "#27202c",
+          "#4e4058",
+          "#756084",
+          "#9c80b0",
+          "#c3a0dc",
+          "#d5bce6",
+          "#e7d9f1",
+          "#f6f1fa"
+        ]
+      },
+      "official-light-bg": {
+        "role": "neutral",
+        "displayName": "公文會簽・畫布底（淺）",
+        "tonalRamp": [
+          "#31312f",
+          "#63615e",
+          "#94928c",
+          "#c6c2bb",
+          "#f7f3ea",
+          "#f9f7f0",
+          "#fcfaf7",
+          "#fefdfc"
+        ]
+      },
+      "official-light-ink": {
+        "role": "neutral",
+        "displayName": "公文會簽・墨：主要線與字（淺）",
+        "tonalRamp": [
+          "#070606",
+          "#0e0d0b",
+          "#141311",
+          "#1b1a16",
+          "#22201c",
+          "#646360",
+          "#a7a6a4",
+          "#dededd"
+        ]
+      },
+      "official-light-ink2": {
+        "role": "neutral",
+        "displayName": "公文會簽・次要墨：中繼資訊、用時、摘要（淺）",
+        "tonalRamp": [
+          "#131210",
+          "#262420",
+          "#39352f",
+          "#4c473f",
+          "#5f594f",
+          "#8f8b84",
+          "#bfbdb9",
+          "#e7e6e5"
+        ]
+      },
+      "official-light-mute": {
+        "role": "neutral",
+        "displayName": "公文會簽・淡墨：待辦點與引線（淺）",
+        "tonalRamp": [
+          "#1d1b18",
+          "#3b3731",
+          "#585249",
+          "#766e62",
+          "#93897a",
+          "#b3aca2",
+          "#d4d0ca",
+          "#efedeb"
+        ]
+      },
+      "official-light-rule": {
+        "role": "neutral",
+        "displayName": "公文會簽・框線與分隔線（淺）",
+        "tonalRamp": [
+          "#26130f",
+          "#4d261f",
+          "#733a2e",
+          "#9a4d3e",
+          "#c0604d",
+          "#d39082",
+          "#e6bfb8",
+          "#f6e7e4"
+        ]
+      },
+      "official-light-mark": {
+        "role": "primary",
+        "displayName": "公文會簽・朱紅印泥：只給已回報（淺）",
+        "tonalRamp": [
+          "#280a06",
+          "#50140c",
+          "#781e12",
+          "#a02818",
+          "#c8321e",
+          "#d87062",
+          "#e9ada5",
+          "#f7e0dd"
+        ]
+      },
+      "official-light-onmark": {
+        "role": "neutral",
+        "displayName": "公文會簽・印上的紙色字（淺）",
+        "tonalRamp": [
+          "#31312f",
+          "#63615e",
+          "#94928c",
+          "#c6c2bb",
+          "#f7f3ea",
+          "#f9f7f0",
+          "#fcfaf7",
+          "#fefdfc"
+        ]
+      },
+      "official-light-fail": {
+        "role": "tertiary",
+        "displayName": "公文會簽・失敗（＝墨，黑框退件）（淺）",
+        "tonalRamp": [
+          "#070606",
+          "#0e0d0b",
+          "#141311",
+          "#1b1a16",
+          "#22201c",
+          "#646360",
+          "#a7a6a4",
+          "#dededd"
+        ]
+      },
+      "official-light-stop": {
+        "role": "tertiary",
+        "displayName": "公文會簽・已停止（淺）",
+        "tonalRamp": [
+          "#161412",
+          "#2b2925",
+          "#413d37",
+          "#56524a",
+          "#6c665c",
+          "#98948d",
+          "#c4c2be",
+          "#e9e8e7"
+        ]
+      },
+      "official-light-run": {
+        "role": "primary",
+        "displayName": "公文會簽・執行中文字（＝墨）（淺）",
+        "tonalRamp": [
+          "#070606",
+          "#0e0d0b",
+          "#141311",
+          "#1b1a16",
+          "#22201c",
+          "#646360",
+          "#a7a6a4",
+          "#dededd"
+        ]
+      },
+      "official-light-l1": {
+        "role": "primary",
+        "displayName": "公文會簽・分支色 1 靛青（淺）",
+        "tonalRamp": [
+          "#09101c",
+          "#122037",
+          "#1a2f53",
+          "#233f6e",
+          "#2c4f8a",
+          "#6b84ad",
+          "#abb9d0",
+          "#dfe5ed"
+        ]
+      },
+      "official-light-l2": {
+        "role": "primary",
+        "displayName": "公文會簽・分支色 2 松綠（淺）",
+        "tonalRamp": [
+          "#091611",
+          "#132c22",
+          "#1c4333",
+          "#265944",
+          "#2f6f55",
+          "#6d9a88",
+          "#acc5bb",
+          "#e0e9e6"
+        ]
+      },
+      "official-light-l3": {
+        "role": "primary",
+        "displayName": "公文會簽・分支色 3 赭石（淺）",
+        "tonalRamp": [
+          "#1c1207",
+          "#37240e",
+          "#533616",
+          "#6e481d",
+          "#8a5a24",
+          "#ad8c66",
+          "#d0bda7",
+          "#ede6de"
+        ]
+      },
+      "official-light-l4": {
+        "role": "primary",
+        "displayName": "公文會簽・分支色 4 紫棠（淺）",
+        "tonalRamp": [
+          "#150e1a",
+          "#2a1b34",
+          "#40294f",
+          "#553669",
+          "#6a4483",
+          "#977ca8",
+          "#c3b4cd",
+          "#e9e3ec"
+        ]
+      },
+      "blueprint-dark-bg": {
+        "role": "neutral",
+        "displayName": "藍晒圖・畫布底（深）",
+        "tonalRamp": [
+          "#040c15",
+          "#07172b",
+          "#0b2340",
+          "#0e2e56",
+          "#123a6b",
+          "#597597",
+          "#a0b0c4",
+          "#dbe1e9"
+        ]
+      },
+      "blueprint-dark-ink": {
+        "role": "neutral",
+        "displayName": "藍晒圖・墨：主要線與字（深）",
+        "tonalRamp": [
+          "#303132",
+          "#5f6264",
+          "#8f9297",
+          "#bec3c9",
+          "#eef4fb",
+          "#f3f7fc",
+          "#f8fbfd",
+          "#fcfdfe"
+        ]
+      },
+      "blueprint-dark-ink2": {
+        "role": "neutral",
+        "displayName": "藍晒圖・次要墨：中繼資訊、用時、摘要（深）",
+        "tonalRamp": [
+          "#262a2e",
+          "#4b535d",
+          "#717d8b",
+          "#96a6ba",
+          "#bcd0e8",
+          "#d0deef",
+          "#e4ecf6",
+          "#f5f8fc"
+        ]
+      },
+      "blueprint-dark-mute": {
+        "role": "neutral",
+        "displayName": "藍晒圖・淡墨：待辦點與引線（深）",
+        "tonalRamp": [
+          "#192028",
+          "#334050",
+          "#4c5f79",
+          "#667fa1",
+          "#7f9fc9",
+          "#a5bcd9",
+          "#ccd9e9",
+          "#ecf1f7"
+        ]
+      },
+      "blueprint-dark-rule": {
+        "role": "neutral",
+        "displayName": "藍晒圖・框線與分隔線（深）",
+        "tonalRamp": [
+          "#22272d",
+          "#444e5b",
+          "#657588",
+          "#879cb6",
+          "#a9c3e3",
+          "#c3d5eb",
+          "#dde7f4",
+          "#f2f6fb"
+        ]
+      },
+      "blueprint-dark-fail": {
+        "role": "tertiary",
+        "displayName": "藍晒圖・修訂紅：只給失敗（深）",
+        "tonalRamp": [
+          "#331d1a",
+          "#663933",
+          "#99564d",
+          "#cc7266",
+          "#ff8f80",
+          "#ffb1a6",
+          "#ffd2cc",
+          "#ffeeec"
+        ]
+      },
+      "blueprint-dark-stop": {
+        "role": "tertiary",
+        "displayName": "藍晒圖・已停止（深）",
+        "tonalRamp": [
+          "#312712",
+          "#624e24",
+          "#937437",
+          "#c49b49",
+          "#f5c25b",
+          "#f8d48c",
+          "#fbe7bd",
+          "#fef6e6"
+        ]
+      },
+      "blueprint-dark-run": {
+        "role": "primary",
+        "displayName": "藍晒圖・執行中（深）",
+        "tonalRamp": [
+          "#333333",
+          "#666666",
+          "#999999",
+          "#cccccc",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "blueprint-dark-l1": {
+        "role": "primary",
+        "displayName": "藍晒圖・分支色 1 青（深）",
+        "tonalRamp": [
+          "#192d30",
+          "#335b60",
+          "#4c8890",
+          "#66b6c0",
+          "#7fe3f0",
+          "#a5ebf4",
+          "#ccf4f9",
+          "#ecfbfd"
+        ]
+      },
+      "blueprint-dark-l2": {
+        "role": "primary",
+        "displayName": "藍晒圖・分支色 2 紫（深）",
+        "tonalRamp": [
+          "#2b2733",
+          "#564e66",
+          "#807499",
+          "#ab9bcc",
+          "#d6c2ff",
+          "#e2d4ff",
+          "#efe7ff",
+          "#f9f6ff"
+        ]
+      },
+      "blueprint-dark-l3": {
+        "role": "primary",
+        "displayName": "藍晒圖・分支色 3 綠（深）",
+        "tonalRamp": [
+          "#213025",
+          "#42604a",
+          "#64906e",
+          "#85c093",
+          "#a6f0b8",
+          "#c1f4cd",
+          "#dbf9e3",
+          "#f2fdf4"
+        ]
+      },
+      "blueprint-dark-l4": {
+        "role": "primary",
+        "displayName": "藍晒圖・分支色 4 天藍（深）",
+        "tonalRamp": [
+          "#1f2833",
+          "#3e5066",
+          "#5e7899",
+          "#7da0cc",
+          "#9cc8ff",
+          "#bad8ff",
+          "#d7e9ff",
+          "#f0f7ff"
+        ]
+      },
+      "blueprint-dark-done": {
+        "role": "secondary",
+        "displayName": "藍晒圖・已合回的淡線（深）",
+        "tonalRamp": [
+          "#1d232b",
+          "#394657",
+          "#566a82",
+          "#728dae",
+          "#8fb0d9",
+          "#b1c8e4",
+          "#d2dff0",
+          "#eef3f9"
+        ]
+      },
+      "blueprint-dark-grid": {
+        "role": "secondary",
+        "displayName": "藍晒圖・細格線（深）",
+        "tonalRamp": [
+          "#050e18",
+          "#0a1c31",
+          "#0f2949",
+          "#143762",
+          "#19457a",
+          "#5e7da2",
+          "#a3b5ca",
+          "#dce3eb"
+        ]
+      },
+      "blueprint-dark-grid2": {
+        "role": "secondary",
+        "displayName": "藍晒圖・粗格線（深）",
+        "tonalRamp": [
+          "#07111c",
+          "#0e2138",
+          "#163254",
+          "#1d4270",
+          "#24538c",
+          "#6687ae",
+          "#a7bad1",
+          "#dee5ee"
+        ]
+      },
+      "blueprint-light-bg": {
+        "role": "neutral",
+        "displayName": "藍晒圖・畫布底（淺）",
+        "tonalRamp": [
+          "#323233",
+          "#636466",
+          "#959798",
+          "#c6c9cb",
+          "#f8fbfe",
+          "#fafcfe",
+          "#fcfdff",
+          "#fefeff"
+        ]
+      },
+      "blueprint-light-ink": {
+        "role": "neutral",
+        "displayName": "藍晒圖・墨：主要線與字（淺）",
+        "tonalRamp": [
+          "#040e19",
+          "#081c32",
+          "#0d294c",
+          "#113765",
+          "#15457e",
+          "#5b7da5",
+          "#a1b5cb",
+          "#dce3ec"
+        ]
+      },
+      "blueprint-light-ink2": {
+        "role": "neutral",
+        "displayName": "藍晒圖・次要墨：中繼資訊、用時、摘要（淺）",
+        "tonalRamp": [
+          "#0c141d",
+          "#17273b",
+          "#233b58",
+          "#2e4e76",
+          "#3a6293",
+          "#7591b3",
+          "#b0c0d4",
+          "#e1e7ef"
+        ]
+      },
+      "blueprint-light-mute": {
+        "role": "neutral",
+        "displayName": "藍晒圖・淡墨：待辦點與引線（淺）",
+        "tonalRamp": [
+          "#151c25",
+          "#2a384a",
+          "#40546e",
+          "#557093",
+          "#6a8cb8",
+          "#97aecd",
+          "#c3d1e3",
+          "#e9eef4"
+        ]
+      },
+      "blueprint-light-rule": {
+        "role": "neutral",
+        "displayName": "藍晒圖・框線與分隔線（淺）",
+        "tonalRamp": [
+          "#151c25",
+          "#2a384a",
+          "#40546e",
+          "#557093",
+          "#6a8cb8",
+          "#97aecd",
+          "#c3d1e3",
+          "#e9eef4"
+        ]
+      },
+      "blueprint-light-fail": {
+        "role": "tertiary",
+        "displayName": "藍晒圖・修訂紅：只給失敗（淺）",
+        "tonalRamp": [
+          "#270908",
+          "#4e1311",
+          "#761c19",
+          "#9d2622",
+          "#c42f2a",
+          "#d66d6a",
+          "#e7acaa",
+          "#f6e0df"
+        ]
+      },
+      "blueprint-light-stop": {
+        "role": "tertiary",
+        "displayName": "藍晒圖・已停止（淺）",
+        "tonalRamp": [
+          "#1e1300",
+          "#3c2600",
+          "#5a3900",
+          "#784c00",
+          "#965f00",
+          "#b68f4c",
+          "#d5bf99",
+          "#efe7d9"
+        ]
+      },
+      "blueprint-light-run": {
+        "role": "primary",
+        "displayName": "藍晒圖・執行中（淺）",
+        "tonalRamp": [
+          "#020a14",
+          "#041529",
+          "#071f3d",
+          "#092a52",
+          "#0b3466",
+          "#547194",
+          "#9daec2",
+          "#dae1e8"
+        ]
+      },
+      "blueprint-light-l1": {
+        "role": "primary",
+        "displayName": "藍晒圖・分支色 1 青（淺）",
+        "tonalRamp": [
+          "#02171b",
+          "#042e35",
+          "#074450",
+          "#095b6a",
+          "#0b7285",
+          "#549caa",
+          "#9dc7ce",
+          "#daeaed"
+        ]
+      },
+      "blueprint-light-l2": {
+        "role": "primary",
+        "displayName": "藍晒圖・分支色 2 紫（淺）",
+        "tonalRamp": [
+          "#120d21",
+          "#241941",
+          "#372662",
+          "#493282",
+          "#5b3fa3",
+          "#8c79bf",
+          "#bdb2da",
+          "#e6e2f1"
+        ]
+      },
+      "blueprint-light-l3": {
+        "role": "primary",
+        "displayName": "藍晒圖・分支色 3 綠（淺）",
+        "tonalRamp": [
+          "#09180c",
+          "#113118",
+          "#1a4925",
+          "#226231",
+          "#2b7a3d",
+          "#6ba277",
+          "#aacab1",
+          "#dfebe2"
+        ]
+      },
+      "blueprint-light-l4": {
+        "role": "primary",
+        "displayName": "藍晒圖・分支色 4 天藍（淺）",
+        "tonalRamp": [
+          "#0c122c",
+          "#182458",
+          "#233783",
+          "#2f49af",
+          "#3b5bdb",
+          "#768ce6",
+          "#b1bdf1",
+          "#e2e6fa"
+        ]
+      },
+      "blueprint-light-done": {
+        "role": "secondary",
+        "displayName": "藍晒圖・已合回的淡線（淺）",
+        "tonalRamp": [
+          "#151c25",
+          "#2a384a",
+          "#40546e",
+          "#557093",
+          "#6a8cb8",
+          "#97aecd",
+          "#c3d1e3",
+          "#e9eef4"
+        ]
+      },
+      "blueprint-light-grid": {
+        "role": "secondary",
+        "displayName": "藍晒圖・細格線（淺）",
+        "tonalRamp": [
+          "#2e2f31",
+          "#5b5f63",
+          "#898e94",
+          "#b6bec6",
+          "#e4edf7",
+          "#ecf2f9",
+          "#f4f8fc",
+          "#fbfcfe"
+        ]
+      },
+      "blueprint-light-grid2": {
+        "role": "secondary",
+        "displayName": "藍晒圖・粗格線（淺）",
+        "tonalRamp": [
+          "#292c30",
+          "#53585f",
+          "#7c848f",
+          "#a6b0be",
+          "#cfdcee",
+          "#dde6f3",
+          "#ecf1f8",
+          "#f8fafc"
+        ]
+      },
+      "standard-dark-bg": {
+        "role": "neutral",
+        "displayName": "標準・畫布底（深）",
+        "tonalRamp": [
+          "#060607",
+          "#0c0c0e",
+          "#121316",
+          "#18191d",
+          "#1e1f24",
+          "#626266",
+          "#a5a5a7",
+          "#ddddde"
+        ]
+      },
+      "standard-dark-ink": {
+        "role": "neutral",
+        "displayName": "標準・墨：主要線與字（深）",
+        "tonalRamp": [
+          "#2e2f2f",
+          "#5d5d5f",
+          "#8b8c8e",
+          "#bababe",
+          "#e8e9ed",
+          "#eff0f2",
+          "#f6f6f8",
+          "#fcfcfc"
+        ]
+      },
+      "standard-dark-ink2": {
+        "role": "neutral",
+        "displayName": "標準・次要墨：中繼資訊、用時、摘要（深）",
+        "tonalRamp": [
+          "#212224",
+          "#434448",
+          "#64666b",
+          "#86888f",
+          "#a7aab3",
+          "#c1c4ca",
+          "#dcdde1",
+          "#f2f2f4"
+        ]
+      },
+      "standard-dark-mute": {
+        "role": "neutral",
+        "displayName": "標準・淡墨：待辦點與引線（深）",
+        "tonalRamp": [
+          "#161618",
+          "#2b2c30",
+          "#414349",
+          "#565961",
+          "#6c6f79",
+          "#989aa1",
+          "#c4c5c9",
+          "#e9e9eb"
+        ]
+      },
+      "standard-dark-rule": {
+        "role": "neutral",
+        "displayName": "標準・框線與分隔線（深）",
+        "tonalRamp": [
+          "#0b0c0d",
+          "#16171a",
+          "#222328",
+          "#2d2e35",
+          "#383a42",
+          "#74757b",
+          "#afb0b3",
+          "#e1e1e3"
+        ]
+      },
+      "standard-dark-fail": {
+        "role": "tertiary",
+        "displayName": "標準・失敗（深）",
+        "tonalRamp": [
+          "#331515",
+          "#662b2b",
+          "#994040",
+          "#cc5656",
+          "#ff6b6b",
+          "#ff9797",
+          "#ffc4c4",
+          "#ffe9e9"
+        ]
+      },
+      "standard-dark-stop": {
+        "role": "tertiary",
+        "displayName": "標準・已停止（深）",
+        "tonalRamp": [
+          "#30240f",
+          "#60481e",
+          "#906c2e",
+          "#c0903d",
+          "#f0b44c",
+          "#f4ca82",
+          "#f9e1b7",
+          "#fdf4e4"
+        ]
+      },
+      "standard-dark-l0": {
+        "role": "primary",
+        "displayName": "標準・主幹分支色（深）",
+        "tonalRamp": [
+          "#0f2133",
+          "#1e4166",
+          "#2c6299",
+          "#3b82cc",
+          "#4aa3ff",
+          "#80bfff",
+          "#b7daff",
+          "#e4f1ff"
+        ]
+      },
+      "standard-dark-l1": {
+        "role": "primary",
+        "displayName": "標準・分支色 1（深）",
+        "tonalRamp": [
+          "#241933",
+          "#493266",
+          "#6d4a99",
+          "#9263cc",
+          "#b67cff",
+          "#cca3ff",
+          "#e2cbff",
+          "#f4ebff"
+        ]
+      },
+      "standard-dark-l2": {
+        "role": "primary",
+        "displayName": "標準・分支色 2（深）",
+        "tonalRamp": [
+          "#0d2a2b",
+          "#195356",
+          "#267d82",
+          "#32a6ad",
+          "#3fd0d8",
+          "#79dee4",
+          "#b2ecef",
+          "#e2f8f9"
+        ]
+      },
+      "standard-dark-l3": {
+        "role": "primary",
+        "displayName": "標準・分支色 3（深）",
+        "tonalRamp": [
+          "#301826",
+          "#60314d",
+          "#904973",
+          "#c0629a",
+          "#f07ac0",
+          "#f4a2d3",
+          "#f9cae6",
+          "#fdebf6"
+        ]
+      },
+      "standard-dark-l4": {
+        "role": "primary",
+        "displayName": "標準・分支色 4（深）",
+        "tonalRamp": [
+          "#162a16",
+          "#2c542c",
+          "#437f43",
+          "#59a959",
+          "#6fd36f",
+          "#9ae09a",
+          "#c5edc5",
+          "#e9f8e9"
+        ]
+      },
+      "standard-light-bg": {
+        "role": "neutral",
+        "displayName": "標準・畫布底（淺）",
+        "tonalRamp": [
+          "#333333",
+          "#666666",
+          "#999999",
+          "#cccccc",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "standard-light-ink": {
+        "role": "neutral",
+        "displayName": "標準・墨：主要線與字（淺）",
+        "tonalRamp": [
+          "#060607",
+          "#0c0c0e",
+          "#111316",
+          "#17191d",
+          "#1d1f24",
+          "#616266",
+          "#a5a5a7",
+          "#ddddde"
+        ]
+      },
+      "standard-light-ink2": {
+        "role": "neutral",
+        "displayName": "標準・次要墨：中繼資訊、用時、摘要（淺）",
+        "tonalRamp": [
+          "#111214",
+          "#222428",
+          "#34363c",
+          "#454850",
+          "#565a64",
+          "#898c92",
+          "#bbbdc1",
+          "#e6e6e8"
+        ]
+      },
+      "standard-light-mute": {
+        "role": "neutral",
+        "displayName": "標準・淡墨：待辦點與引線（淺）",
+        "tonalRamp": [
+          "#1b1b1e",
+          "#35373b",
+          "#505259",
+          "#6a6e76",
+          "#858994",
+          "#aaacb4",
+          "#ced0d4",
+          "#ededef"
+        ]
+      },
+      "standard-light-rule": {
+        "role": "neutral",
+        "displayName": "標準・框線與分隔線（淺）",
+        "tonalRamp": [
+          "#2d2e2e",
+          "#5b5b5d",
+          "#88898b",
+          "#b6b6ba",
+          "#e3e4e8",
+          "#ebecef",
+          "#f4f4f6",
+          "#fbfbfc"
+        ]
+      },
+      "standard-light-fail": {
+        "role": "tertiary",
+        "displayName": "標準・失敗（淺）",
+        "tonalRamp": [
+          "#2a0a09",
+          "#541413",
+          "#7d1d1c",
+          "#a72726",
+          "#d1312f",
+          "#df6f6d",
+          "#edadac",
+          "#f8e0e0"
+        ]
+      },
+      "standard-light-stop": {
+        "role": "tertiary",
+        "displayName": "標準・已停止（淺）",
+        "tonalRamp": [
+          "#211300",
+          "#412600",
+          "#623900",
+          "#824c00",
+          "#a35f00",
+          "#bf8f4c",
+          "#dabf99",
+          "#f1e7d9"
+        ]
+      },
+      "standard-light-l0": {
+        "role": "primary",
+        "displayName": "標準・主幹分支色（淺）",
+        "tonalRamp": [
+          "#06162a",
+          "#0c2c54",
+          "#13437d",
+          "#1959a7",
+          "#1f6fd1",
+          "#629adf",
+          "#a5c5ed",
+          "#dde9f8"
+        ]
+      },
+      "standard-light-l1": {
+        "role": "primary",
+        "displayName": "標準・分支色 1（淺）",
+        "tonalRamp": [
+          "#1a0d2b",
+          "#341a56",
+          "#4e2680",
+          "#6833ab",
+          "#8240d6",
+          "#a879e2",
+          "#cdb3ef",
+          "#ece2f9"
+        ]
+      },
+      "standard-light-l2": {
+        "role": "primary",
+        "displayName": "標準・分支色 2（淺）",
+        "tonalRamp": [
+          "#001a1c",
+          "#003338",
+          "#004d54",
+          "#006670",
+          "#00808c",
+          "#4ca6ae",
+          "#99ccd1",
+          "#d9ecee"
+        ]
+      },
+      "standard-light-l3": {
+        "role": "primary",
+        "displayName": "標準・分支色 3（淺）",
+        "tonalRamp": [
+          "#260818",
+          "#4d0f31",
+          "#731749",
+          "#9a1e62",
+          "#c0267a",
+          "#d367a2",
+          "#e6a8ca",
+          "#f6deeb"
+        ]
+      },
+      "standard-light-l4": {
+        "role": "primary",
+        "displayName": "標準・分支色 4（淺）",
+        "tonalRamp": [
+          "#09190a",
+          "#123214",
+          "#1c4b1e",
+          "#256428",
+          "#2e7d32",
+          "#6da470",
+          "#abcbad",
+          "#e0ece0"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "finale": {
+        "displayName": "Finale",
+        "purpose": "全部完成時現況的結算標題，最多兩行。"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "現況標題「現在：任務名」，最多兩行。"
+      },
+      "task-row": {
+        "displayName": "Task row",
+        "purpose": "分支圖主幹上的任務名，比代理名大一級；公文會簽也用於區塊標題。"
+      },
+      "task-list": {
+        "displayName": "Task list",
+        "purpose": "任務清單，進行中 700。"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "代理標籤、中繼資訊、現在列、結束列。"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "用時、摘要、圖例；12px 是全系統下限。"
+      },
+      "official-head": {
+        "displayName": "公文明體",
+        "purpose": "只在公文會簽：標題、任務名、區塊標題、印文。"
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.22,1,.36,1)",
+        "purpose": "所有一次性事件動畫的減速曲線，不回彈。"
+      },
+      {
+        "name": "one-shot",
+        "value": "1.6s",
+        "purpose": "事件動畫的時效；超過就畫最終狀態。"
+      },
+      {
+        "name": "stagger",
+        "value": "0.15s",
+        "purpose": "同時發生的事件依先後錯開，最多 3 階。"
+      },
+      {
+        "name": "draw-fork",
+        "value": "0.35s",
+        "purpose": "派出時的斜段（pathLength 1、dashoffset 1→0）。"
+      },
+      {
+        "name": "draw-lane",
+        "value": "0.5s, delay 0.3s",
+        "purpose": "派出後分支往下長。"
+      },
+      {
+        "name": "draw-merge",
+        "value": "0.45s",
+        "purpose": "回報時斜回派它的人。"
+      },
+      {
+        "name": "stamp",
+        "value": "0.5s merge / 0.4s end / 0.6s 結案",
+        "purpose": "公文會簽的印：scale 1.9 → 0.94（60%）→ 1。"
+      },
+      {
+        "name": "pop",
+        "value": "0.35s merge / 0.4s end, task dot",
+        "purpose": "藍晒圖與標準的記號、所有外觀的任務點：scale 0.4 淡入。"
+      },
+      {
+        "name": "fade",
+        "value": "0.4s (label, dim line) / 0.3s (run tail, delay 0.75s)",
+        "purpose": "標籤、尺寸線、執行中尾端出現。"
+      },
+      {
+        "name": "grow",
+        "value": "0.4s summary (delay 0.6s) / 0.6s standard finale",
+        "purpose": "從上方 5px 淡入。"
+      },
+      {
+        "name": "breathe",
+        "value": "2s ease-in-out infinite, opacity 1↔0.3",
+        "purpose": "執行中分支的尾端。"
+      },
+      {
+        "name": "flow",
+        "value": "2s linear infinite, dasharray 0.05 0.35",
+        "purpose": "主 session 處理中時主幹上的 bg 色亮光（線寬 40%、opacity 0.55）。"
+      },
+      {
+        "name": "loop-phase",
+        "value": "-(now/1000 % 4)s",
+        "purpose": "循環動畫以牆上時鐘定相位，每 2 秒重畫接得上。"
+      },
+      {
+        "name": "negative",
+        "value": "1.6s linear, keyframes 4%–72%",
+        "purpose": "藍晒圖全部完成：自訂屬性離散換成另一模式的色票。"
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation: none",
+        "purpose": "prefers-reduced-motion: reduce 時全部關閉。"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "≥1000px 設計寬度（放大下限 980px）"
+      },
+      {
+        "name": "mid",
+        "value": "≥620px 設計寬度（放大下限 600px）"
+      },
+      {
+        "name": "narrow",
+        "value": "<620px（放大下限 380px）"
+      }
+    ],
+    "zoom": {
+      "S": 0.85,
+      "M": 1,
+      "L": 1.2,
+      "XL": 1.4,
+      "maxEnlarge": 1.6,
+      "maxShrink": 0.8
+    },
+    "themes": {
+      "official": {
+        "name": "公文會簽",
+        "default": true,
+        "light": {
+          "bg": "#f7f3ea",
+          "ink": "#22201c",
+          "ink2": "#5f594f",
+          "mute": "#93897a",
+          "rule": "#c0604d",
+          "mark": "#c8321e",
+          "onmark": "#f7f3ea",
+          "fail": "#22201c",
+          "stop": "#6c665c",
+          "run": "#22201c",
+          "done": "#22201c",
+          "grid": "#f7f3ea",
+          "grid2": "#f7f3ea",
+          "l0": "#22201c",
+          "l1": "#2c4f8a",
+          "l2": "#2f6f55",
+          "l3": "#8a5a24",
+          "l4": "#6a4483",
+          "l5": "#2c4f8a",
+          "l6": "#2f6f55"
+        },
+        "dark": {
+          "bg": "#1d1b18",
+          "ink": "#ede6d6",
+          "ink2": "#b5ac9b",
+          "mute": "#7b7366",
+          "rule": "#d98a78",
+          "mark": "#ec5a40",
+          "onmark": "#1d1b18",
+          "fail": "#ede6d6",
+          "stop": "#a69d8d",
+          "run": "#ede6d6",
+          "done": "#ede6d6",
+          "grid": "#1d1b18",
+          "grid2": "#1d1b18",
+          "l0": "#ede6d6",
+          "l1": "#8fb0e6",
+          "l2": "#7fc4a3",
+          "l3": "#d9a86a",
+          "l4": "#c3a0dc",
+          "l5": "#8fb0e6",
+          "l6": "#7fc4a3"
+        },
+        "unusedKeys": [
+          "done",
+          "grid",
+          "grid2",
+          "l0-l6"
+        ],
+        "headFont": "'Songti TC', 'Noto Serif TC', 'PMingLiU', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif",
+        "words": {
+          "tasks": "辦理事項",
+          "graph": "會簽流程",
+          "results": "會簽意見"
+        },
+        "signature": "合併處蓋微傾 −7° 的朱紅「回報」方印；退件黑框、撤回灰框",
+        "finale": "現況右上角蓋 64px「結案」朱印（stamp 0.6s）"
+      },
+      "blueprint": {
+        "name": "藍晒圖",
+        "dark": {
+          "bg": "#123a6b",
+          "ink": "#eef4fb",
+          "ink2": "#bcd0e8",
+          "mute": "#7f9fc9",
+          "rule": "#a9c3e3",
+          "mark": "#eef4fb",
+          "onmark": "#123a6b",
+          "fail": "#ff8f80",
+          "stop": "#f5c25b",
+          "run": "#ffffff",
+          "done": "#8fb0d9",
+          "grid": "#19457a",
+          "grid2": "#24538c",
+          "l0": "#eef4fb",
+          "l1": "#7fe3f0",
+          "l2": "#d6c2ff",
+          "l3": "#a6f0b8",
+          "l4": "#9cc8ff",
+          "l5": "#7fe3f0",
+          "l6": "#d6c2ff"
+        },
+        "light": {
+          "bg": "#f8fbfe",
+          "ink": "#15457e",
+          "ink2": "#3a6293",
+          "mute": "#6a8cb8",
+          "rule": "#6a8cb8",
+          "mark": "#15457e",
+          "onmark": "#f8fbfe",
+          "fail": "#c42f2a",
+          "stop": "#965f00",
+          "run": "#0b3466",
+          "done": "#6a8cb8",
+          "grid": "#e4edf7",
+          "grid2": "#cfdcee",
+          "l0": "#15457e",
+          "l1": "#0b7285",
+          "l2": "#5b3fa3",
+          "l3": "#2b7a3d",
+          "l4": "#3b5bdb",
+          "l5": "#0b7285",
+          "l6": "#5b3fa3"
+        },
+        "unusedKeys": [
+          "mark",
+          "onmark",
+          "l0-l6"
+        ],
+        "headFont": null,
+        "words": {
+          "tasks": "任務",
+          "graph": "分支圖",
+          "results": "結果"
+        },
+        "signature": "每條分支旁的工期尺寸線＋340×90 製圖標題欄",
+        "finale": "整張反相一次（negative 1.6s linear，4%–72%）"
+      },
+      "standard": {
+        "name": "標準 Git 分支圖",
+        "dark": {
+          "bg": "#1e1f24",
+          "ink": "#e8e9ed",
+          "ink2": "#a7aab3",
+          "mute": "#6c6f79",
+          "rule": "#383a42",
+          "mark": "#4aa3ff",
+          "onmark": "#1e1f24",
+          "fail": "#ff6b6b",
+          "stop": "#f0b44c",
+          "run": "#e8e9ed",
+          "done": "#e8e9ed",
+          "grid": "#1e1f24",
+          "grid2": "#1e1f24",
+          "l0": "#4aa3ff",
+          "l1": "#b67cff",
+          "l2": "#3fd0d8",
+          "l3": "#f07ac0",
+          "l4": "#6fd36f",
+          "l5": "#b67cff",
+          "l6": "#3fd0d8"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "ink": "#1d1f24",
+          "ink2": "#565a64",
+          "mute": "#858994",
+          "rule": "#e3e4e8",
+          "mark": "#1f6fd1",
+          "onmark": "#ffffff",
+          "fail": "#d1312f",
+          "stop": "#a35f00",
+          "run": "#1d1f24",
+          "done": "#1d1f24",
+          "grid": "#ffffff",
+          "grid2": "#ffffff",
+          "l0": "#1f6fd1",
+          "l1": "#8240d6",
+          "l2": "#00808c",
+          "l3": "#c0267a",
+          "l4": "#2e7d32",
+          "l5": "#8240d6",
+          "l6": "#00808c"
+        },
+        "unusedKeys": [
+          "mark",
+          "onmark",
+          "run",
+          "done",
+          "grid",
+          "grid2",
+          "l5",
+          "l6"
+        ],
+        "headFont": null,
+        "words": {
+          "tasks": "任務",
+          "graph": "分支",
+          "results": "結果"
+        },
+        "signature": "每條分支一色（l1–l4 輪流，不用紅與琥珀系）",
+        "finale": "結算標題 grow 0.6s"
+      }
+    }
+  },
+  "components": [
+    {
+      "name": "公文會簽：回報朱印",
+      "kind": "custom",
+      "refersTo": "stamp-reported",
+      "description": "合併處蓋的 28px 朱紅「回報」方印，微傾 −7°；朱紅只給已回報。",
+      "html": "<svg class=\"ds-svg ds-off\" viewBox=\"0 0 160 70\"><path d=\"M18 8 V62\" class=\"ds-ink\" stroke-width=\"3.5\"/><path d=\"M58 14 V30 L38 50 H18\" class=\"ds-ink\" stroke-width=\"2.5\" fill=\"none\"/><g transform=\"translate(18 50) rotate(-7)\"><rect x=\"-14\" y=\"-14\" width=\"28\" height=\"28\" rx=\"2.5\" class=\"ds-mark\"/><text y=\"-1\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"700\" class=\"ds-onmark\">回</text><text y=\"10.8\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"700\" class=\"ds-onmark\">報</text></g><text x=\"76\" y=\"54\" font-size=\"13\" font-weight=\"700\" class=\"ds-t\">探索 回報</text></svg>",
+      "css": ".ds-svg{width:100%;max-width:360px;font-family:'PingFang TC','Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-off{--bg:#1d1b18;--ink:#ede6d6;--ink2:#b5ac9b;--mute:#7b7366;--rule:#d98a78;--mark:#ec5a40;--onmark:#1d1b18;--stop:#a69d8d;background:var(--bg)}@media (prefers-color-scheme: light){.ds-off{--bg:#f7f3ea;--ink:#22201c;--ink2:#5f594f;--mute:#93897a;--rule:#c0604d;--mark:#c8321e;--onmark:#f7f3ea;--stop:#6c665c}}.ds-ink{stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}.ds-mark{fill:var(--mark)}.ds-onmark{fill:var(--onmark);font-family:'Songti TC','Noto Serif TC','PMingLiU','PingFang TC',sans-serif}.ds-t{fill:var(--ink2)}"
+    },
+    {
+      "name": "公文會簽：退件與撤回",
+      "kind": "custom",
+      "refersTo": "stamp-rejected",
+      "description": "失敗蓋墨色框「退件」，停止蓋灰框「撤回」；外框 2px、紙色底，不合回。",
+      "html": "<svg class=\"ds-svg ds-off\" viewBox=\"0 0 160 50\"><g transform=\"translate(24 25) rotate(-7)\"><rect x=\"-13\" y=\"-13\" width=\"26\" height=\"26\" rx=\"2.5\" class=\"ds-box ds-fail\"/><text y=\"-1\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"700\" class=\"ds-tf\">退</text><text y=\"10.8\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"700\" class=\"ds-tf\">件</text></g><g transform=\"translate(80 25) rotate(-7)\"><rect x=\"-13\" y=\"-13\" width=\"26\" height=\"26\" rx=\"2.5\" class=\"ds-box ds-stop\"/><text y=\"-1\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"700\" class=\"ds-ts\">撤</text><text y=\"10.8\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"700\" class=\"ds-ts\">回</text></g></svg>",
+      "css": ".ds-svg{width:100%;max-width:360px;font-family:'PingFang TC','Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-off{--bg:#1d1b18;--ink:#ede6d6;--ink2:#b5ac9b;--mute:#7b7366;--rule:#d98a78;--mark:#ec5a40;--onmark:#1d1b18;--stop:#a69d8d;background:var(--bg)}@media (prefers-color-scheme: light){.ds-off{--bg:#f7f3ea;--ink:#22201c;--ink2:#5f594f;--mute:#93897a;--rule:#c0604d;--mark:#c8321e;--onmark:#f7f3ea;--stop:#6c665c}}.ds-box{fill:var(--bg);stroke-width:2}.ds-fail{stroke:var(--ink)}.ds-stop{stroke:var(--stop)}.ds-tf{fill:var(--ink);font-family:'Songti TC','Noto Serif TC','PMingLiU','PingFang TC',sans-serif}.ds-ts{fill:var(--stop);font-family:'Songti TC','Noto Serif TC','PMingLiU','PingFang TC',sans-serif}"
+    },
+    {
+      "name": "公文會簽：任務點",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "方形任務點：待辦淡墨細框、進行中 3px 粗框、完成框內實心小方塊；虛線引到明體任務名。",
+      "html": "<svg class=\"ds-svg ds-off\" viewBox=\"0 0 220 40\"><rect x=\"11.5\" y=\"13.5\" width=\"13\" height=\"13\" class=\"ds-p\"/><rect x=\"50\" y=\"12\" width=\"16\" height=\"16\" class=\"ds-r\"/><rect x=\"90\" y=\"12\" width=\"16\" height=\"16\" class=\"ds-d\"/><rect x=\"94.4\" y=\"16.4\" width=\"7.2\" height=\"7.2\" class=\"ds-df\"/><path d=\"M111 20 H130\" class=\"ds-lead\"/><text x=\"134\" y=\"25.5\" font-size=\"15\" font-weight=\"700\" class=\"ds-name\">1 讀懂程式</text></svg>",
+      "css": ".ds-svg{width:100%;max-width:360px;font-family:'PingFang TC','Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-off{--bg:#1d1b18;--ink:#ede6d6;--ink2:#b5ac9b;--mute:#7b7366;--rule:#d98a78;--mark:#ec5a40;--onmark:#1d1b18;--stop:#a69d8d;background:var(--bg)}@media (prefers-color-scheme: light){.ds-off{--bg:#f7f3ea;--ink:#22201c;--ink2:#5f594f;--mute:#93897a;--rule:#c0604d;--mark:#c8321e;--onmark:#f7f3ea;--stop:#6c665c}}.ds-p{fill:var(--bg);stroke:var(--mute);stroke-width:2}.ds-r{fill:var(--bg);stroke:var(--ink);stroke-width:3}.ds-d{fill:var(--bg);stroke:var(--ink);stroke-width:2.5}.ds-df{fill:var(--ink)}.ds-lead{stroke:var(--mute);stroke-dasharray:3 4}.ds-name{fill:var(--ink2);font-family:'Songti TC','Noto Serif TC','PMingLiU','PingFang TC',sans-serif}"
+    },
+    {
+      "name": "藍晒圖：執行中分支與工期尺寸線",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "執行中的分支是 3.5px 亮線，尾端圈加十字中心記號；旁邊的工期尺寸線兩端斜短線。",
+      "html": "<svg class=\"ds-svg ds-bp\" viewBox=\"0 0 160 90\"><path d=\"M0 20H160M0 40H160M0 60H160M20 0V90M40 0V90M60 0V90M80 0V90M100 0V90M120 0V90M140 0V90\" class=\"ds-grid\"/><path d=\"M18 6 V84\" class=\"ds-ink\" stroke-width=\"4\"/><path d=\"M18 6 H38 L58 26 V74\" class=\"ds-run\" stroke-width=\"3.5\" fill=\"none\"/><circle cx=\"58\" cy=\"74\" r=\"7.5\" class=\"ds-tail\"/><path d=\"M45 74 H71 M58 61 V87\" class=\"ds-run\" stroke-width=\"1\"/><path d=\"M82 26 V74\" class=\"ds-run\" stroke-width=\"1.2\"/><path d=\"M78 30 l8 -8 M78 78 l8 -8\" class=\"ds-run\" stroke-width=\"1.5\"/></svg>",
+      "css": ".ds-svg{width:100%;max-width:360px;font-family:'PingFang TC','Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-bp{--bg:#123a6b;--ink:#eef4fb;--run:#ffffff;--grid:#19457a;background:var(--bg)}@media (prefers-color-scheme: light){.ds-bp{--bg:#f8fbfe;--ink:#15457e;--run:#0b3466;--grid:#e4edf7}}.ds-grid{stroke:var(--grid);stroke-width:1}.ds-ink{stroke:var(--ink);stroke-linecap:round}.ds-run{stroke:var(--run);stroke-linecap:round;stroke-linejoin:round}.ds-tail{fill:var(--bg);stroke:var(--run);stroke-width:2.5}"
+    },
+    {
+      "name": "藍晒圖：製圖標題欄",
+      "kind": "card",
+      "refersTo": "blueprint-title-block",
+      "description": "340×90 的三列標題欄：專案；任務、派出；用時、失敗（失敗數大於 0 時修訂紅）。",
+      "html": "<svg class=\"ds-svg ds-bp\" viewBox=\"0 0 340 90\"><rect x=\"0.75\" y=\"0.75\" width=\"338.5\" height=\"88.5\" class=\"ds-frame\"/><path d=\"M0 30 H340 M0 60 H340 M170 30 V90\" class=\"ds-rule\"/><text x=\"10\" y=\"20\" font-size=\"12\" class=\"ds-k\">專案</text><text x=\"46\" y=\"20\" font-size=\"13\" font-weight=\"700\" class=\"ds-v\">agent-flow</text><text x=\"10\" y=\"50\" font-size=\"12\" class=\"ds-k\">任務</text><text x=\"160\" y=\"50\" font-size=\"13\" font-weight=\"700\" text-anchor=\"end\" class=\"ds-v\">5</text><text x=\"180\" y=\"50\" font-size=\"12\" class=\"ds-k\">派出</text><text x=\"330\" y=\"50\" font-size=\"13\" font-weight=\"700\" text-anchor=\"end\" class=\"ds-v\">3</text><text x=\"10\" y=\"80\" font-size=\"12\" class=\"ds-k\">用時</text><text x=\"160\" y=\"80\" font-size=\"13\" font-weight=\"700\" text-anchor=\"end\" class=\"ds-v\">12分</text><text x=\"180\" y=\"80\" font-size=\"12\" class=\"ds-k\">失敗</text><text x=\"330\" y=\"80\" font-size=\"13\" font-weight=\"700\" text-anchor=\"end\" class=\"ds-f\">1</text></svg>",
+      "css": ".ds-svg{width:100%;max-width:360px;font-family:'PingFang TC','Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-bp{--bg:#123a6b;--ink:#eef4fb;--ink2:#bcd0e8;--rule:#a9c3e3;--fail:#ff8f80;background:var(--bg)}@media (prefers-color-scheme: light){.ds-bp{--bg:#f8fbfe;--ink:#15457e;--ink2:#3a6293;--rule:#6a8cb8;--fail:#c42f2a}}.ds-frame{fill:none;stroke:var(--ink);stroke-width:1.5}.ds-rule{stroke:var(--rule);stroke-width:1}.ds-k{fill:var(--ink2)}.ds-v{fill:var(--ink)}.ds-f{fill:var(--fail)}"
+    },
+    {
+      "name": "標準：分支色分支與記號",
+      "kind": "custom",
+      "refersTo": "standard-stop-mark",
+      "description": "主幹 l0，分支 l1–l4 輪流；合併點墨色實心圓，執行中分支色空心圈，失敗紅底 ✗，停止琥珀方塊。",
+      "html": "<svg class=\"ds-svg ds-st\" viewBox=\"0 0 200 90\"><path d=\"M18 6 V84\" class=\"ds-l0\" stroke-width=\"3\"/><path d=\"M18 10 H38 L58 30 V56 L38 76 H18\" class=\"ds-l1\" stroke-width=\"3\" fill=\"none\"/><circle cx=\"18\" cy=\"76\" r=\"6\" class=\"ds-merge\"/><path d=\"M18 22 H78 L98 42 V84\" class=\"ds-l2\" stroke-width=\"3\" fill=\"none\"/><circle cx=\"98\" cy=\"84\" r=\"6.5\" class=\"ds-tail\"/><circle cx=\"140\" cy=\"45\" r=\"7.5\" class=\"ds-failf\"/><path d=\"M137 42 l6 6 M143 42 l-6 6\" class=\"ds-x\"/><rect x=\"164\" y=\"39\" width=\"12\" height=\"12\" rx=\"1.5\" class=\"ds-stop\"/></svg>",
+      "css": ".ds-svg{width:100%;max-width:360px;font-family:'PingFang TC','Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-st{--bg:#1e1f24;--ink:#e8e9ed;--l0:#4aa3ff;--l1:#b67cff;--l2:#3fd0d8;--fail:#ff6b6b;--stop:#f0b44c;background:var(--bg)}@media (prefers-color-scheme: light){.ds-st{--bg:#ffffff;--ink:#1d1f24;--l0:#1f6fd1;--l1:#8240d6;--l2:#00808c;--fail:#d1312f;--stop:#a35f00}}.ds-l0{stroke:var(--l0);stroke-linecap:round}.ds-l1{stroke:var(--l1);stroke-linecap:round;stroke-linejoin:round}.ds-l2{stroke:var(--l2);stroke-linecap:round;stroke-linejoin:round}.ds-merge{fill:var(--ink);stroke:var(--bg);stroke-width:2}.ds-tail{fill:var(--bg);stroke:var(--l2);stroke-width:2.5}.ds-failf{fill:var(--fail)}.ds-x{stroke:var(--bg);stroke-width:2;stroke-linecap:round}.ds-stop{fill:var(--stop)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "一張會簽單上的分支圖",
+    "overview": "Agent Flow 是常駐在 Claude Code 對話旁的一張純向量 SVG 面板，次要觀看者是會議投影前的同事與主管。整個系統只有一種結構：直式的 git 分支圖。主 session 是貼在最左邊的主幹，派出代理就從派它的人往右分出一條 45° 斜線分支，回報就斜回去合併；失敗、停止的分支斷在原地，不合回。最新的事件在最下面，底部一列「現在」把執行中的分支全部拉到同一條水平線上。\n\n結構之上是三套可切換的外觀（`/agent-flow-theme`，存在 `theme` atom 裡，`/agent-flow-reset` 不清掉）：**公文會簽**（預設）、**藍晒圖**、**標準 Git 分支圖**。三套外觀共用同一張版面，只換色票、記號、區塊用語與招牌，不各寫一份版面。每套都有深淺兩種模式，依 `prefers-color-scheme` 切換；畫布預設是深色值，淺色值在 media query 裡覆蓋。\n\n密度是報表式的：區塊之間只用細線與小標籤分界，沒有卡片底、陰影、漸層或光暈。只有真實事件會動，閒置時整張靜止。",
+    "keyCharacteristics": [
+      "主幹貼左、分支只往右長、最新在最下面，所有版面都是直式。",
+      "分出與合回一律 45° 斜線；跨多條分支時先水平走，最後一段才斜。",
+      "標籤欄對齊在所有分支右邊，用時對齊同一條右邊線。",
+      "三套外觀，一個顏色只負責一件事。",
+      "一次性事件動畫 1.6 秒內演完；循環動畫只給「正在處理」。"
+    ],
+    "rules": [
+      {
+        "name": "The One Colour One Job Rule",
+        "body": "每套外觀裡一個顏色只負責一件事。公文會簽的朱紅只給「已回報」，失敗用黑框「退件」、停止用灰框「撤回」；藍晒圖的修訂紅只給失敗；標準的分支色盤不用紅與琥珀系，免得和失敗、停止混淆。",
+        "section": "colors"
+      },
+      {
+        "name": "The Cinnabar Means Done Rule",
+        "body": "公文會簽的朱紅和一般「紅＝錯誤」的直覺相反，所以圖例一定列出「朱印＝已回報」「退件＝失敗」「撤回＝已停止」。",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Running Text Rule",
+        "body": "標準外觀的「執行中」文字（主 session 狀態、執行中用時、現在列）用 `ink`，不用分支色；公文與藍晒圖用 `run`。分支色只畫線與記號。",
+        "section": "colors"
+      },
+      {
+        "name": "The Grid Is Ground Rule",
+        "body": "藍晒圖的格線與工期尺寸線以「旁觀者還看得出誰在跑」為上限：格線 1px、尺寸線 1.2px，分支線 2–4px。",
+        "section": "colors"
+      },
+      {
+        "name": "The 12px Floor Rule",
+        "body": "任何文字都不小於 12px，包括印文（`max(12, 印寬 × 0.42)`）與小印（12px）。",
+        "section": "typography"
+      },
+      {
+        "name": "The Songti Fallback Rule",
+        "body": "明體只出現在公文會簽，而且一定帶完整退路；系統沒有 'Songti TC' 時會一路退回 PingFang TC，版面不依賴明體的字寬。",
+        "section": "typography"
+      },
+      {
+        "name": "The Paper Not Cards Rule",
+        "body": "區塊之間只有細線與小標籤，不用卡片底；公文會簽用紅色雙線外框（2.5px 在內縮 8px、1px 在內縮 13px），藍晒圖用 1.2px 細框加格線，標準沒有外框。",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** 讓三套外觀共用同一份版面，新功能只在外觀表（色票、記號、用語、招牌）裡加差異。",
+      "**Do** 每個新顏色同時給深淺兩值，放進那套外觀的色票，並遵守 The One Colour One Job Rule。",
+      "**Do** 分出與合回只用水平、垂直與 45° 斜線；跨多條分支時先水平走，最後一段才斜。",
+      "**Do** 每個動畫對應一個真實事件，1.6 秒內演完，用負的 `animation-delay` 接上每 2 秒的重畫。",
+      "**Do** 保持純向量 SVG，明確給 CSS px 寬高，數字用 `tabular-nums`。",
+      "**Do** 介面文字用繁體中文，英文只留給 session、代理類型名等專有名詞。",
+      "**Do** 公文會簽的明體一律帶完整退路；'Songti TC' 在桌面 app 面板裡是否真的可用（簡報的待實測項目）目前只在瀏覽器截圖裡驗證過，面板內尚未確認。"
+    ],
+    "donts": [
+      "**Don't** 用 `<image>`、`foreignObject`、內嵌字型或外部 `url()`。",
+      "**Don't** 依賴滑鼠移上效果或提示框；面板是圖片模式，沒有 hover。",
+      "**Don't** 加卡片底、漸層、陰影、光暈、KPI 卡或進度環。",
+      "**Don't** 讓文字小於 12px。",
+      "**Don't** 在公文會簽用朱紅表示失敗，或在標準外觀的分支色盤加入紅、琥珀系。",
+      "**Don't** 讓失敗、停止的分支畫合回線。",
+      "**Don't** 做循環動畫，唯一例外是「正在處理」（執行中尾端的 `breathe`、主幹的 `flow`）；沒有東西在跑時整張畫面必須靜止。",
+      "**Don't** 讓藍晒圖的格線比分支線搶眼。"
+    ]
+  }
+}

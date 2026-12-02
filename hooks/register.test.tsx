@@ -1,0 +1,908 @@
+import { expect, test } from 'claude-code/testing'
+
+import type { FlowAgent, Task } from '../types'
+
+import { buildGraph, textGraph } from './graph'
+import { fitDashboard } from './svg'
+import { LEGEND, TERM, cellStyle, colsOf, laneColor, runsOf, toneStyle, wrapCols } from './term'
+import type { View } from './graph'
+
+const PANE = {
+  plugin: 'agent-flow',
+  component: 'Pane',
+  requestId: 'agent-flow',
+  props: {
+    title: 'Agent Flow',
+    isFocused: false,
+    bodyColumns: 140,
+    placement: 'dock',
+    scroll: { offset: 0, bodyRows: 40 },
+    view: {},
+  },
+} as const
+
+// 每個 hook 代表引擎本身。
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type On = Parameters<Extract<Parameters<typeof test>[1], (...args: any[]) => unknown>>[1]
+const engine = (on: On, clock: () => number, count?: { opened: number }) => {
+  let next = 0
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('ui.open', () => {
+    if (count) count.opened++
+    return { value: { isPlaced: true } }
+  })
+  on('clock.now', () => ({ value: clock() }))
+  // 外掛自己的儲存區（跨 session）：放在記憶體裡
+  const store = new Map<string, unknown>()
+  on('store.get', (_, e) => ({ value: store.get(e.key) }))
+  on('store.set', (_, e) => (store.set(e.key, e.value), { value: undefined }))
+  on('store.delete', (_, e) => (store.delete(e.key), { value: undefined }))
+  on('clock.every', () => ({ value: undefined }))
+  on('agent.list', () => ({ value: [] }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('tool.call', async () => {
+    return { result: {} }
+  })
+  on('agent.spawn', () => ({ model: 'claude-opus-5-5', agentId: `a${++next}` }))
+  on('agent.report', (_, e) => ({ text: e.text }))
+}
+
+const report = (agentId: string, status: 'completed' | 'failed' | 'stopped', text: string, parentAgentId?: string) =>
+  ({ agentId, parentAgentId, subagentType: 'Explore', provider: { kind: 'core' }, status, text }) as never
+const spawn = (description: string, parentAgentId?: string, subagentType = 'Explore') =>
+  ({ prompt: 'p', description, subagentType, parentAgentId }) as never
+
+// 純資料：直接建一張圖
+const agent = (id: string, startedAt: number, endedAt?: number, status: FlowAgent['status'] = endedAt ? 'completed' : 'running', parentId?: string): FlowAgent => ({
+  id,
+  description: id,
+  type: 'Explore',
+  status,
+  startedAt,
+  endedAt,
+  parentId,
+})
+const view = (agents: FlowAgent[], tasks: Task[] = []): View => ({ tasks, agents, now: 100_000 })
+const laneOf = (v: View) => Object.fromEntries(buildGraph(v).branches.map(b => [b.agent.id, b.lane]))
+
+test('分支的欄位分配穩定：依開始時間配給，結束後空出，同一批資料每次都一樣', () => {
+  const list = [agent('a', 1_000, 5_000), agent('b', 2_000, 9_000), agent('c', 6_000), agent('d', 10_000)]
+  const lanes = laneOf(view(list))
+  // a、b 同時開著 → 1、2；a 結束後 c 拿回 1；b 結束後 d 拿回 2
+  expect(lanes).toEqual({ a: 1, b: 2, c: 1, d: 2 })
+  // 陣列順序打亂、重算一次：分配不變（依 startedAt，不依畫面狀態）
+  expect(laneOf(view([...list].reverse()))).toEqual(lanes)
+  expect(laneOf(view(list))).toEqual(lanes)
+})
+
+test('平行：兩個同時在跑的代理各開一條分支，一起延伸到最上面的「現在」', () => {
+  const g = buildGraph(view([agent('a', 1_000), agent('b', 1_500)]))
+  expect(g.branches.map(b => b.lane)).toEqual([1, 2])
+  expect(g.branches.every(b => b.endRow === undefined)).toBe(true)
+  expect(g.live).toBe(true)
+  // 文字版最新的在最上面：第一列就是「現在」，兩條分支都有執行中的記號
+  const last = textGraph(g, view([])).at(0)
+  expect(last?.graph).toBe('│ ◉ ◉ ')
+  expect(last?.label).toContain('2 個代理同時在跑')
+})
+
+test('會簽流程最新的在最上面：由上往下是現在、新、舊，起點主 session 在最下面；派出的線從下面往上分', () => {
+  for (const theme of ['official', 'blueprint', 'standard'] as const) {
+    const v: View = { ...view([{ ...agent('a', 1_000, 5_000), description: '較早的代理' }, { ...agent('b', 6_000), description: '較晚的代理' }]), theme }
+    const fit = fitDashboard(v, 1200, 900, 1)
+    const graph = fit.source.match(/<g data-part="graph">([\s\S]*?)<g data-part="graph-end"\/>/)![1]!
+    const yOf = (word: string) => Number(graph.match(new RegExp(`<text x="[\\d.]+" y="([\\d.]+)"[^>]*>(?:(?!</text>).)*${word}`))![1])
+    const now = yOf('現在')
+    const late = yOf('較晚的代理')
+    const early = yOf('較早的代理')
+    const origin = yOf('主 session')
+    expect(now).toBeLessThan(late)
+    expect(late).toBeLessThan(early)
+    expect(early).toBeLessThan(origin)
+    // 派出：從主幹（x=18）較低的地方出發，斜斜往上接到分支那一欄
+    const fork = [...graph.matchAll(/<path d="M18 ([\d.]+) H[\d.]+ L[\d.]+ ([\d.]+)"/g)].map(m => [Number(m[1]), Number(m[2])])
+    expect(fork.length).toBeGreaterThan(0)
+    for (const [from, to] of fork) expect(from).toBeGreaterThan(to!)
+  }
+})
+
+test('終端機最新的在最上面：回報摘要畫在合併那一列下面，前面接著較舊那一側還開著的分支', () => {
+  const list = [{ ...agent('a', 1_000, 5_000), summary: '找到三個檔案' }, agent('b', 2_000)]
+  const rows = textGraph(buildGraph(view(list)), view(list))
+  expect(rows[0]?.label).toMatch(/^現在/)
+  const merged = rows.find(r => r.tone === 'seal')!
+  expect(merged.graph).toBe('├─╮ │ ')
+  // 合併列下面（較舊那一側）a 的分支還開著，b 也還在跑
+  expect(merged.sub?.graph).toBe('│ │ │ ')
+})
+
+test('孫代理從父分支分出，回報時合回父分支，不合回主幹；失敗與停止不合回', () => {
+  const list = [
+    agent('p', 1_000, 20_000),
+    agent('kid', 2_000, 5_000, 'completed', 'p'),
+    agent('bad', 6_000, 7_000, 'failed', 'p'),
+    agent('halt', 8_000, 9_000, 'stopped'),
+  ]
+  const g = buildGraph(view(list))
+  const by = (id: string) => g.byId.get(id)
+  expect(by('p')).toMatchObject({ lane: 1, from: 0, into: 0, depth: 1 })
+  expect(by('kid')).toMatchObject({ lane: 2, from: 1, into: 1, depth: 2 })
+  expect(by('bad')).toMatchObject({ lane: 2, from: 1, depth: 2 })
+  const rows = textGraph(g, view(list))
+  const line = (label: RegExp) => rows.find(r => label.test(r.label))?.graph
+  // 孫代理：從 p 的分支分出、合回 p 的分支（最新的在上面：派出的分支往上延伸 ╯，合併的分支從下面接上來 ╮）
+  expect(line(/^探索 · kid/)).toBe('│ ├─╯ ')
+  expect(line(/^探索 回報.*3s/)).toBe('│ ├─╮ ')
+  // 失敗：尾端 ✗，沒有合併線；停止：尾端 ■（預設的公文會簽說「退件」「撤回」）
+  expect(line(/^探索 退件/)).toBe('│ │ ✗ ')
+  expect(line(/^探索 撤回/)).toBe('│ │ ■ ')
+  // p 最後合回主幹
+  expect(line(/^探索 回報.*19s/)).toBe('├─╮   ')
+})
+
+test('分支圖：任務是主幹上的點，派出的代理從派它的人分出，回報合併回去', async ($, on) => {
+  let clock = 1_000
+  engine(on, () => clock)
+
+  await $.session.start({ cwd: '/Users/me/agent-flow', surface: 'desktop', isInteractive: true })
+  await $.tool.call({
+    tool: 'mcp__ccd_turn__update_plan',
+    items: [
+      { content: '讀 API', status: 'in_progress' },
+      { content: '寫 mod', status: 'pending' },
+    ],
+    scope: 'first_task',
+  })
+  clock = 5_000
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', advance: true })
+  await $.agent.spawn(spawn('搜尋事件型別'))
+
+  // 剛派出：斜線畫出、分支往下長，尾端是執行中的記號
+  const fresh = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const freshSource = String((await fresh.find({ type: 'Svg' }))?.props.source)
+  expect(freshSource).toContain('animation: draw')
+  expect(freshSource).toContain('class="run-tail"')
+  await fresh.unmount()
+
+  // 終端機：git log --graph 風格
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /現在　寫 mod/ }))?.text).toBeTruthy()
+  expect((await ui.find({ type: 'Text', text: /任務 2／2 · 「探索」在跑 · 0s/ }))?.text).toBeTruthy()
+  expect((await ui.find({ type: 'Text', text: /2 寫 mod {2}← 現在/ }))?.text).toMatch(/^├◉ +2 寫 mod/)
+  expect((await ui.find({ type: 'Text', text: /探索 · 搜尋事件型別/ }))?.text).toMatch(/^├─╯ +探索 · 搜尋事件型別 {2}執行中 0s/)
+  expect((await ui.find({ type: 'Text', text: /^│ ◉ +現在/ }))?.text).toBeTruthy()
+  expect((await ui.find({ type: 'Text', text: /角色　探索＝Explore（查找資料）/ }))?.text).toBeTruthy()
+
+  clock = 65_000
+  await $.agent.report(report('a1', 'completed', '找到 12 個事件，重點是 agent.spawn 與 agent.report。'))
+
+  expect((await ui.find({ type: 'Text', text: /探索 回報/ }))?.text).toMatch(/^├─╮ +探索 回報　1m00s/)
+  expect((await ui.find({ type: 'Text', text: /找到 12 個事件/ }))?.text).toBeTruthy()
+  expect((await ui.find({ type: 'Text', text: /任務 2／2 · 主 session 正在處理/ }))?.text).toBeTruthy()
+  await ui.unmount()
+
+  // 有 SVG 的介面：一整張分支圖，內容寫在 alt 裡
+  for (const surface of ['desktop', 'vscode', 'mobile'] as const) {
+    const rich = await $.ui.mount({ ...PANE, surface })
+    const svgs = await rich.findAll({ type: 'Svg' })
+    expect(svgs).toHaveLength(1)
+    const alt = String(svgs[0]?.props.alt)
+    expect(alt).toMatch(/^Agent Flow：現在「寫 mod」（任務 2／2/)
+    expect(alt).toContain('探索「搜尋事件型別」從主幹分出，已合併回主幹')
+    const source = String(svgs[0]?.props.source)
+    expect(source).toContain('搜尋事件型別')
+    expect(source).toContain('找到 12 個事件')
+    // 預設外觀是公文會簽：剛回報，朱印蓋下去
+    expect(source).toContain('animation: stamp')
+    expect(source).toContain('會簽意見')
+    // 不畫舊的車站語彙；沒有常駐動畫、沒有點陣與外部資源
+    expect(source).not.toMatch(/work-train|現在」|終點|infinite|<image|foreignObject|url\(|Gradient|<pattern/)
+    expect(svgs[0]?.props.isInteractive).toBeUndefined()
+    await rich.unmount()
+  }
+
+  // 過了時效：整張靜止
+  clock = 80_000
+  const still = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(String((await still.find({ type: 'Svg' }))?.props.source)).not.toMatch(/style="[^"]*animation/)
+  await still.unmount()
+})
+
+test('失敗與停止：分支斷在那裡，不畫合併；現況換成警示', async ($, on) => {
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.agent.spawn(spawn('協調者', undefined, 'general-purpose'))
+  await $.agent.spawn(spawn('孫代理', 'a1'))
+  await $.agent.report(report('a2', 'failed', '找不到檔案', 'a1'))
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  // 孫代理從協調者的分支分出，失敗後尾端 ✗
+  expect((await ui.find({ type: 'Text', text: /探索 · 孫代理/ }))?.text).toMatch(/^│ ├─╯ +探索 · 孫代理/)
+  expect((await ui.find({ type: 'Text', text: /探索 退件/ }))?.text).toMatch(/^│ │ ✗ /)
+  expect((await ui.find({ type: 'Text', text: /有 1 個代理失敗：找不到檔案/ }))?.text).toMatch(/^✗/)
+  await ui.unmount()
+
+  const rich = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const svg = await rich.find({ type: 'Svg' })
+  const source = String(svg?.props.source)
+  expect(source).toContain('有 1 個代理失敗')
+  expect(source).toMatch(/>退<\/text><text[^>]*>件</)
+  expect(String(svg?.props.alt)).toContain('探索「孫代理」從通用「協調者」分出，失敗，沒有合回')
+  await rich.unmount()
+})
+
+test('外觀：/agent-flow-theme 依序切換或直接指定，reset 不會清掉', async ($, on) => {
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const run = async (command: string, args = '') =>
+    String(((await $.command.run({ command, args } as never)) as { text?: string }).text)
+  const source = async () => {
+    const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    const s = String((await ui.find({ type: 'Svg' }))?.props.source)
+    await ui.unmount()
+    return s
+  }
+  // 預設公文會簽：圖例列出朱印＝已回報、退件＝失敗
+  expect(await source()).toContain('朱印＝已回報')
+  expect(await source()).toContain('退件＝失敗')
+  expect(await run('agent-flow-theme')).toBe('Agent Flow 外觀：藍晒圖')
+  expect(await source()).toContain('工期尺寸線')
+  expect(await run('agent-flow-theme')).toBe('Agent Flow 外觀：標準 Git 分支圖')
+  expect(await source()).toContain('每條分支一種顏色')
+  expect(await run('agent-flow-theme')).toBe('Agent Flow 外觀：公文會簽')
+  expect(await run('agent-flow-theme', '藍晒圖')).toBe('Agent Flow 外觀：藍晒圖')
+  expect(await run('agent-flow-theme', 'standard')).toBe('Agent Flow 外觀：標準 Git 分支圖')
+  expect(await run('agent-flow-theme', '公文')).toBe('Agent Flow 外觀：公文會簽')
+  expect(await run('agent-flow-theme', '彩虹')).toMatch(/^認不得「彩虹」/)
+  await run('agent-flow-theme', 'blueprint')
+  await run('agent-flow-reset')
+  expect(await source()).toContain('工期尺寸線')
+})
+
+test('三套外觀都有深淺兩組色票，字不小於 12px，只用純向量', async ($, on) => {
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: '讀', status: 'in_progress' }], scope: 'first_task' })
+  await $.agent.spawn(spawn('找'))
+  await $.agent.spawn(spawn('停', undefined, 'Plan'))
+  await $.agent.report(report('a2', 'stopped', '使用者停止'))
+  for (const look of ['公文', '藍晒圖', '標準']) {
+    await $.command.run({ command: 'agent-flow-theme', args: look } as never)
+    for (const cols of [60, 100, 150]) {
+      const ui = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: cols }, surface: 'desktop' })
+      const source = String((await ui.find({ type: 'Svg' }))?.props.source)
+      expect(source).toMatch(/:root \{ --bg: #[0-9a-f]{6};/)
+      expect(source).toMatch(/@media \(prefers-color-scheme: light\) \{ :root \{ --bg: #[0-9a-f]{6};/)
+      const sizes = [...source.matchAll(/font-size="([\d.]+)"/g)].map(m => Number(m[1]))
+      expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12)
+      expect(source).not.toMatch(/<image|foreignObject|url\(|@font-face/)
+      await ui.unmount()
+    }
+  }
+})
+
+test('執行中的分支尾端有「處理中」循環動畫，完成後整張靜止', async ($, on) => {
+  let clock = 1_000
+  engine(on, () => clock)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.agent.spawn(spawn('還在跑'))
+  await $.agent.spawn(spawn('已經好'))
+  await $.agent.report(report('a2', 'completed', '好了'))
+  clock = 61_000 // 一次性事件都過了時效，只剩執行中的循環動畫
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const source = String((await ui.find({ type: 'Svg' }))?.props.source)
+  // 只有 1 個執行中的代理：1 個起伏的尾端；週期 2 秒、相位 = -(61 % 4) = -1
+  expect(source.match(/class="run-tail"/g)).toHaveLength(1)
+  expect(source).toContain('animation: breathe 2s ease-in-out -1s infinite')
+  await ui.unmount()
+  await $.agent.report(report('a1', 'completed', '也好了'))
+  clock = 120_000
+  const done = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(String((await done.find({ type: 'Svg' }))?.props.source)).not.toMatch(/run-tail|infinite/)
+  await done.unmount()
+})
+
+test('全部完成：每套外觀各有一次收尾，結算只出現一次', async ($, on) => {
+  let clock = 1_000
+  engine(on, () => clock)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: '讀', status: 'in_progress' }, { content: '寫', status: 'pending' }], scope: 'first_task' })
+  await $.agent.spawn(spawn('找'))
+  clock = 61_000
+  await $.agent.report(report('a1', 'completed', '好了'))
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', advance: true })
+  clock = 253_000
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', advance: true })
+  const source = async () => {
+    const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    const svg = await ui.find({ type: 'Svg' })
+    await ui.unmount()
+    return { s: String(svg?.props.source), alt: String(svg?.props.alt) }
+  }
+  const official = await source()
+  expect(official.alt).toMatch(/^Agent Flow：全部完成（2 個任務 · 派出 1 個代理 · 用時 4m12s）/)
+  expect(official.s).toMatch(/>結<\/text><text[^>]*>案</)
+  expect(official.s.match(/2 個任務/g)).toHaveLength(1)
+  await $.command.run({ command: 'agent-flow-theme', args: '藍晒圖' } as never)
+  expect((await source()).s).toMatch(/<svg [^>]*style="animation: negative 1\.6s/)
+  await $.command.run({ command: 'agent-flow-theme', args: '標準' } as never)
+  expect((await source()).s).toContain('animation: grow')
+})
+
+test('空狀態：主幹起點、一句說明與完整圖例，不顯示 0%', async ($, on) => {
+  on('clock.now', () => ({ value: 1_000 }))
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const source = String((await ui.find({ type: 'Svg' }))?.props.source)
+  // 說明會依欄寬換行：把各行接回來比對
+  const words = [...source.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1]).join('')
+  expect(words).toContain('主 session 是主幹；派出代理就分出一條分支，回報時合併回來。')
+  for (const word of ['主幹＝主 session', '分支＝派出的代理', '朱印＝已回報', '退件＝失敗', '撤回＝已停止', '執行中']) expect(source).toContain(word)
+  expect(source.replace(/<style>[\s\S]*<\/style>/, '')).not.toMatch(/0%|0\/0|0／0/)
+  await ui.unmount()
+})
+
+test('放不下時字級不變、不捲動、不收合：畫布等於面板高，分支圖只畫最新的一段', async ($, on) => {
+  let clock = 1_000
+  engine(on, () => clock)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const items = Array.from({ length: 6 }, (_, i) => ({ content: `任務${i + 1}`, status: i === 0 ? 'in_progress' : 'pending' }))
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items, scope: 'first_task' })
+  let id = 0
+  for (let k = 0; k < 5; k++) {
+    for (let j = 0; j < 3; j++) {
+      clock += 1_000
+      await $.agent.spawn(spawn(`第 ${k + 1} 段的代理 ${j + 1}`))
+      id++
+    }
+    for (let j = 2; j >= 0; j--) {
+      clock += 1_000
+      await $.agent.report(report(`a${id - j}`, 'completed', '好了'))
+    }
+    clock += 1_000
+    await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', advance: true })
+  }
+  clock += 1_000
+  await $.agent.spawn(spawn('最後一段還在跑'))
+  const small = { ...PANE, props: { ...PANE.props, bodyColumns: 62, scroll: { offset: 0, bodyRows: 40 } } }
+  const ui = await $.ui.mount({ ...small, surface: 'desktop' })
+  const svg = await ui.find({ type: 'Svg' })
+  const source = String(svg?.props.source)
+  // 畫布剛好等於面板高（40 列 × 19.5 − 8），不再往下長
+  expect(svg?.props.height).toBe(Math.floor(40 * 19.5) - 8)
+  // 執行中的那一段畫出來，較早的不顯示並在標題旁註明；不收合成一列
+  expect(source).toContain('最後一段還在跑')
+  expect(source).toContain('較早的未顯示')
+  expect(source).not.toMatch(/3 個代理都已回報/)
+  // 不捲動：沒有捲軸；還是純向量，用巢狀 svg 裁切，不用 clipPath 或 url()
+  expect(source).not.toContain('scrollbar')
+  expect(source).toMatch(/<svg x="[\d.-]+" y="[\d.-]+" width="[\d.]+" height="[\d.]+" viewBox=/)
+  expect(source).not.toMatch(/clipPath|url\(/)
+  await ui.unmount()
+})
+
+/** 很多任務、很多代理：一定放不下。long 時任務名稱長到要換兩行 */
+const crowded = (theme: View['theme'] = 'official', long = false): View => {
+  const agents: FlowAgent[] = []
+  const tasks: Task[] = []
+  for (let i = 0; i < 14; i++) {
+    const subject = long && i % 3 === 0 ? `第 ${i + 1} 步：這個任務的名稱很長很長，要換成兩行才放得下，用來測只畫整列` : `第 ${i + 1} 步`
+    tasks.push({ id: `plan-${i}`, subject, status: i < 10 ? 'completed' : i === 10 ? 'in_progress' : 'pending', source: 'plan', startedAt: i * 5_000 })
+    agents.push({ ...agent(`a${i}`, i * 5_000 + 100, i < 10 ? i * 5_000 + 3_000 : undefined), description: `第${i + 1}個代理`, summary: '回報摘要' })
+  }
+  return { ...view(agents, tasks), now: 80_000, theme }
+}
+const THEME_LIST = ['official', 'blueprint', 'standard'] as const
+/** 畫布裡各區塊實際畫的範圍：巢狀 svg 的 y、高與 viewBox 的起點 */
+const boxesOf = (source: string) =>
+  [...source.matchAll(/<svg x="[\d.-]+" y="([\d.-]+)" width="[\d.]+" height="([\d.]+)" viewBox="[\d.-]+ ([\d.-]+) /g)].map(m => ({ y: +m[1]!, h: +m[2]!, off: +m[3]! }))
+
+test('放不下時各區塊只顯示最新的一段：分支圖取最底的「現在」、任務清單圍著進行中的那一項、回報列最新的幾筆', () => {
+  for (const theme of THEME_LIST)
+    for (const [w, keys] of [[500, ['graph', 'tasks']], [800, ['tasks', 'graph', 'results']], [1200, ['tasks', 'graph', 'results']]] as const) {
+      const fit = fitDashboard(crowded(theme), w, 420, 1)
+      expect(fit.height).toBe(420)
+      expect(fit.crops.map(x => x.key)).toEqual([...keys])
+      for (const x of fit.crops) {
+        expect(x.view).toBeGreaterThanOrEqual(36)
+        expect(x.y + x.view).toBeLessThanOrEqual(420)
+        // 從某一列的頂端開始畫，不切半列
+        expect(x.rows).toContain(x.off)
+      }
+      // 分支圖：最新的在最上面，從頂端的「現在」畫到放得下的最後一整列，下面較早的沒畫出來，標題旁註明
+      const graph = fit.crops.find(x => x.key === 'graph')!
+      expect(graph.off).toBe(0)
+      expect(graph.view).toBeLessThan(graph.content)
+      expect([...graph.rows, graph.content]).toContain(graph.view)
+      expect(graph.hidden[1]).toBeGreaterThan(0)
+      expect(fit.source).toContain('較早的未顯示')
+      // 任務清單：進行中的第 11 項整列都在畫面裡，前面省略的項數寫在標題旁
+      const tw = fit.crops.find(x => x.key === 'tasks')!
+      // 中版的任務清單排成兩欄（每欄 7 項）：第 11 項在第二欄第 4 列
+      const focus = tw.rows[w === 800 ? 3 : 10]!
+      expect(focus).toBeGreaterThanOrEqual(tw.off)
+      expect(focus + 36).toBeLessThanOrEqual(tw.off + tw.view)
+      expect(tw.hidden[0]).toBeGreaterThan(0)
+      expect(fit.source).toMatch(new RegExp(`前 ${tw.hidden[0]} 項${tw.hidden[1] ? `、後 ${tw.hidden[1]} 項` : ''}未顯示`))
+      // 回報：只列放得下的筆數，其餘寫「另有 n 筆較早的回報」，不切掉任何一筆
+      const res = fit.crops.find(x => x.key === 'results')
+      if (res) {
+        expect(res.content).toBeLessThanOrEqual(res.h)
+        expect(fit.source).toMatch(/另有 \d+ 筆較早的回報/)
+      }
+      // 沒有捲軸、沒有捲動提示
+      expect(fit.source).not.toContain('scrollbar')
+      expect(fit.source).not.toContain('follow-hint')
+    }
+  // 放得下時整張畫出來，沒有省略
+  const all = fitDashboard(view([agent('a', 1_000)]), 1200, 900, 1)
+  expect(all.crops).toEqual([])
+  expect(all.source).not.toContain('未顯示')
+})
+
+test('任務清單只畫整列：兩行的任務也不會被切半；整份不超過一半高時整份畫出', () => {
+  for (const theme of THEME_LIST)
+    for (const w of [500, 800, 1200]) {
+      const fit = fitDashboard(crowded(theme, true), w, 420, 1)
+      const tw = fit.crops.find(x => x.key === 'tasks')!
+      // 可用的範圍至少放得下最高的一列（兩行的任務 56）
+      expect(tw.h).toBeGreaterThanOrEqual(56)
+      const box = boxesOf(fit.source).find(b => Math.abs(b.y - tw.y) < 0.1)!
+      expect(box.off).toBe(tw.off)
+      expect(box.h).toBe(tw.view)
+      // 畫出的那一段頭尾都對齊列邊界
+      const marks = [...tw.rows, tw.content]
+      expect(marks.some(m => Math.abs(m - (tw.off + tw.view)) < 0.1)).toBe(true)
+      const shownRows = tw.rows.filter(r => r >= tw.off && r < tw.off + tw.view).length
+      const aboveRows = tw.rows.filter(r => r < tw.off).length
+      if (w === 800) {
+        // 中版排成兩欄：省略的是任務項數，比上面省略的列數多（一列有兩項）
+        expect(tw.hidden[0]).toBeGreaterThan(aboveRows)
+      } else {
+        // 單欄：前後省略的項數加上畫出的項數＝全部任務
+        expect(tw.hidden[0] + shownRows + tw.hidden[1]).toBe(14)
+      }
+    }
+  // 只有 3 個任務、很多代理：整份清單不到一半高，整份畫出、不省略
+  const few = crowded()
+  const fit = fitDashboard({ ...few, tasks: few.tasks.slice(0, 3) }, 800, 700, 1)
+  expect(fit.height).toBe(700)
+  const tw = fit.crops.find(x => x.key === 'tasks')!
+  expect(tw.hidden).toEqual([0, 0])
+  expect(tw.content).toBeLessThanOrEqual(tw.h)
+})
+
+test('藍晒圖的標題欄：放得下才畫，放不下時先拿掉，回報欄不會變成負的高度', () => {
+  for (const [w, h] of [[800, 420], [1200, 300], [1200, 420], [800, 700], [500, 700], [500, 420]] as const) {
+    const fit = fitDashboard(crowded('blueprint'), w, h, 1)
+    expect(fit.height).toBe(h)
+    for (const x of fit.crops) expect(x.h).toBeGreaterThanOrEqual(40)
+    const res = fit.crops.find(x => x.key === 'results')
+    if (res) expect(res.h).toBeGreaterThanOrEqual(90)
+  }
+  // 夠高時三種版面都有標題欄
+  for (const w of [500, 800, 1200]) expect(fitDashboard(crowded('blueprint'), w, 760, 1).source).toContain('>專案<')
+})
+
+test('面板很矮：先拿掉圖例、再縮小各區塊，還是只畫最新的一段、不收合；矮到極點才整張往下長', () => {
+  for (const theme of THEME_LIST) {
+    for (const h of [400, 360]) {
+      const fit = fitDashboard(crowded(theme), 400, h, 1)
+      expect(fit.height).toBe(h)
+      expect(fit.crops.length).toBeGreaterThan(0)
+      // 不收合：最舊的任務段沒有收成一列（只是沒畫在可見範圍裡）
+      expect(fit.source).not.toMatch(/個代理都已回報/)
+    }
+    // 圖例在高度夠時常駐
+    expect(fitDashboard(crowded(theme), 1200, 600, 1).source).toContain('主幹＝主 session')
+    // 矮到連最小範圍都放不下：整張往下長，仍不收合
+    const tiny = fitDashboard(crowded(theme), 400, 200, 1)
+    expect(tiny.crops).toEqual([])
+    expect(tiny.height).toBeGreaterThan(200)
+    expect(tiny.source).toContain('第1個代理')
+  }
+})
+
+test('色票只放在最外層：巢狀的區塊繼承它，藍晒圖收尾的整張反相傳得進去', () => {
+  const done = crowded('blueprint')
+  const v: View = { ...done, tasks: done.tasks.map(t => ({ ...t, status: 'completed' as const, doneAt: 79_000 })), agents: done.agents.map(a => ({ ...a, status: 'completed' as const, endedAt: a.endedAt ?? 79_500 })) }
+  const fit = fitDashboard(v, 800, 420, 1)
+  expect(fit.crops.length).toBeGreaterThan(0)
+  expect(fit.source).toContain('animation: negative')
+  const css = fit.source.match(/<style>([\s\S]*?)<\/style>/)![1]!
+  expect(css).toMatch(/:root \{ --/)
+  expect(css).not.toMatch(/(^|[\s}])svg \{/)
+})
+
+test('暫停與恢復：/agent-flow 關 收起面板、不再記錄，新開的 session 也維持暫停；/agent-flow（或「開」）恢復', async ($, on) => {
+  let clock = 1_000
+  const count = { opened: 0 }
+  let closed = 0
+  on('ui.close', () => (closed++, { value: undefined }) as never)
+  engine(on, () => clock, count)
+  const run = async (args: string) => String(((await $.command.run({ command: 'agent-flow', args } as never)) as { text?: string }).text)
+  const source = async () => {
+    const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    const svg = await ui.find({ type: 'Svg' })
+    const paused = await ui.find({ type: 'Text', text: /Agent Flow 已暫停/ })
+    await ui.unmount()
+    return { svg: svg ? String(svg.props.source) : undefined, paused: !!paused }
+  }
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(count.opened).toBe(1)
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: '暫停前的任務', status: 'in_progress' }], scope: 'first_task' })
+  await $.agent.spawn(spawn('暫停前派的'))
+
+  // 暫停：收起面板
+  expect(await run('關')).toMatch(/已暫停.*輸入 \/agent-flow 恢復/)
+  // 再關一次：說明本來就暫停中
+  expect(await run('off')).toMatch(/本來就暫停中/)
+  expect(closed).toBe(1)
+  // 暫停中：新的任務與代理不記；暫停前派的代理照樣標成回報
+  clock += 5_000
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: '暫停前的任務', status: 'completed' }, { content: '暫停時的任務', status: 'in_progress' }], scope: 'continuation' })
+  await $.agent.spawn(spawn('暫停時派的'))
+  await $.agent.report(report('a1', 'completed', '暫停時回報'))
+  // 面板被打開時只說明怎麼恢復
+  expect((await source()).paused).toBe(true)
+  // 新開的 session 也維持暫停，不自動打開面板
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(count.opened).toBe(1)
+
+  // 恢復：打開面板，暫停時的事沒有記下，暫停前派的代理已經回報、不再顯示執行中
+  expect(await run('')).toMatch(/已恢復記錄/)
+  expect(count.opened).toBe(2)
+  const back = await source()
+  expect(back.paused).toBe(false)
+  expect(back.svg).toContain('暫停前的任務')
+  expect(back.svg).toContain('暫停前派的')
+  expect(back.svg).not.toContain('暫停時的任務')
+  expect(back.svg).not.toContain('暫停時派的')
+  expect(back.svg).not.toContain('class="run-tail"')
+  // 恢復後照常記錄
+  await $.agent.spawn(spawn('恢復後派的'))
+  expect((await source()).svg).toContain('恢復後派的')
+  // 沒暫停時只打開面板；「開」、on 也一樣；認不得的參數說明可以用哪些
+  expect(await run('開')).toBe('Agent Flow 面板已打開。')
+  expect(await run('on')).toBe('Agent Flow 面板已打開。')
+  expect(await run('彩虹')).toMatch(/^認不得「彩虹」。可以用：開、關/)
+  // 用「off」暫停、「開」恢復
+  expect(await run('off')).toMatch(/已暫停/)
+  expect(await run('開')).toMatch(/已恢復記錄/)
+})
+
+test('縮小成 widget 時只顯示一眼看得懂的摘要', async ($, on) => {
+  on('clock.now', () => ({ value: 1_000 }))
+  const ui = await $.ui.mount({
+    ...PANE,
+    props: { ...PANE.props, placement: 'widget' },
+    surface: 'desktop',
+  })
+  expect((await ui.find({ type: 'Text', text: /◆ Agent Flow/ }))?.text).toMatch(/待命/)
+  await ui.unmount()
+})
+
+test('字級指令：大一號、指定、到頂', async ($, on) => {
+  on('clock.now', () => ({ value: 1_000 }))
+  const run = async (args: string) =>
+    String(((await $.command.run({ command: 'agent-flow-zoom', args } as never)) as { text?: string }).text)
+  expect(await run('')).toBe('Agent Flow 字級：大')
+  expect(await run('特大')).toBe('Agent Flow 字級：特大（最大）')
+  expect(await run('+')).toBe('Agent Flow 字級：特大（最大）')
+  expect(await run('小')).toBe('Agent Flow 字級：小（最小）')
+
+  // 字級越大，畫布設計寬度越窄（撐滿面板後字就越大）
+  await run('特大')
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const slotW = Math.floor(140 * 8.6) - 8
+  const [, zw] = /viewBox="0 0 ([\d.]+) /.exec(String((await ui.find({ type: 'Svg' }))?.props.source)) ?? []
+  expect(Number(zw)).toBeLessThanOrEqual(slotW / 1.4 + 0.1)
+  // 明確給 CSS px 寬高，否則介面會塞進預設的小框
+  const svg = await ui.find({ type: 'Svg' })
+  expect(svg?.props.width).toBe(slotW)
+  const [, vw, vh] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(String(svg?.props.source)) ?? []
+  expect(Math.abs(Number(svg?.props.height) - (slotW * Number(vh)) / Number(vw))).toBeLessThan(2)
+  await ui.unmount()
+})
+
+test('視窗夠大時一次全部放得下，先放大字再拉長填滿', async ($, on) => {
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: '讀', status: 'in_progress' }, { content: '寫', status: 'pending' }], scope: 'first_task' })
+  const big = { ...PANE, props: { ...PANE.props, bodyColumns: 150, scroll: { offset: 0, bodyRows: 50 } } }
+  const ui = await $.ui.mount({ ...big, surface: 'desktop' })
+  const svg = await ui.find({ type: 'Svg' })
+  expect(svg?.props.height).toBe(Math.floor(50 * 19.5) - 8)
+  expect(svg?.props.width).toBe(Math.floor(150 * 8.6) - 8)
+  const [, bw] = /viewBox="0 0 ([\d.]+) /.exec(String(svg?.props.source)) ?? []
+  expect(Number(bw)).toBeLessThan(Math.floor(150 * 8.6) - 8)
+  expect(svg?.props.isInteractive).toBeUndefined()
+  await ui.unmount()
+})
+
+test('主 session 處理中：turn.start 後畫出狀態與主幹流光，turn.complete 後消失；子代理的事件不算', async ($, on) => {
+  let clock = 1_000
+  engine(on, () => clock)
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', (_, e) => ({ text: String((e as { answer?: string }).answer ?? '') }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: '讀', status: 'in_progress' }], scope: 'first_task' })
+  const source = async () => {
+    const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    const s = String((await ui.find({ type: 'Svg' }))?.props.source)
+    await ui.unmount()
+    return s
+  }
+  const busy = /正在(思考|讀檔|執行指令)/
+  expect(await source()).not.toMatch(busy)
+
+  await $.turn.start({ text: '', turnId: 't0', agentId: 'sub' } as never)
+  await $.tool.call({ tool: 'Read', agentId: 'sub' } as never)
+  expect(await source()).not.toMatch(busy)
+
+  await $.turn.start({ text: '做點事', turnId: 't1' } as never)
+  expect(await source()).toContain('正在思考')
+  expect(await source()).toContain('main-flow')
+
+  await $.tool.call({ tool: 'Read' } as never)
+  expect(await source()).toContain('正在讀檔')
+  await $.tool.call({ tool: 'Bash' } as never)
+  expect(await source()).toContain('正在執行指令')
+
+  await $.turn.complete({ turnId: 't1', reason: 'answer', answer: '好了' } as never)
+  expect(await source()).not.toMatch(busy)
+  expect(await source()).not.toContain('main-flow')
+
+  await $.turn.start({ text: '再做', turnId: 't2' } as never)
+  expect(await source()).toContain('正在思考')
+  clock += 121_000
+  expect(await source()).not.toMatch(busy)
+})
+
+test('代理剛派出就帶著處理中動畫：不必等下一次重畫', async ($, on) => {
+  let clock = 10_000
+  engine(on, () => clock)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.agent.spawn(spawn('跑'))
+  for (const dt of [0, 500, 1500, 3000]) {
+    clock = 10_000 + dt
+    const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    const s = String((await ui.find({ type: 'Svg' }))?.props.source)
+    expect(s.match(/class="run-tail"/g)).toHaveLength(1)
+    // 派出動畫演完前斜線與分支還在畫，之後直接顯示
+    expect(s.includes('animation: draw')).toBe(dt < 1600)
+    await ui.unmount()
+  }
+})
+
+test('並行任務：兩個進行中的任務同時在現況裡，同時派出的代理各開一條分支', async ($, on) => {
+  engine(on, () => 5_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.tool.call({
+    tool: 'mcp__ccd_turn__update_plan',
+    items: [
+      { content: '任務甲', status: 'in_progress' },
+      { content: '任務乙', status: 'in_progress' },
+      { content: '任務丙', status: 'pending' },
+    ],
+    scope: 'first_task',
+  })
+  await $.agent.spawn(spawn('甲的事'))
+  await $.agent.spawn(spawn('乙的事'))
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const svg = await ui.find({ type: 'Svg' })
+  const source = String(svg?.props.source)
+  expect(source.match(/class="run-tail"/g)).toHaveLength(2)
+  expect(source).toContain('2 個代理同時在跑')
+  expect(String(svg?.props.alt)).toMatch(/現在「任務甲、任務乙」（並行 2 個任務（共 3 個）/)
+  await ui.unmount()
+  const term = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await term.find({ type: 'Text', text: /^│ ◉ ◉ +現在/ }))?.text).toBeTruthy()
+  await term.unmount()
+})
+
+/** 只取分支圖本身：圖例也畫了同樣的分支色記號，不能拿來算 */
+const graphPart = (source: string) => source.slice(source.indexOf('data-part="graph"'), source.indexOf('data-part="graph-end"'))
+/** 分支圖裡每條分支線（path）用的色票鍵與線寬 */
+const strokes = (graph: string) => [...graph.matchAll(/<path [^>]*class="s-([\w]+)" stroke-width="([\d.]+)"/g)].map(m => ({ key: m[1]!, w: Number(m[2]) }))
+/** 執行中尾端的色票鍵，依派出先後 */
+const tails = (graph: string) => [...graph.matchAll(/class="run-tail"[^>]*>(?:<g [^>]*>)?<circle [^>]*class="f-bg s-(\w+)"/g)].map(m => m[1])
+/** 相對亮度與對比（WCAG） */
+const lum = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x)
+  return (hi! + 0.05) / (lo! + 0.05)
+}
+const blend = (fg: string, bg: string, op: number) =>
+  `#${[1, 3, 5].map(i => Math.round(op * parseInt(fg.slice(i, i + 2), 16) + (1 - op) * parseInt(bg.slice(i, i + 2), 16)).toString(16).padStart(2, '0')).join('')}`
+
+test('三套外觀都替分支上色：同時開著的分支各一色，失敗與停止改用狀態色', async ($, on) => {
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  for (const d of ['甲', '乙', '丙']) await $.agent.spawn(spawn(d))
+  await $.agent.spawn(spawn('壞'))
+  await $.agent.report(report('a4', 'failed', '找不到檔案'))
+  await $.agent.spawn(spawn('停'))
+  await $.agent.report(report('a5', 'stopped', '使用者停止'))
+  for (const [look, failW, stopW] of [['公文', 2.5, 2.5], ['藍晒圖', 2, 2], ['標準', 0, 0]] as const) {
+    await $.command.run({ command: 'agent-flow-theme', args: look } as never)
+    const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    const source = String((await ui.find({ type: 'Svg' }))?.props.source)
+    const graph = graphPart(source)
+    expect(graph.length).toBeGreaterThan(0)
+    // 三個同時在跑的代理：尾端依派出先後是三種不同的分支色
+    expect(tails(graph)).toEqual(['l1', 'l2', 'l3'])
+    const lines = strokes(graph).filter(s => s.w >= 2)
+    const used = new Set(lines.filter(s => /^l[1-4]$/.test(s.key)).map(s => s.key))
+    if (look === '標準') {
+      // 標準：失敗、停止的線也是分支色（第 4 欄被兩條分支先後使用）
+      expect(used).toEqual(new Set(['l1', 'l2', 'l3', 'l4']))
+    } else {
+      // 公文、藍晒圖：第 4 欄的兩條分支（失敗、停止）整條改用狀態色，不出現 l4
+      expect(used).toEqual(new Set(['l1', 'l2', 'l3']))
+      expect(lines.filter(s => s.key === 'fail' && s.w === failW).length).toBeGreaterThanOrEqual(2)
+      expect(lines.filter(s => s.key === 'stop' && s.w === stopW).length).toBeGreaterThanOrEqual(2)
+    }
+    // 色票：分支色深淺各四種，彼此不同，不和主幹、執行中字色、回報、失敗、停止撞色，對底色至少 3:1
+    for (const mode of [/:root \{ ([^}]*) \}/, /prefers-color-scheme: light\) \{ :root \{ ([^}]*) \}/]) {
+      const vars = source.match(mode)![1]!
+      const val = (k: string) => vars.match(new RegExp(`--${k}: (#[0-9a-f]{6})`))![1]!
+      const lanes = [1, 2, 3, 4].map(k => val(`l${k}`))
+      expect(new Set(lanes).size).toBe(4)
+      const reserved = ['bg', 'ink', 'run', 'mark', 'fail', 'stop'].map(val)
+      for (const c of lanes) {
+        expect(reserved).not.toContain(c)
+        expect(contrast(c, val('bg'))).toBeGreaterThanOrEqual(3)
+        // 藍晒圖已回報的分支是淡線：疊上不透明度後仍要 3:1
+        if (look === '藍晒圖') expect(contrast(blend(c, val('bg'), 0.75), val('bg'))).toBeGreaterThanOrEqual(3)
+      }
+    }
+    if (look === '藍晒圖') expect(source).toContain('stroke-opacity="0.75"')
+    await ui.unmount()
+  }
+})
+
+test('分支多到要併成最右一欄時，併進去的分支改用淡墨，不混色', async ($, on) => {
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  for (let i = 1; i <= 16; i++) await $.agent.spawn(spawn(`代理${i}`))
+  const narrow = { ...PANE, props: { ...PANE.props, bodyColumns: 60 } }
+  for (const look of ['公文', '藍晒圖', '標準']) {
+    await $.command.run({ command: 'agent-flow-theme', args: look } as never)
+    const ui = await $.ui.mount({ ...narrow, surface: 'desktop' })
+    const graph = graphPart(String((await ui.find({ type: 'Svg' }))?.props.source))
+    expect(graph).toContain('最右一條分支併了')
+    const t = tails(graph)
+    expect(t).toHaveLength(16)
+    // 前面幾欄各自上色；從被併的那一欄起一律淡墨
+    const firstMute = t.indexOf('mute')
+    expect(firstMute).toBeGreaterThan(0)
+    expect(t.slice(0, firstMute).every(k => /^l[1-4]$/.test(k!))).toBe(true)
+    expect(t.slice(firstMute).every(k => k === 'mute')).toBe(true)
+    await ui.unmount()
+  }
+})
+
+test('終端機跟著外觀上色：公文朱紅只給回報、藍晒圖還在跑的亮、三套都每條分支一色', () => {
+  const list = [agent('p', 1_000, 20_000), agent('bad', 2_000, 3_000, 'failed'), agent('run', 4_000)]
+  const rows = (theme: View['theme']) => textGraph(buildGraph({ ...view(list), theme }), { ...view(list), theme })
+  const merge = (rs: ReturnType<typeof rows>) => rs.find(r => r.tone === 'seal')!
+  const fail = (rs: ReturnType<typeof rows>) => rs.find(r => r.tone === 'fail')!
+  const spawnOf = (rs: ReturnType<typeof rows>, who: string) => rs.find(r => r.label.startsWith(`探索 · ${who}`))!
+  const cell = (r: { cells: { ch: string }[] }, ch: string) => r.cells.find(c => c.ch === ch)! as Parameters<typeof cellStyle>[1]
+  // p 在第 1 欄；bad 在第 2 欄、失敗；run 在 bad 結束後重用第 2 欄
+  expect(spawnOf(rows('official'), 'p').lane).toBe(1)
+  expect(spawnOf(rows('official'), 'bad').lane).toBe(2)
+  expect(spawnOf(rows('official'), 'run').lane).toBe(2)
+
+  // 公文會簽：合併記號與「回報」是朱紅；失敗不用紅，改說「退件」
+  const off = rows('official')
+  expect(cellStyle('official', cell(merge(off), '╮'))).toEqual({ color: TERM.official.seal, bold: true })
+  expect(toneStyle('official', merge(off)).color).toBe(TERM.official.seal)
+  expect(fail(off).label).toMatch(/^探索 退件/)
+  expect(cellStyle('official', cell(fail(off), '✗')).color).toBeUndefined()
+  expect(toneStyle('official', fail(off)).color).toBeUndefined()
+  // 公文會簽：主幹用終端機字色，分支各有自己的顏色（靛青、松綠…）；失敗的分支整條是墨色
+  expect(cellStyle('official', cell(spawnOf(off, 'p'), '╯'))).toEqual({ color: '#5b7fc7' })
+  expect(cellStyle('official', cell(spawnOf(off, 'run'), '╯'))).toEqual({ color: '#3f9a78' })
+  expect(cellStyle('official', cell(spawnOf(off, 'bad'), '╯'))).toEqual({})
+  expect(laneColor(0, 'official')).toBeUndefined()
+
+  // 藍晒圖：主幹藍，分支各一色；還在跑的分支亮（粗），已結束的淡；失敗的分支整條紅
+  const bp = rows('blueprint')
+  expect(fail(bp).label).toMatch(/^探索 失敗/)
+  expect(cellStyle('blueprint', cell(fail(bp), '✗')).color).toBe('error')
+  expect(cellStyle('blueprint', cell(spawnOf(bp, 'bad'), '╯'))).toEqual({ color: 'error' })
+  const live = bp.at(0)!.cells.find(c => c.mark === 'run')!
+  expect(cellStyle('blueprint', live)).toEqual({ color: '#a371f7', bold: true })
+  const doneLane = merge(bp).cells.find(c => c.ch === '╮')!
+  expect(cellStyle('blueprint', { ...doneLane, mark: undefined })).toEqual({ color: '#2fb3bd', dimColor: true })
+  expect(laneColor(0, 'blueprint')).toBe(TERM.blueprint.ink)
+  // 四種分支色彼此不同，也不等於主幹藍
+  expect(new Set(TERM.blueprint.lanes.slice(1)).size).toBe(4)
+  expect(TERM.blueprint.lanes.slice(1)).not.toContain(TERM.blueprint.ink)
+
+  // 標準：每條分支一色，標籤跟著分支色；失敗的分支線仍是分支色（和畫布一樣），只有 ✗ 是紅；色盤不含紅與琥珀
+  const st = rows('standard')
+  expect(cellStyle('standard', cell(spawnOf(st, 'p'), '╯')).color).toBe('#a371f7')
+  expect(cellStyle('standard', cell(spawnOf(st, 'bad'), '╯')).color).toBe('#2fb3bd')
+  const spawnRun = spawnOf(st, 'run')
+  expect(toneStyle('standard', spawnRun).color).toBe('#2fb3bd')
+  expect(TERM.standard.lanes).not.toContain('error')
+
+  // 相鄰同樣子的格子併成一段，拼回去還是原本的線
+  for (const look of ['official', 'blueprint', 'standard'] as const) for (const r of rows(look)) expect(runsOf(look, r.cells).map(p => p.text).join('')).toBe(r.graph)
+
+  // 圖例跟著外觀換說法
+  expect(LEGEND.official).toContain('退件＝失敗')
+  expect(LEGEND.official).toContain('每條分支一種顏色')
+  expect(LEGEND.blueprint).toContain('亮線＝還在跑')
+  expect(LEGEND.standard).toContain('每條分支一種顏色')
+})
+
+test('終端機面板：切換外觀後框線與圖例跟著換', async ($, on) => {
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.agent.spawn(spawn('找檔案'))
+  await $.agent.report(report('a1', 'completed', '找到了'))
+  const legend = async () => {
+    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+    const text = (await ui.find({ type: 'Text', text: /派出代理/ }))?.text
+    const box = (await ui.findAll({ type: 'Box' })).find(b => b.props.borderStyle === 'round')
+    await ui.unmount()
+    return { text, border: box?.props.borderColor }
+  }
+  expect(await legend()).toEqual({ text: LEGEND.official, border: TERM.official.frame })
+  await $.command.run({ command: 'agent-flow-theme', args: '藍晒圖' } as never)
+  expect(await legend()).toEqual({ text: LEGEND.blueprint, border: TERM.blueprint.frame })
+  await $.command.run({ command: 'agent-flow-theme', args: '標準' } as never)
+  expect(await legend()).toEqual({ text: LEGEND.standard, border: TERM.standard.frame })
+})
+
+test('終端機摘要自己斷行：中文算兩格，超過兩行以「…」收尾', () => {
+  expect(colsOf('中')).toBe(2)
+  expect(colsOf('a')).toBe(1)
+  expect(colsOf('│')).toBe(1)
+  const lines = wrapCols('一二三四五六七八九十甲乙丙丁戊己庚辛壬癸', 10, 2)
+  expect(lines).toHaveLength(2)
+  for (const l of lines) expect(Array.from(l).reduce((n, c) => n + colsOf(c), 0)).toBeLessThanOrEqual(10)
+  expect(lines[1]).toMatch(/…$/)
+  expect(wrapCols('short', 10, 2)).toEqual(['short'])
+})
+
+test('終端機面板：摘要換行時，每一行前面都還畫著開著的分支', async ($, on) => {
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.agent.spawn(spawn('長跑'))
+  await $.agent.spawn(spawn('找檔案'))
+  const long = 'Hooks folder: /Users/someone/development/claude-mods/agent-flow/hooks Files relative to working directory: hooks/register.test.tsx hooks/register.tsx hooks/svg.ts'
+  await $.agent.report(report('a2', 'completed', long))
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal', props: { ...PANE.props, bodyColumns: 70 } })
+  const parts = (await ui.findAll({ type: 'Text', text: /Hooks folder|working directory/ })).map(t => t.text ?? '')
+  // 只看最外層那一行（含分支前綴的）
+  const rows = parts.filter(t => /^[│ ]+ {4}\S/.test(t))
+  expect(rows.length).toBe(2)
+  for (const r of rows) expect(r.startsWith('│ │')).toBe(true)
+  await ui.unmount()
+})
+
+test('終端機的主幹不會斷：主幹那一格永遠是線，點畫在旁邊', () => {
+  const tasks: Task[] = [
+    { id: '1', subject: '甲', status: 'completed', source: 'plan', startedAt: 500, doneAt: 9_000 },
+    { id: '2', subject: '乙', status: 'in_progress', source: 'plan', startedAt: 9_500 },
+  ]
+  const list = [agent('a', 1_000, 5_000), agent('b', 2_000, 6_000), agent('c', 10_000)]
+  const v = view(list, tasks)
+  const rows = textGraph(buildGraph(v), v)
+  // 最新的在最上面：最後一列是主 session 的起點，主幹從它往上長；其餘每一列的主幹格都接得上上下兩列
+  expect(rows.at(-1)?.graph.startsWith('╰●')).toBe(true)
+  for (const r of rows.slice(0, -1)) {
+    expect('│├').toContain(r.graph[0]!)
+    if (r.sub) expect(r.sub.graph[0]).toBe('│')
+  }
+  expect(rows.find(r => r.label.startsWith('1 甲'))?.graph.startsWith('├●')).toBe(true)
+  expect(rows.find(r => r.label.startsWith('2 乙'))?.graph.startsWith('├◉')).toBe(true)
+})

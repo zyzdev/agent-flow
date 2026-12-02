@@ -1,0 +1,515 @@
+// 分支圖的資料模型：主 session 是主幹，派出代理＝從派它的人分出一條分支，回報＝合併回派它的人。
+// 每個事件（任務開始、派出、回報、失敗或停止）佔一列，依發生先後由上往下排；
+// 分支所在的欄依事件順序配給，同一批資料每次都得到同一種分配。SVG 畫布與終端機文字版共用這一份。
+import type { AgentStatus, FlowAgent, Task, TaskStatus, Theme } from '../types'
+
+export type View = {
+  tasks: Task[]
+  agents: FlowAgent[]
+  now: number
+  /** 主 session 自己正在處理（思考或用工具）；tool 是白話的工具名，空字串就是在思考 */
+  main?: { tool: string }
+  theme?: Theme
+  /** 專案資料夾名：藍晒圖標題欄、公文的「簽於」 */
+  place?: string
+}
+
+/** 超過這麼久沒有任何事件，就當主 session 已經結束（保險：漏了 turn.complete 也會回到靜止） */
+export const MAIN_STALE_MS = 120_000
+
+const TOOL_WORDS: Record<string, string> = {
+  Read: '讀檔',
+  Edit: '編輯檔案',
+  MultiEdit: '編輯檔案',
+  Write: '編輯檔案',
+  NotebookEdit: '編輯檔案',
+  Bash: '執行指令',
+  Agent: '派出代理',
+  Task: '派出代理',
+  Grep: '搜尋',
+  Glob: '搜尋',
+  WebFetch: '查網頁',
+  WebSearch: '查網頁',
+  TaskCreate: '更新任務',
+  TaskUpdate: '更新任務',
+  TodoWrite: '更新任務',
+  mcp__ccd_turn__update_plan: '更新任務',
+}
+/** 工具名翻成白話（動詞片語）；不認得的統一說「使用工具」 */
+export const toolWord = (tool: string) => TOOL_WORDS[tool] ?? '使用工具'
+export const mainLabel = (m: { tool: string }) => `正在${m.tool || '思考'}`
+
+export const keyOf = (t: Task) => `${t.source}:${t.id}`
+
+// 角色友善名：畫面用友善名，原名放在圖例的角色對照；未知角色直接顯示原名
+const ROLES: Record<string, { name: string; note: string }> = {
+  Explore: { name: '探索', note: '查找資料' },
+  'general-purpose': { name: '通用', note: '什麼都能做' },
+  Plan: { name: '規劃', note: '擬定計畫' },
+}
+export const roleName = (type: string) => ROLES[type]?.name ?? type
+export function roleLegend(agents: FlowAgent[]): string[] {
+  return [...new Set(agents.map(a => a.type))].flatMap(t => {
+    const r = ROLES[t]
+    return r ? [`${r.name}＝${t}（${r.note}）`] : []
+  })
+}
+
+export const STATUS_WORD: Record<AgentStatus, string> = {
+  running: '執行中',
+  completed: '已回報',
+  failed: '失敗',
+  stopped: '已停止',
+}
+export const TASK_WORD: Record<TaskStatus, string> = { pending: '待辦', in_progress: '進行中', completed: '完成' }
+
+// ---------- 文字工具 ----------
+
+export function esc(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+    .replace(/[\u0000-\u001f\u007f\\]/g, ' ')
+}
+
+function charEm(ch: string): number {
+  return /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/.test(ch) ? 1 : 0.56
+}
+
+export function textW(s: string, size: number): number {
+  let w = 0
+  for (const ch of s) w += charEm(ch)
+  return w * size
+}
+
+export function clip(text: string, px: number, size: number): string {
+  const max = px / size
+  let w = 0
+  let out = ''
+  const flat = text.replace(/\s+/g, ' ').trim()
+  if (textW(flat, 1) <= max) return flat
+  for (const ch of flat) {
+    const cw = charEm(ch)
+    if (w + cw > max - 0.6) return `${out}…`
+    w += cw
+    out += ch
+  }
+  return out
+}
+
+export function wrapLines(text: string, px: number, size: number, maxLines: number): string[] {
+  const max = px / size
+  const lines: string[] = []
+  let line = ''
+  let w = 0
+  for (const ch of text.replace(/\s+/g, ' ').trim()) {
+    const cw = charEm(ch)
+    // 句讀不放行首：塞得下一點點就讓它跟著上一行
+    if (w + cw > max && !(/[，。、；：！？）」』〉》,.;:!?)]/.test(ch) && w + cw <= max + 1)) {
+      // 英文字不從中間斷：把行尾那個字整個帶到下一行
+      const word = /[A-Za-z0-9_.\-/]/.test(ch) ? /[A-Za-z0-9_.\-/]+$/.exec(line)?.[0] : undefined
+      const carry = word && word.length < line.length && word.length <= 16 ? word : ''
+      const full = line
+      if (carry) line = line.slice(0, -carry.length)
+      lines.push(line)
+      if (lines.length === maxLines) {
+        lines[maxLines - 1] = clip(`${full}${ch}　…`, px, size)
+        return lines
+      }
+      line = carry
+      w = textW(carry, 1)
+    }
+    line += ch
+    w += cw
+  }
+  if (line) lines.push(line)
+  return lines
+}
+
+export function elapsed(from: number, to: number): string {
+  const s = Math.max(0, Math.round((to - from) / 1000))
+  if (s < 60) return `${s}s`
+  const m = Math.floor(s / 60)
+  return m < 60 ? `${m}m${String(s % 60).padStart(2, '0')}s` : `${Math.floor(m / 60)}h${m % 60}m`
+}
+
+// ---------- 列與分支 ----------
+
+export type Row =
+  | { kind: 'task'; task: Task; num: number; at: number }
+  | { kind: 'spawn'; agent: FlowAgent; at: number }
+  | { kind: 'end'; agent: FlowAgent; at: number }
+
+export type Branch = {
+  agent: FlowAgent
+  /** 分支所在的欄：0 是主幹 */
+  lane: number
+  /** 從哪一欄分出（派它的人所在的欄） */
+  from: number
+  /** 回報時合併回哪一欄：派它的人；它已經結束就往上找還開著的祖先，最後是主幹 */
+  into: number
+  /** 1＝主幹派出，2＝孫代理… */
+  depth: number
+  spawnRow: number
+  /** 結束的那一列；執行中沒有 */
+  endRow?: number
+}
+
+/** 一段任務：從任務開始那一列，到下一個任務開始前 */
+export type Segment = { task: Task; num: number; from: number; to: number; agents: FlowAgent[] }
+
+export type Graph = {
+  rows: Row[]
+  branches: Branch[]
+  byId: Map<string, Branch>
+  /** 用到的最大欄號 */
+  maxLane: number
+  /** 底部「現在」那一列：有代理在跑或主 session 在處理時才有 */
+  live: boolean
+  /** 可以收成一列的任務段，最舊的在前 */
+  foldable: Segment[]
+}
+
+const RANK = { task: 0, spawn: 1, end: 2 } as const
+
+export function buildGraph(v: View): Graph {
+  const taskIdx = new Map(v.tasks.map((t, i) => [keyOf(t), i]))
+  const ids = new Set(v.agents.map(a => a.id))
+  const depthOf = (a: FlowAgent): number => {
+    let d = 1
+    let p = a.parentId
+    const seen = new Set<string>()
+    while (p && ids.has(p) && !seen.has(p)) {
+      seen.add(p)
+      d++
+      p = v.agents.find(x => x.id === p)?.parentId
+    }
+    return d
+  }
+  type Ev = { row: Row; group: number; sub: number }
+  const evs: Ev[] = []
+  v.tasks.forEach((task, i) => {
+    const at = task.startedAt ?? (task.status === 'completed' ? task.doneAt : undefined)
+    if (at !== undefined && task.status !== 'pending') evs.push({ row: { kind: 'task', task, num: i + 1, at }, group: i, sub: 0 })
+  })
+  // 同時發生的事件：依任務分組，派出先於結束，父代理先派出，孫代理先合回
+  const ordered = [...v.agents].sort((a, b) => a.startedAt - b.startedAt)
+  ordered.forEach((agent, i) => {
+    const group = agent.taskKey !== undefined ? (taskIdx.get(agent.taskKey) ?? -1) : -1
+    evs.push({ row: { kind: 'spawn', agent, at: agent.startedAt }, group, sub: i })
+    if (agent.status !== 'running') {
+      evs.push({ row: { kind: 'end', agent, at: Math.max(agent.endedAt ?? agent.startedAt, agent.startedAt) }, group, sub: -depthOf(agent) * 1000 + i })
+    }
+  })
+  evs.sort((x, y) => x.row.at - y.row.at || x.group - y.group || RANK[x.row.kind] - RANK[y.row.kind] || x.sub - y.sub)
+  const rows = evs.map(e => e.row)
+
+  const branches: Branch[] = []
+  const byId = new Map<string, Branch>()
+  // busy[lane]＝佔用到第幾列（含）；執行中＝無限
+  const busy: number[] = [Infinity]
+  const openAt = (b: Branch, r: number) => b.spawnRow < r && (b.endRow === undefined || b.endRow > r)
+  rows.forEach((row, r) => {
+    if (row.kind === 'spawn') {
+      const a = row.agent
+      const parent = a.parentId ? byId.get(a.parentId) : undefined
+      const from = parent && openAt(parent, r) ? parent.lane : 0
+      let lane = from + 1
+      while ((busy[lane] ?? -1) >= r) lane++
+      const end = rows.findIndex((x, k) => k > r && x.kind === 'end' && x.agent.id === a.id)
+      busy[lane] = end < 0 ? Infinity : end
+      const b: Branch = { agent: a, lane, from, into: from, depth: depthOf(a), spawnRow: r, endRow: end < 0 ? undefined : end }
+      branches.push(b)
+      byId.set(a.id, b)
+    } else if (row.kind === 'end') {
+      const b = byId.get(row.agent.id)
+      if (!b) return
+      // 合回派它的人；它已經結束就往上找還開著的祖先
+      let p = b.agent.parentId ? byId.get(b.agent.parentId) : undefined
+      while (p && !openAt(p, r)) p = p.agent.parentId ? byId.get(p.agent.parentId) : undefined
+      b.into = p ? p.lane : 0
+    }
+  })
+
+  const live = v.agents.some(a => a.status === 'running') || !!v.main
+  // 任務段：已完成、段內派出的代理都已結束，而且沒有分支跨進或跨出這一段，才能收成一列
+  const starts = rows.flatMap((row, r) => (row.kind === 'task' ? [r] : []))
+  const foldable: Segment[] = []
+  starts.forEach((from, k) => {
+    const row = rows[from]
+    if (row?.kind !== 'task' || row.task.status !== 'completed') return
+    const to = (starts[k + 1] ?? rows.length) - 1
+    const crossing = branches.some(b => {
+      const end = b.endRow ?? Infinity
+      const inside = (x: number) => x >= from && x <= to
+      return inside(b.spawnRow) !== inside(end)
+    })
+    if (crossing) return
+    // 最後一段後面沒有別的事件時不收：那是剛做完的地方
+    if (to === rows.length - 1 && k === starts.length - 1) return
+    foldable.push({ task: row.task, num: row.num, from, to, agents: branches.filter(b => b.spawnRow >= from && b.spawnRow <= to).map(b => b.agent) })
+  })
+  return { rows, branches, byId, maxLane: Math.max(0, ...branches.map(b => b.lane)), live, foldable }
+}
+
+/** 收成一列的任務段的說明 */
+export function foldNote(s: Segment, short = false): string {
+  const n = s.agents.length
+  if (!n) return '沒有派出代理'
+  const failed = s.agents.filter(a => a.status === 'failed').length
+  const stopped = s.agents.filter(a => a.status === 'stopped').length
+  if (!failed && !stopped) return n === 1 ? '1 個代理已回報' : `${n} 個代理都已回報`
+  const bad = [failed ? `${failed} 個失敗` : '', stopped ? `${stopped} 個已停止` : ''].filter(Boolean).join('、')
+  // 短版：欄窄時，保住失敗與停止的數目，不截在括號中間
+  return short ? `${n} 個代理 · ${bad}` : `派出 ${n} 個代理（${bad}）`
+}
+
+// ---------- 整體狀態 ----------
+
+export type Flow = {
+  graph: Graph
+  /** 進行中的任務（依清單順序） */
+  active: { task: Task; num: number }[]
+  running: FlowAgent[]
+  done: number
+  total: number
+  allDone: boolean
+  endAt?: number
+  startAt?: number
+  lastReport?: FlowAgent
+  /** 最新的事件時間 */
+  latestAt?: number
+}
+
+export function buildFlow(v: View, graph = buildGraph(v)): Flow {
+  const running = v.agents.filter(a => a.status === 'running')
+  const done = v.tasks.filter(t => t.status === 'completed').length
+  const total = v.tasks.length
+  const allDone = total > 0 && done === total && running.length === 0
+  const ends = [...v.tasks.map(t => t.doneAt ?? 0), ...v.agents.map(a => a.endedAt ?? 0)]
+  const starts = [...v.tasks.map(t => t.startedAt ?? 0), ...v.agents.map(a => a.startedAt)].filter(x => x > 0)
+  const reported = v.agents.filter(a => a.status !== 'running' && a.endedAt)
+  return {
+    graph,
+    active: v.tasks.flatMap((task, i) => (task.status === 'in_progress' ? [{ task, num: i + 1 }] : [])),
+    running,
+    done,
+    total,
+    allDone,
+    endAt: allDone ? Math.max(...ends) : undefined,
+    startAt: starts.length ? Math.min(...starts) : undefined,
+    lastReport: reported.sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0))[0],
+    latestAt: Math.max(0, ...ends, ...starts) || undefined,
+  }
+}
+
+export type Headline = {
+  /** 有正在做的事（任務或代理） */
+  live: boolean
+  title: string
+  meta: string
+  /** 失敗或停止是最新的事件時的警示；成功的回報寫在結果欄 */
+  alert?: { tone: 'fail' | 'stop'; text: string; agentId: string }
+  /** 最新一筆回報（終端機與 widget 用） */
+  report?: { text: string; agentId: string }
+}
+
+export const EMPTY_NOTE = '主 session 是主幹；派出代理就分出一條分支，回報時合併回來。'
+
+export function headline(f: Flow, v: View): Headline {
+  const since = (at: number) => elapsed(at, Math.max(v.now, at))
+  const runWord = (list: FlowAgent[]) => {
+    const first = list[0]
+    if (!first) return ''
+    if (list.length > 1) return `${list.length} 個代理同時在跑`
+    return `「${roleName(first.type)}」在跑 · ${since(first.startedAt)}`
+  }
+  let alert: Headline['alert']
+  let report: Headline['report']
+  const last = f.lastReport
+  if (last) {
+    const why = (last.summary ?? last.description).replace(/\s+/g, ' ').trim()
+    const newest = last.endedAt !== undefined && last.endedAt >= (f.latestAt ?? 0)
+    if (newest && last.status === 'failed') {
+      const count = v.agents.filter(a => a.status === 'failed').length
+      alert = { tone: 'fail', agentId: last.id, text: `有 ${count} 個代理失敗：${why}` }
+    } else if (newest && last.status === 'stopped') {
+      const count = v.agents.filter(a => a.status === 'stopped').length
+      alert = { tone: 'stop', agentId: last.id, text: `有 ${count} 個代理已停止：${why}` }
+    }
+    report = { agentId: last.id, text: `${roleName(last.type)}${last.status === 'completed' ? '' : `（${STATUS_WORD[last.status]}）`}：${why}` }
+  }
+  if (f.allDone) {
+    const failed = v.agents.filter(a => a.status === 'failed').length
+    const dur = f.startAt && f.endAt ? ` · 用時 ${elapsed(f.startAt, f.endAt)}` : ''
+    const sent = v.agents.length ? ` · 派出 ${v.agents.length} 個代理` : ''
+    return { live: false, title: '全部完成', meta: `${f.total} 個任務${sent}${dur}${failed ? `（其中 ${failed} 個失敗）` : ''}`, alert, report }
+  }
+  const solo = (at?: number) => `主 session 正在處理${at ? ` · ${since(at)}` : ''}`
+  if (f.active.length) {
+    const first = f.active[0]
+    const head = f.active.length > 1 ? `並行 ${f.active.length} 個任務（共 ${f.total} 個）` : `任務 ${first?.num}／${f.total}`
+    return {
+      live: true,
+      title: f.active.length > 1 ? f.active.map(a => a.task.subject).join('、') : (first?.task.activeForm ?? first?.task.subject ?? ''),
+      meta: `${head} · ${f.running.length ? runWord(f.running) : solo(f.active.length === 1 ? first?.task.startedAt : undefined)}`,
+      alert,
+      report,
+    }
+  }
+  if (f.running.length) {
+    const head = f.total ? `已完成 ${f.done}／${f.total} 個任務 · ` : ''
+    const one = f.running.length === 1 ? f.running[0] : undefined
+    return { live: true, title: one ? one.description : `${f.running.length} 個代理同時在跑`, meta: `${head}${runWord(f.running)}`, alert, report }
+  }
+  if (v.main) return { live: true, title: mainLabel(v.main), meta: f.total ? `已完成 ${f.done}／${f.total} 個任務` : '主 session 自己在做，還沒派出代理', alert, report }
+  const meta = f.total ? `已完成 ${f.done}／${f.total} 個任務` : v.agents.length ? `派出的 ${v.agents.length} 個代理都已結束` : '還沒有任務，也還沒派出代理'
+  return { live: false, title: '待命', meta, alert, report }
+}
+// ---------- 終端機：git log --graph 風格的文字線 ----------
+
+/** 文字線的一格：哪條分支的線、是不是記號，讓各外觀自己上色 */
+export type Cell = {
+  ch: string
+  /** 這一格屬於哪一欄的分支（0＝主幹）；空白沒有 */
+  lane?: number
+  mark?: 'merge' | 'fail' | 'stop' | 'run' | 'task'
+  /** 這條分支上的代理還在跑 */
+  live?: boolean
+  /** 這條分支最後失敗或停止：公文與藍晒圖整條線改用狀態色 */
+  end?: 'fail' | 'stop'
+}
+
+export type TextRow = {
+  graph: string
+  cells: Cell[]
+  label: string
+  tone?: 'run' | 'fail' | 'stop' | 'dim' | 'bold' | 'seal'
+  /** 這一列在說哪條分支的代理（派出或結束）；標準外觀拿來替標籤上分支色 */
+  lane?: number
+  /** 標籤下一行的回報摘要（最多兩行），前面接著還開著的分支 */
+  sub?: { graph: string; cells: Cell[]; text: string }
+}
+
+/** 每套外觀結束時的用語：公文會簽用「回報／退件／撤回」 */
+const END_WORD: Record<Theme, Record<Exclude<AgentStatus, 'running'>, string>> = {
+  official: { completed: '回報', failed: '退件', stopped: '撤回' },
+  blueprint: { completed: '回報', failed: '失敗', stopped: '已停止' },
+  standard: { completed: '回報', failed: '失敗', stopped: '已停止' },
+}
+
+/** 某一列有哪些分支是直直穿過去的（不含這一列才分出或結束的那條） */
+function through(g: Graph, r: number, last: number): Set<number> {
+  const s = new Set<number>([0])
+  for (const b of g.branches) {
+    const end = b.endRow ?? last + 1
+    if (b.spawnRow < r && end > r) s.add(b.lane)
+  }
+  return s
+}
+
+export function textGraph(g: Graph, v: View): TextRow[] {
+  const L = g.maxLane + 1
+  const last = g.rows.length - 1 + (g.live ? 1 : 0)
+  const look = v.theme ?? 'official'
+  const blank = (): Cell[] => Array.from({ length: L * 2 }, () => ({ ch: ' ' }))
+  const lanes = (r: number) => {
+    const c = blank()
+    for (const k of through(g, r, last)) c[k * 2] = { ch: '│', lane: k }
+    return c
+  }
+  const span = (c: Cell[], from: number, to: number, cross: Set<number>, lane: number) => {
+    for (let k = from + 1; k < to; k++) c[k * 2] = cross.has(k) ? { ch: '┼', lane: k } : { ch: '─', lane }
+    for (let x = from * 2 + 1; x < to * 2; x++) if (x % 2) c[x] = { ch: '─', lane }
+  }
+  // 第 k 欄在第 r 列時，佔著它的代理還在跑嗎（同一欄會被後來的分支重複使用，所以要看列）
+  const liveAt = (k: number, r: number) => g.branches.some(b => b.lane === k && b.endRow === undefined && b.spawnRow <= r)
+  // 第 k 欄在第 r 列時，佔著它的代理最後是不是失敗或停止
+  const endAt = (k: number, r: number): Cell['end'] => {
+    const b = g.branches.find(x => x.lane === k && x.spawnRow <= r && (x.endRow ?? Infinity) >= r)
+    return b?.agent.status === 'failed' ? 'fail' : b?.agent.status === 'stopped' ? 'stop' : undefined
+  }
+  // 第 r 列和前一列（較舊那一側）之間還開著的分支：r 列之前就派出、r 列或之後才結束
+  const older = (r: number) => {
+    const s = new Set<number>([0])
+    for (const b of g.branches) if (b.spawnRow < r && (b.endRow ?? last + 1) >= r) s.add(b.lane)
+    return s
+  }
+  const finish = (c: Cell[], r: number): Cell[] =>
+    c.map(x => {
+      if (!x.lane) return x
+      const end = endAt(x.lane, r)
+      return { ...x, ...(liveAt(x.lane, r) ? { live: true } : {}), ...(end ? { end } : {}) }
+    })
+  const join = (c: Cell[]) => c.map(x => x.ch).join('')
+  const row = (c: Cell[], r: number, rest: Omit<TextRow, 'graph' | 'cells'>): TextRow => {
+    const cells = finish(c, r)
+    return { graph: join(cells), cells, ...rest }
+  }
+  // 跟 git log 一樣最新的在最上面：先照時間順序排，最後整個倒過來。
+  // 起點在最下面，主幹從它往上長（╰）；派出的分支往上（較新那一側）延伸（╯），合併的分支從下面接上來（╮）
+  const head = blank()
+  // 主幹那一格永遠是線，點畫在右邊一格：點只佔格子中間，放在主幹上會讓上下兩列的線斷開
+  head[0] = { ch: '╰', lane: 0 }
+  head[1] = { ch: '●', lane: 0, mark: 'task' }
+  const out: TextRow[] = [row(head, -1, { label: v.main ? `主 session · ${mainLabel(v.main)}` : '主 session', tone: v.main ? 'run' : 'dim' })]
+  const time = (a: FlowAgent) => elapsed(a.startedAt, a.endedAt ?? Math.max(v.now, a.startedAt))
+  g.rows.forEach((item, r) => {
+    const c = lanes(r)
+    const cross = through(g, r, last)
+    if (item.kind === 'task') {
+      const doing = item.task.status === 'in_progress'
+      c[0] = { ch: '├', lane: 0 }
+      c[1] = { ch: doing ? '◉' : '●', lane: 0, mark: 'task' }
+      out.push(row(c, r, { label: `${item.num} ${item.task.subject}${doing ? '  ← 現在' : ''}`, tone: doing ? 'run' : 'bold' }))
+      return
+    }
+    const b = g.byId.get(item.agent.id)
+    if (!b) return
+    const a = item.agent
+    const role = `${roleName(a.type)} · ${a.description}`
+    if (item.kind === 'spawn') {
+      c[b.from * 2] = { ch: '├', lane: b.from }
+      span(c, b.from, b.lane, cross, b.lane)
+      c[b.lane * 2] = { ch: '╯', lane: b.lane }
+      out.push(row(c, r, { label: `${role}  ${a.status === 'running' ? `執行中 ${time(a)}` : time(a)}`, tone: a.status === 'running' ? 'run' : undefined, lane: b.lane }))
+      return
+    }
+    // 結束：完成的合回派它的人；失敗、停止不合回，尾端畫記號
+    let tone: TextRow['tone']
+    if (a.status === 'completed') {
+      c[b.into * 2] = { ch: '├', lane: b.into }
+      span(c, b.into, b.lane, cross, b.lane)
+      c[b.lane * 2] = { ch: '╮', lane: b.lane, mark: 'merge' }
+      tone = 'seal'
+    } else {
+      const failed = a.status === 'failed'
+      c[b.lane * 2] = { ch: failed ? '✗' : '■', lane: b.lane, mark: failed ? 'fail' : 'stop' }
+      tone = failed ? 'fail' : 'stop'
+    }
+    const word = a.status === 'running' ? STATUS_WORD.running : END_WORD[look][a.status]
+    // 摘要畫在這一列下面，也就是較舊那一側：這條分支在那裡還開著
+    const below = blank()
+    for (const k of older(r)) below[k * 2] = { ch: '│', lane: k }
+    const next = finish(below, r - 1)
+    out.push(
+      row(c, r, {
+        label: `${roleName(a.type)} ${word}　${time(a)}`,
+        tone,
+        lane: b.lane,
+        sub: a.summary ? { graph: join(next), cells: next, text: a.summary } : undefined,
+      }),
+    )
+  })
+  if (g.live) {
+    const c = lanes(last)
+    for (const b of g.branches) if (b.endRow === undefined) c[b.lane * 2] = { ch: '◉', lane: b.lane, mark: 'run' }
+    const run = g.branches.filter(b => b.endRow === undefined).length
+    const what = [run > 1 ? `${run} 個代理同時在跑` : run === 1 ? '1 個代理在跑' : '', v.main ? `主 session ${mainLabel(v.main)}` : ''].filter(Boolean).join(' · ')
+    out.push(row(c, last, { label: `現在${what ? ` · ${what}` : ''}`, tone: 'run' }))
+  }
+  return out.reverse()
+}

@@ -1,0 +1,10 @@
+# 系統與編輯器
+.DS_Store
+node_modules/
+
+# 引擎載入 mod 時自動產生的型別檔
+.claude-plugin/types/
+
+# 設計工具的快取與過時的審查截圖
+.impeccable/hook.cache.json
+.impeccable/review/

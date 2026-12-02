@@ -1,0 +1,5 @@
+{
+  "name": "agent-flow",
+  "owner": { "name": "local" },
+  "plugins": [{ "name": "agent-flow", "source": "./" }]
+}

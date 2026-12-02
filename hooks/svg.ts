@@ -1,0 +1,1139 @@
+// 桌面、VS Code、手機用的單一 SVG 畫布：直式的 git 分支圖。
+// 主幹在最左、分支只往右長、最新在最下面；三套外觀（公文會簽、藍晒圖、標準 Git 分支圖）
+// 共用同一套版面，只換色票、記號與招牌。只有真實事件會動：一次性的 CSS 動畫依事件的「年紀」
+// 用負的 animation-delay 接上每 2 秒的重畫，過了時效就畫最終狀態，閒置時整張靜止。純向量。
+import type { AgentStatus, FlowAgent, Task, TaskStatus, Theme } from '../types'
+
+import { EMPTY_NOTE, STATUS_WORD, TASK_WORD, buildFlow, buildGraph, clip, elapsed, esc, foldNote, headline, mainLabel, roleLegend, roleName, textW, wrapLines } from './graph'
+import type { Branch, Flow, Graph, Headline, View } from './graph'
+
+export const THEMES: Theme[] = ['official', 'blueprint', 'standard']
+export const THEME_WORD: Record<Theme, string> = { official: '公文會簽', blueprint: '藍晒圖', standard: '標準 Git 分支圖' }
+
+// ---------- 色票：每套外觀深淺各一，一個顏色只負責一件事 ----------
+
+type Palette = Record<string, string>
+/** 分支色盤：l0 是主幹，l1–l4 四色依分支輪流（l5、l6 重複 l1、l2，留給舊的類別名） */
+const lanes = (l0: string, [l1, l2, l3, l4]: [string, string, string, string]) => ({ l0, l1, l2, l3, l4, l5: l1, l6: l2 })
+
+const PALETTES: Record<Theme, { dark: Palette; light: Palette }> = {
+  // 公文會簽：米白紙、紅框、黑墨；朱紅只給「已回報」。分支用傳統顏料色（靛青、松綠、赭石、紫棠），不用朱紅系
+  official: {
+    light: { bg: '#f7f3ea', ink: '#22201c', ink2: '#5f594f', mute: '#93897a', rule: '#c0604d', mark: '#c8321e', onmark: '#f7f3ea', fail: '#22201c', stop: '#6c665c', run: '#22201c', done: '#22201c', grid: '#f7f3ea', grid2: '#f7f3ea', ...lanes('#22201c', ['#2c4f8a', '#2f6f55', '#8a5a24', '#6a4483']) },
+    dark: { bg: '#1d1b18', ink: '#ede6d6', ink2: '#b5ac9b', mute: '#7b7366', rule: '#d98a78', mark: '#ec5a40', onmark: '#1d1b18', fail: '#ede6d6', stop: '#a69d8d', run: '#ede6d6', done: '#ede6d6', grid: '#1d1b18', grid2: '#1d1b18', ...lanes('#ede6d6', ['#8fb0e6', '#7fc4a3', '#d9a86a', '#c3a0dc']) },
+  },
+  // 藍晒圖：深色是普魯士藍底白線，淺色是白紙藍線；紅筆線只給失敗、琥珀只給停止。分支用製圖色鉛筆（青、紫、綠、天藍），不用主幹與執行中字色
+  blueprint: {
+    dark: { bg: '#123a6b', ink: '#eef4fb', ink2: '#bcd0e8', mute: '#7f9fc9', rule: '#a9c3e3', mark: '#eef4fb', onmark: '#123a6b', fail: '#ff8f80', stop: '#f5c25b', run: '#ffffff', done: '#8fb0d9', grid: '#19457a', grid2: '#24538c', ...lanes('#eef4fb', ['#7fe3f0', '#d6c2ff', '#a6f0b8', '#9cc8ff']) },
+    light: { bg: '#f8fbfe', ink: '#15457e', ink2: '#3a6293', mute: '#6a8cb8', rule: '#6a8cb8', mark: '#15457e', onmark: '#f8fbfe', fail: '#c42f2a', stop: '#965f00', run: '#0b3466', done: '#6a8cb8', grid: '#e4edf7', grid2: '#cfdcee', ...lanes('#15457e', ['#0b7285', '#5b3fa3', '#2b7a3d', '#3b5bdb']) },
+  },
+  // 標準：每條分支一色，色盤不用紅與琥珀系
+  standard: {
+    dark: { bg: '#1e1f24', ink: '#e8e9ed', ink2: '#a7aab3', mute: '#6c6f79', rule: '#383a42', mark: '#4aa3ff', onmark: '#1e1f24', fail: '#ff6b6b', stop: '#f0b44c', run: '#e8e9ed', done: '#e8e9ed', grid: '#1e1f24', grid2: '#1e1f24', l0: '#4aa3ff', l1: '#b67cff', l2: '#3fd0d8', l3: '#f07ac0', l4: '#6fd36f', l5: '#b67cff', l6: '#3fd0d8' },
+    light: { bg: '#ffffff', ink: '#1d1f24', ink2: '#565a64', mute: '#858994', rule: '#e3e4e8', mark: '#1f6fd1', onmark: '#ffffff', fail: '#d1312f', stop: '#a35f00', run: '#1d1f24', done: '#1d1f24', grid: '#ffffff', grid2: '#ffffff', l0: '#1f6fd1', l1: '#8240d6', l2: '#00808c', l3: '#c0267a', l4: '#2e7d32', l5: '#8240d6', l6: '#00808c' },
+  },
+}
+
+const BODY_FONT = `'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif`
+/** 公文會簽的標題用明體；系統沒有就退回 PingFang TC */
+const HEAD_FONT: Record<Theme, string> = {
+  official: `'Songti TC', 'Noto Serif TC', 'PMingLiU', ${BODY_FONT}`,
+  blueprint: BODY_FONT,
+  standard: BODY_FONT,
+}
+const WORDS: Record<Theme, { tasks: string; graph: string; results: string }> = {
+  official: { tasks: '辦理事項', graph: '會簽流程', results: '會簽意見' },
+  blueprint: { tasks: '任務', graph: '分支圖', results: '結果' },
+  standard: { tasks: '任務', graph: '分支', results: '結果' },
+}
+
+/** 一次性動畫的時效（秒）：超過就畫成靜止的最終狀態 */
+const ONE_SHOT = 1.6
+/** 統一的減速曲線，不回彈 */
+const EASE = 'cubic-bezier(.22,1,.36,1)'
+
+const n = (x: number) => (Math.round(x * 10) / 10).toString()
+const vars = (p: Palette) => Object.entries(p).map(([k, c]) => `--${k}: ${c};`).join(' ')
+
+function style(t: Theme): string {
+  const p = PALETTES[t]
+  const keys = Object.keys(p.dark)
+  const cls = keys.map(k => `.f-${k} { fill: var(--${k}); } .s-${k} { stroke: var(--${k}); }`).join('\n')
+  // 色票只放在最外層（:root）：各區塊裁切用的巢狀 <svg> 要繼承它，反相動畫改的值才傳得進去
+  // 藍晒圖的「全部完成」：整張反相一次（深色翻成淺色、淺色翻成深色），自訂屬性離散切換
+  const flip = t === 'blueprint' ? `@keyframes negative { 4%, 72% { ${vars(p.light)} } }\n@media (prefers-color-scheme: light) { @keyframes negative { 4%, 72% { ${vars(p.dark)} } } }` : ''
+  return `<style>
+:root { ${vars(p.dark)} }
+@media (prefers-color-scheme: light) { :root { ${vars(p.light)} } }
+${cls}
+text { font-variant-numeric: tabular-nums; }
+.tbx { transform-box: fill-box; transform-origin: center; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: scale(0.4); } }
+@keyframes stamp { 0% { opacity: 0; transform: scale(1.9); } 60% { opacity: 1; transform: scale(0.94); } 100% { opacity: 1; transform: none; } }
+@keyframes grow { from { opacity: 0; transform: translateY(-5px); } }
+@keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@keyframes flow { from { stroke-dashoffset: 0.4; } to { stroke-dashoffset: 0; } }
+${flip}
+@media (prefers-reduced-motion: reduce) { [style*="animation"] { animation: none !important; } }
+</style>`
+}
+
+// ---------- 動畫小工具 ----------
+
+/** 事件發生到現在幾秒；太久或沒有就回 undefined */
+function ageOf(now: number, at: number | undefined, limit = ONE_SHOT): number | undefined {
+  if (at === undefined || at <= 0) return undefined
+  const age = (now - at) / 1000
+  return age >= 0 && age < limit ? age : undefined
+}
+
+/** 一次性 CSS 動畫的 style：負的 delay 讓每 2 秒的重畫接上進度 */
+function once(name: string, dur: number, age: number, delay = 0): string {
+  return `style="animation: ${name} ${dur}s ${EASE} ${n(delay - age)}s both"`
+}
+
+/** 處理中的循環動畫：週期 2 秒（整除 4），以牆上時鐘定相位，每 2 秒重畫也接得上 */
+function working(name: string, now: number): string {
+  const phase = (now / 1000) % 4
+  return `style="animation: ${name} 2s ${name === 'flow' ? 'linear' : 'ease-in-out'} ${n(-phase)}s infinite"`
+}
+
+const anim = (body: string, how: string) => (how ? `<g class="tbx" ${how}>${body}</g>` : body)
+
+// ---------- 圖元 ----------
+
+function txt(x: number, y: number, s: string, cls: string, size: number, weight = 400, extra = ''): string {
+  return `<text x="${n(x)}" y="${n(y)}" class="${cls}" font-size="${size}"${weight !== 400 ? ` font-weight="${weight}"` : ''}${extra ? ` ${extra}` : ''}>${esc(s)}</text>`
+}
+const head = (t: Theme) => (t === 'official' ? `font-family="${HEAD_FONT.official}"` : '')
+const path = (d: string, cls: string, w: number, extra = '') => `<path d="${d}" fill="none" class="${cls}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${extra ? ` ${extra}` : ''}/>`
+
+/** 公文的印：兩字直排的方印（回報＝朱紅實心；退件、撤回＝外框） */
+function stamp(t: Theme, x: number, y: number, word: string, tone: 'mark' | 'fail' | 'stop', size = 30, how = ''): string {
+  const h = size / 2
+  const font = Math.max(12, Math.round(size * 0.42))
+  const box =
+    tone === 'mark'
+      ? `<rect x="${-h}" y="${-h}" width="${size}" height="${size}" rx="2.5" class="f-mark"/>`
+      : `<rect x="${n(-h + 1)}" y="${n(-h + 1)}" width="${size - 2}" height="${size - 2}" rx="2.5" class="f-bg s-${tone}" stroke-width="2"/>`
+  const ink = tone === 'mark' ? 'f-onmark' : `f-${tone}`
+  const [a = '', b = ''] = [...word]
+  const chars = `${txt(0, -font * 0.08, a, ink, font, 700, `text-anchor="middle" ${head(t)}`)}${txt(0, font * 0.9, b, ink, font, 700, `text-anchor="middle" ${head(t)}`)}`
+  const inner = `${box}${chars}`
+  return `<g transform="translate(${n(x)} ${n(y)}) rotate(-7)">${how ? `<g class="tbx" ${how}>${inner}</g>` : inner}</g>`
+}
+
+/** 一行兩字的小印：結果欄用 */
+function chip(x: number, y: number, word: string, tone: 'mark' | 'fail' | 'stop', t: Theme): string {
+  const box = tone === 'mark' ? `<rect x="${n(x)}" y="${n(y)}" width="32" height="19" rx="2" class="f-mark"/>` : `<rect x="${n(x + 0.75)}" y="${n(y + 0.75)}" width="30.5" height="17.5" rx="2" class="f-bg s-${tone}" stroke-width="1.5"/>`
+  return `${box}${txt(x + 16, y + 14, word, tone === 'mark' ? 'f-onmark' : `f-${tone}`, 12, 700, `text-anchor="middle" ${head(t)}`)}`
+}
+
+/** 任務點：待辦、進行中、完成三種，每套外觀各有一組 */
+function taskDot(t: Theme, x: number, y: number, st: TaskStatus, r = 8): string {
+  const c = `cx="${n(x)}" cy="${n(y)}"`
+  if (t === 'official') {
+    const box = (s: number, cls: string, w: number) => `<rect x="${n(x - s)}" y="${n(y - s)}" width="${n(s * 2)}" height="${n(s * 2)}" class="${cls}" stroke-width="${w}"/>`
+    if (st === 'pending') return box(r - 1.5, 'f-bg s-mute', 2)
+    if (st === 'in_progress') return box(r, 'f-bg s-ink', 3)
+    return `${box(r, 'f-bg s-ink', 2.5)}${box(r * 0.45, 'f-ink', 0)}`
+  }
+  if (t === 'blueprint') {
+    if (st === 'pending') return `<circle ${c} r="${r - 2}" class="f-bg s-mute" stroke-width="2" stroke-dasharray="3 3"/>`
+    const ring = `<circle ${c} r="${r}" class="f-bg s-ink" stroke-width="2.5"/>`
+    if (st === 'in_progress') return `${ring}${path(`M${n(x - r - 6)} ${n(y)} H${n(x + r + 6)} M${n(x)} ${n(y - r - 6)} V${n(y + r + 6)}`, 's-run', 1)}`
+    return `${ring}<circle ${c} r="${n(r * 0.42)}" class="f-ink"/>`
+  }
+  if (st === 'pending') return `<circle ${c} r="${r - 2}" class="f-bg s-mute" stroke-width="2"/>`
+  if (st === 'in_progress') return `<circle ${c} r="${r}" class="f-bg s-l0" stroke-width="3"/><circle ${c} r="${n(r * 0.4)}" class="f-l0"/>`
+  return `<circle ${c} r="${r}" class="f-l0 s-bg" stroke-width="2"/>`
+}
+
+// 分支色：三套外觀都是四色依分支的位置（欄）輪流，相鄰兩欄一定不同色；同時開著的分支在 4 條以內時一定不同色
+const laneCls = (lane: number) => `l${lane === 0 ? 0 : 1 + ((lane - 1) % 4)}`
+
+/** 藍晒圖已回報的分支：細線加這個不透明度（淺色模式下對底色仍有 3:1 以上） */
+const DONE_OPACITY = 0.75
+
+/** 分支線的樣式：分支色（paint 是色票鍵，例如 l1；併入最右一欄的分支用 mute）分出誰是誰；失敗、停止改用狀態色蓋過分支色；藍晒圖已結束的分支變細變淡 */
+function lineOf(t: Theme, paint: string, st: AgentStatus | 'trunk'): { cls: string; w: number; op?: number } {
+  const own = `s-${st === 'trunk' ? 'l0' : paint}`
+  if (t === 'official') return st === 'trunk' ? { cls: 's-ink', w: 3.5 } : { cls: st === 'stopped' ? 's-stop' : st === 'failed' ? 's-fail' : own, w: 2.5 }
+  if (t === 'blueprint') {
+    if (st === 'trunk') return { cls: 's-ink', w: 4 }
+    return st === 'running' ? { cls: own, w: 3.5 } : st === 'completed' ? { cls: own, w: 2, op: DONE_OPACITY } : { cls: st === 'failed' ? 's-fail' : 's-stop', w: 2 }
+  }
+  return { cls: own, w: 3 }
+}
+
+/** 執行中的尾端：跟著分支色（paint 是色票鍵） */
+function runTail(t: Theme, x: number, y: number, paint: string): string {
+  const c = `cx="${n(x)}" cy="${n(y)}"`
+  const own = `s-${paint}`
+  if (t === 'official') return `<circle ${c} r="7.5" class="f-bg ${own}" stroke-width="2.5" stroke-dasharray="4 3"/>`
+  if (t === 'blueprint') return `<circle ${c} r="7.5" class="f-bg ${own}" stroke-width="2.5"/>${path(`M${n(x - 13)} ${n(y)} H${n(x + 13)} M${n(x)} ${n(y - 13)} V${n(y + 13)}`, own, 1)}`
+  return `<circle ${c} r="6.5" class="f-bg ${own}" stroke-width="2.5"/>`
+}
+
+/** 合併記號（已回報）：公文蓋朱印、藍晒圖一個合併點、標準是實心圓點 */
+function mergeMark(t: Theme, x: number, y: number, lane: number, how = ''): string {
+  if (t === 'official') return stamp(t, x, y, '回報', 'mark', 28, how)
+  const c = `cx="${n(x)}" cy="${n(y)}"`
+  if (t === 'blueprint') return anim(`<circle ${c} r="5" class="f-ink s-bg" stroke-width="2"/>`, how)
+  void lane
+  return anim(`<circle ${c} r="6" class="f-ink s-bg" stroke-width="2"/>`, how)
+}
+
+/** 沒有合回的尾端：失敗、停止 */
+function endMark(t: Theme, x: number, y: number, st: 'failed' | 'stopped', how = ''): string {
+  if (t === 'official') return stamp(t, x, y, st === 'failed' ? '退件' : '撤回', st === 'failed' ? 'fail' : 'stop', 28, how)
+  const c = `cx="${n(x)}" cy="${n(y)}"`
+  if (t === 'blueprint') {
+    return anim(
+      st === 'failed'
+        ? path(`M${n(x - 6)} ${n(y - 6)} L${n(x + 6)} ${n(y + 6)} M${n(x + 6)} ${n(y - 6)} L${n(x - 6)} ${n(y + 6)}`, 's-fail', 3)
+        : path(`M${n(x - 8)} ${n(y)} H${n(x + 8)}`, 's-stop', 3.5),
+      how,
+    )
+  }
+  return anim(
+    st === 'failed'
+      ? `<circle ${c} r="7.5" class="f-fail"/>${path(`M${n(x - 3)} ${n(y - 3)} l6 6 M${n(x + 3)} ${n(y - 3)} l-6 6`, 's-bg', 2)}`
+      : `<rect x="${n(x - 6)}" y="${n(y - 6)}" width="12" height="12" rx="1.5" class="f-stop"/>`,
+    how,
+  )
+}
+
+/** 藍晒圖的工期尺寸線：一條細線，兩端斜短線 */
+function dimLine(x: number, y1: number, y2: number, cls: string): string {
+  return `${path(`M${n(x)} ${n(y1)} V${n(y2)}`, cls, 1.2)}${path(`M${n(x - 4)} ${n(y1 + 4)} l8 -8 M${n(x - 4)} ${n(y2 + 4)} l8 -8`, cls, 1.5)}`
+}
+
+/** 區塊的小標籤 */
+function sectionTitle(t: Theme, word: string): { body: string; h: number } {
+  if (t === 'official') return { body: `${txt(0, 15, word, 'f-ink', 15, 700, head(t))}${path(`M0 23 H${n(textW(word, 15))}`, 's-rule', 1.5)}`, h: 34 }
+  if (t === 'blueprint') {
+    const w = textW(word, 12) + 16
+    return { body: `<rect x="0.5" y="0.5" width="${n(w)}" height="21" class="s-rule" fill="none" stroke-width="1"/>${txt(8, 15.5, word, 'f-ink2', 12, 700)}`, h: 32 }
+  }
+  return { body: txt(0, 14, word, 'f-ink2', 13, 700), h: 26 }
+}
+
+/** 最多兩行、兩行長度接近：不讓第二行只剩一兩個字 */
+function balance(text: string, px: number, size: number): string[] {
+  const lines = wrapLines(text, px, size, 2)
+  if (lines.length < 2 || lines[1]?.endsWith('…')) return lines
+  const half = Math.min(px, textW(text, size) / 2 + size * 1.5)
+  const even = wrapLines(text, half, size, 2)
+  return even.length === 2 && !even[1]?.endsWith('…') ? even : lines
+}
+
+const at = (x: number, y: number, body: string, extra = '') => `<g transform="translate(${n(x)} ${n(y)})"${extra ? ` ${extra}` : ''}>${body}</g>`
+
+/** 一塊畫好的內容；focus 是要留在可視範圍裡的位置（任務清單：進行中的那一項） */
+/** 一個區塊：focus 是進行中那一項的頂端，stops 是每一列的頂端（放不下時從某一列的頂端開始畫，不切半列），items 是每一項任務的頂端（兩欄時一列有兩項） */
+type Part = { body: string; h: number; focus?: number; stops?: number[]; items?: number[] }
+
+const agentTime = (a: FlowAgent, now: number) => elapsed(a.startedAt, a.endedAt ?? Math.max(now, a.startedAt))
+
+// ---------- 分支圖 ----------
+
+type GraphOpts = {
+  /** 窄版沒有結果欄：回報摘要寫在結束那一列下面 */
+  inline: boolean
+  /** 收起最舊的幾段任務 */
+  fold: number
+}
+
+/** 同時發生的事件依先後錯開 0.15 秒，才分得出誰是誰 */
+function staggers(g: Graph, now: number): Map<number, number> {
+  const fresh = g.rows.flatMap((row, r) => (ageOf(now, row.at) !== undefined ? [r] : []))
+  return new Map(fresh.map((r, i) => [r, Math.min(i, 3) * 0.15]))
+}
+
+function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpts): Part {
+  const folded = g.foldable.slice(0, o.fold)
+  const foldAt = new Map(folded.map(s => [s.from, s]))
+  const hidden = new Set<number>()
+  for (const s of folded) for (let r = s.from; r <= s.to; r++) hidden.add(r)
+  const vis = g.branches.filter(b => !hidden.has(b.spawnRow))
+  const visMax = Math.max(0, ...vis.map(b => b.lane))
+
+  // 分支間距從 40 開始縮，最小 16；還放不下就把最右邊幾條併成「另外 n 條」
+  const TX = 18
+  const dims = t === 'blueprint'
+  const DIM = 6
+  const avail = w - TX - (o.inline ? 196 : 232) - 22
+  let G = 40
+  let cap = visMax
+  if (visMax > 0) {
+    const per = (avail - (dims ? 12 : 0)) / visMax - (dims ? DIM : 0)
+    G = Math.max(16, Math.min(40, per))
+    if (per < 16) cap = Math.max(1, Math.floor((avail - (dims ? 12 : 0)) / (16 + (dims ? DIM : 0))))
+  }
+  const lx = (lane: number) => TX + Math.min(lane, cap) * G
+  const dimX = (lane: number) => lx(cap) + 16 + (Math.min(lane, cap) - 1) * DIM
+  const LX = lx(cap) + 24 + (dims && cap > 0 ? cap * DIM + 10 : 0)
+  const d = Math.min(G, 20)
+  const right = w
+  // 公文的印比記號大：代理的列高一點，連續兩個印才不會疊在一起
+  const SP = t === 'official' ? 34 : 30
+  const EN = t === 'official' ? 34 : 28
+
+  const lag = staggers(g, v.now)
+  const texts: string[] = []
+  const marks: string[] = []
+  const lines: string[] = []
+  const back: string[] = []
+  const ys = new Map<number, number>()
+
+  const runCls = t === 'standard' ? 'f-ink' : 'f-run'
+  const empty = !g.rows.length
+  const originMark = (cy: number) =>
+    t === 'official'
+      ? `<circle cx="${TX}" cy="${n(cy)}" r="9" class="f-ink"/>`
+      : t === 'blueprint'
+        ? `<circle cx="${TX}" cy="${n(cy)}" r="10" fill="none" class="s-ink" stroke-width="2.5"/><circle cx="${TX}" cy="${n(cy)}" r="5" class="f-ink"/>`
+        : `<circle cx="${TX}" cy="${n(cy)}" r="8" class="f-l0"/>`
+  const originLabel = (cy: number) =>
+    v.main
+      ? `<text x="${TX + 20}" y="${n(cy + 4.5)}" class="f-ink2" font-size="13" font-weight="700">主 session<tspan class="${runCls}" font-weight="400"> · ${esc(mainLabel(v.main))}</tspan></text>`
+      : txt(TX + 20, cy + 4.5, '主 session', 'f-ink2', 13, 700)
+
+  // 最新的在最上面（跟回報欄一樣）：由上往下是「現在」→ 最新的一列 … 最舊的一列 → 起點「主 session」
+  let y = 4
+  if (cap < visMax) {
+    const merged = vis.filter(b => b.lane >= cap).map(b => roleName(b.agent.type))
+    const note = `最右一條分支併了 ${visMax - cap + 1} 條：${merged.join('、')}`
+    texts.push(txt(TX + 20, y + 10, clip(note, right - TX - 20, 12), 'f-ink2', 12))
+    y += 18
+  }
+
+  // 最上面「現在」那一列
+  let nowY: number | undefined
+  // 每一列的頂端：放不下時畫到某一列的底為止，不切半列
+  const tops: number[] = []
+  if (g.live && !empty) {
+    tops.push(y)
+    nowY = y + 15
+    const run = g.branches.filter(b => b.endRow === undefined).length
+    const what = run > 1 ? `${run} 個代理同時在跑` : run === 1 ? '1 個代理在跑' : v.main ? `主 session ${mainLabel(v.main)}` : ''
+    const whatTxt = what ? ` · ${clip(what, right - LX - textW('現在 · ', 13) - 8, 13)}` : ''
+    texts.push(`<text x="${n(LX)}" y="${n(nowY + 4.5)}" class="f-ink" font-size="13" font-weight="700">現在<tspan class="${runCls}" font-weight="400">${esc(whatTxt)}</tspan></text>`)
+    back.push(path(`M${TX + 8} ${n(nowY)} H${n(LX - 8)}`, 's-mute', 1, 'stroke-dasharray="1 4"'))
+    y += 30
+  }
+
+  const timeCls = (a: FlowAgent) => (a.status === 'running' ? `${runCls}` : 'f-ink2')
+  const foldEnd = new Map(folded.map(s => [s.to, s]))
+  for (let r = g.rows.length - 1; r >= 0; r--) {
+    const seg = foldEnd.get(r)
+    if (seg) {
+      // 收起來的一段任務：一列寫完
+      tops.push(y)
+      const cy = y + 15
+      for (let k = seg.from; k <= seg.to; k++) ys.set(k, cy)
+      marks.push(taskDot(t, TX, cy, 'completed', 6))
+      back.push(path(`M${TX + 12} ${n(cy)} H${n(LX - 8)}`, 's-mute', 1, 'stroke-dasharray="1 4"'))
+      // 任務名優先：放不下時先截說明
+      const name = clip(`${seg.num} ${seg.task.subject}`, right - LX, 13)
+      const room = right - LX - textW(name, 13) - textW(' · ', 13)
+      const full = foldNote(seg)
+      const note = room < 60 ? '' : textW(full, 12) <= room ? full : clip(foldNote(seg, true), room, 12)
+      texts.push(`<text x="${n(LX)}" y="${n(cy + 4.5)}" class="f-ink2" font-size="13"><tspan font-weight="700" ${head(t)}>${esc(name)}</tspan>${note ? `<tspan> · </tspan><tspan font-size="12">${esc(note)}</tspan>` : ''}</text>`)
+      y += 30
+      r = seg.from
+      continue
+    }
+    if (hidden.has(r)) continue
+    const row = g.rows[r]
+    if (!row) continue
+    tops.push(y)
+    const age = ageOf(v.now, row.at)
+    const lg = lag.get(r) ?? 0
+    const fadeIn = age !== undefined ? ` ${once('fade', 0.4, age, 0.15 + lg)}` : ''
+    if (row.kind === 'task') {
+      const task = row.task
+      const doing = task.status === 'in_progress'
+      const time = task.startedAt ? elapsed(task.startedAt, task.doneAt ?? Math.max(v.now, task.startedAt)) : ''
+      const tw = time ? textW(doing ? `進行中 ${time}` : time, 12) + 12 : 0
+      const title = `${row.num} ${task.subject}`
+      const oneLine = textW(title, 15) * 0.92 + tw + 10 <= right - LX
+      const lines2 = oneLine ? [title] : balance(title, right - LX - 8, 15)
+      const lastW = textW(lines2[lines2.length - 1] ?? '', 15)
+      // 標題換行時，用時放在最後一行的右邊；放不下就自己一行
+      const timeBelow = !oneLine && lastW * 0.92 + tw + 10 > right - LX
+      const cy = y + 18
+      ys.set(r, cy)
+      marks.push(anim(taskDot(t, TX, cy, task.status), age !== undefined ? once('pop', 0.4, age, lg) : ''))
+      back.push(path(`M${TX + 13} ${n(cy)} H${n(LX - 8)}`, 's-mute', 1, 'stroke-dasharray="3 4"'))
+      const body = lines2.map((l, k) => txt(LX, cy + 5.5 + k * 21, l, doing ? 'f-ink' : 'f-ink2', 15, 700, head(t))).join('')
+      const timeY = cy + 4.5 + (lines2.length - 1 + (timeBelow ? 1 : 0)) * 21
+      const timeTxt = time ? txt(right, timeY, doing ? `進行中 ${time}` : time, doing ? runCls : 'f-ink2', 12, doing ? 700 : 400, 'text-anchor="end"') : ''
+      texts.push(fadeIn ? `<g${fadeIn}>${body}${timeTxt}</g>` : body + timeTxt)
+      y += 36 + (lines2.length - 1 + (timeBelow ? 1 : 0)) * 21
+      continue
+    }
+    const a = row.agent
+    const b = g.byId.get(a.id)
+    if (!b) continue
+    const indent = Math.min(b.depth - 1, 3) * 14
+    const tx = LX + indent
+    const role = roleName(a.type)
+    if (row.kind === 'spawn') {
+      const cy = y + SP / 2
+      ys.set(r, cy)
+      const time = a.status === 'running' ? `執行中 ${agentTime(a, v.now)}` : agentTime(a, v.now)
+      const tw = textW(time, 12) + 12
+      const roleW = textW(`${role} · `, 13)
+      const desc = clip(a.description, right - tx - roleW - tw, 13)
+      const label = `<text x="${n(tx)}" y="${n(cy + 4.5)}" class="f-ink" font-size="13"><tspan font-weight="700">${esc(role)}</tspan><tspan class="f-ink2"> · </tspan>${esc(desc)}</text>`
+      const timeTxt = txt(right, cy + 4.5, time, timeCls(a), 12, a.status === 'running' ? 700 : 400, 'text-anchor="end"')
+      texts.push(fadeIn ? `<g${fadeIn}>${label}${timeTxt}</g>` : label + timeTxt)
+      y += SP
+      continue
+    }
+    // 結束：完成的合回派它的人；失敗、停止停在這裡
+    const cy = y + EN / 2
+    ys.set(r, cy)
+    const word = a.status === 'completed' ? '回報' : STATUS_WORD[a.status]
+    const tone = a.status === 'failed' ? 'f-fail' : a.status === 'stopped' ? 'f-stop' : 'f-ink2'
+    const why = a.summary ?? (a.status === 'completed' ? '' : a.description)
+    const out: string[] = [txt(tx, cy + 4.5, `${role} ${word}`, tone, 13, 700)]
+    let extra = 0
+    if (o.inline) {
+      // 窄版：摘要寫在下一行，最多兩行
+      if (why) {
+        const ls = wrapLines(why, right - tx, 12, 2)
+        ls.forEach((l, k) => out.push(txt(tx, cy + 22 + k * 17, l, a.status === 'completed' ? 'f-ink2' : tone, 12)))
+        extra = ls.length * 17
+      }
+    }
+    texts.push(fadeIn ? `<g${fadeIn}>${out.join('')}</g>` : out.join(''))
+    y += EN + extra
+  }
+
+  // 最下面的起點：主 session（空的時候在最上面，下面接一句說明）
+  if (!empty) tops.push(y)
+  const originY = empty ? 12 : y + 14
+  texts.push(originLabel(originY))
+  marks.push(originMark(originY))
+  let lastY = originY
+
+  // 主幹：從最下面的起點往上長到「現在」（或最新的一列）
+  const trunkEnd = empty ? originY + 40 : (nowY ?? Math.min(...[...ys.values()]))
+  const trunk = lineOf(t, 'l0', 'trunk')
+  const trunkD = `M${TX} ${originY} V${n(trunkEnd)}`
+  lines.push(empty ? path(trunkD, 's-mute', 2.5, 'stroke-dasharray="4 5"') : path(trunkD, trunk.cls, trunk.w))
+  if (v.main && !empty) {
+    // 主 session 處理中：主幹上流動的亮光
+    lines.push(path(trunkD, 's-bg main-flow', trunk.w * 0.4, `stroke-opacity="0.55" pathLength="1" stroke-dasharray="0.05 0.35" ${working('flow', v.now)}`))
+  }
+
+  // 分支
+  for (const b of vis) {
+    const a = b.agent
+    const ys0 = ys.get(b.spawnRow)
+    if (ys0 === undefined) continue
+    const ye = b.endRow !== undefined ? ys.get(b.endRow) : undefined
+    const xL = lx(b.lane)
+    const xF = lx(b.from)
+    const st = a.status
+    // 併進最右一欄的分支疊在同一條線上，不再分色，改用淡墨
+    const paint = cap < visMax && b.lane >= cap ? 'mute' : laneCls(b.lane)
+    const ln = lineOf(t, paint, st)
+    const sAge = ageOf(v.now, a.startedAt)
+    const sLag = lag.get(b.spawnRow) ?? 0
+    // 派出：從下面（較舊那一側）派它的人那條線斜斜往上分出來
+    const fork = xL - xF >= d ? `M${n(xF)} ${n(ys0 + d)} H${n(xL - d)} L${n(xL)} ${n(ys0)}` : `M${n(xF)} ${n(ys0 + d)} L${n(xL)} ${n(ys0)}`
+    const tailY = ye === undefined ? (nowY ?? ys0) : st === 'completed' ? ye + d : ye
+    const op = ln.op !== undefined ? `stroke-opacity="${ln.op}"` : ''
+    const drawn = (dur: number, delay: number, a0: number | undefined) =>
+      [op, a0 !== undefined ? `pathLength="1" stroke-dasharray="1" ${once('draw', dur, a0, delay)}` : ''].filter(Boolean).join(' ')
+    lines.push(path(fork, ln.cls, ln.w, drawn(0.35, sLag, sAge)))
+    if (tailY < ys0) lines.push(path(`M${n(xL)} ${n(ys0)} V${n(tailY)}`, ln.cls, ln.w, drawn(0.5, 0.3 + sLag, sAge)))
+    if (dims) {
+      const dx = dimX(b.lane)
+      const dc = st === 'running' ? `s-${paint}` : st === 'failed' ? 's-fail' : st === 'stopped' ? 's-stop' : 's-mute'
+      back.push(anim(dimLine(dx, ys0, ye ?? nowY ?? ys0, dc), sAge !== undefined ? once('fade', 0.4, sAge, 0.5 + sLag) : ''))
+    }
+    if (ye === undefined) {
+      if (nowY !== undefined) {
+        // 執行中：尾端緩慢明暗；剛派出時等線長到底才出現
+        const tail = runTail(t, xL, nowY, paint)
+        const intro = sAge !== undefined ? once('fade', 0.3, sAge, 0.75 + sLag) : ''
+        marks.push(`<g class="run-tail" ${working('breathe', v.now)}>${intro ? `<g ${intro}>${tail}</g>` : tail}</g>`)
+      }
+      continue
+    }
+    const eAge = ageOf(v.now, a.endedAt)
+    const eLag = b.endRow !== undefined ? (lag.get(b.endRow) ?? 0) : 0
+    if (st === 'completed') {
+      const xI = lx(b.into)
+      // 合併：分支從下面斜斜接回派它的人
+      const merge = xL - xI >= d ? `M${n(xL)} ${n(ye + d)} L${n(xL - d)} ${n(ye)} H${n(xI)}` : `M${n(xL)} ${n(ye + d)} L${n(xI)} ${n(ye)}`
+      lines.push(path(merge, ln.cls, ln.w, drawn(0.45, eLag, eAge)))
+      marks.push(mergeMark(t, xI, ye, b.lane, eAge !== undefined ? once(t === 'official' ? 'stamp' : 'pop', t === 'official' ? 0.5 : 0.35, eAge, 0.4 + eLag) : ''))
+    } else {
+      marks.push(endMark(t, xL, ye, st === 'failed' ? 'failed' : 'stopped', eAge !== undefined ? once(t === 'official' ? 'stamp' : 'pop', 0.4, eAge, eLag) : ''))
+    }
+  }
+
+  if (empty) {
+    wrapLines(EMPTY_NOTE, right - TX - 20, 13, 3).forEach((l, k) => texts.push(txt(TX + 20, originY + 30 + k * 19, l, 'f-ink2', 13)))
+    lastY = originY + 30 + 2 * 19
+  }
+  void f
+  // data-part 讓測試只看分支圖本身（圖例也畫了同樣的分支色記號）
+  return { body: `<g data-part="graph">${back.join('') + lines.join('') + marks.join('') + texts.join('')}</g><g data-part="graph-end"/>`, h: Math.max(lastY, trunkEnd) + 22, stops: [...new Set(tops)] }
+}
+
+// ---------- 現況 ----------
+
+function metaLines(meta: string, w: number): string[] {
+  const parts = meta.split(' · ')
+  const lines: string[] = []
+  for (const p of parts) {
+    const cur = lines[lines.length - 1]
+    if (cur !== undefined && textW(`${cur} · ${p}`, 13) <= w) lines[lines.length - 1] = `${cur} · ${p}`
+    else lines.push(p)
+  }
+  return lines.length <= 2 && lines.every(l => textW(l, 13) <= w) ? lines : wrapLines(meta, w, 13, 2)
+}
+
+function band(hl: Headline, f: Flow, v: View, t: Theme, w: number, narrow: boolean): Part {
+  const out: string[] = []
+  let y = 0
+  const finale = f.allDone
+  const doneAge = finale ? ageOf(v.now, f.endAt) : undefined
+  const size = finale ? 30 : 20
+  // 公文的結案印放在右上角，標題讓出位置
+  const sealW = finale && t === 'official' ? 92 : 0
+  const title = hl.live ? `現在：${hl.title}` : hl.title
+  const tl = wrapLines(title, w - sealW, size, 2)
+  const titleBody = tl.map((l, k) => txt(0, y + size + k * size * 1.35, l, 'f-ink', size, 700, head(t))).join('')
+  out.push(finale && doneAge !== undefined && t === 'standard' ? `<g class="tbx" ${once('grow', 0.6, doneAge)}>${titleBody}</g>` : titleBody)
+  y += size + (tl.length - 1) * size * 1.35 + 8
+  // 公文：簽於哪個專案，靠右寫在第一行中繼資訊的同一行
+  const field = t === 'official' && !finale && v.place ? `簽於 ${v.place}` : ''
+  const fieldW = field ? textW(field, 12) + 24 : 0
+  metaLines(hl.meta, w - sealW - fieldW).forEach((l, k) => {
+    out.push(txt(0, y + 15, l, 'f-ink2', 13))
+    if (k === 0 && field) out.push(txt(w, y + 15, field, 'f-ink2', 12, 400, `text-anchor="end" ${head(t)}`))
+    y += 20
+  })
+  if (hl.alert) {
+    y += 4
+    const tone = hl.alert.tone
+    const cls = tone === 'fail' ? 'f-fail' : 'f-stop'
+    const ls = wrapLines(hl.alert.text, w - 26, 13, narrow ? 2 : 1)
+    out.push(
+      t === 'official'
+        ? chip(0, y + 1, tone === 'fail' ? '退件' : '撤回', tone, t)
+        : endMark(t, 8, y + 10.5, tone === 'fail' ? 'failed' : 'stopped'),
+    )
+    const lx = t === 'official' ? 40 : 24
+    wrapLines(hl.alert.text, w - lx, 13, narrow ? 2 : 1).forEach((l, k) => out.push(txt(lx, y + 15 + k * 19, l, cls, 13, 700)))
+    y += 20 + (ls.length - 1) * 19
+  }
+  if (finale && t === 'official') {
+    out.push(stamp(t, w - 42, 40, '結案', 'mark', 64, doneAge !== undefined ? once('stamp', 0.6, doneAge, 0.1) : ''))
+    y = Math.max(y, 80)
+  }
+  return { body: out.join(''), h: y }
+}
+
+// ---------- 任務清單、結果、圖例、標題欄 ----------
+
+const NUMERALS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
+
+function tasksBlock(v: View, t: Theme, w: number, cols: number): Part {
+  const st = sectionTitle(t, WORDS[t].tasks)
+  const out: string[] = [st.body]
+  if (!v.tasks.length) {
+    out.push(txt(0, st.h + 14, '還沒有任務清單。', 'f-ink2', 13))
+    return { body: out.join(''), h: st.h + 26 }
+  }
+  const gap = 28
+  const cw = (w - gap * (cols - 1)) / cols
+  const per = Math.ceil(v.tasks.length / cols)
+  const colY = Array.from({ length: cols }, () => st.h)
+  let focus: number | undefined
+  const stops: number[] = []
+  v.tasks.forEach((task, i) => {
+    const c = Math.floor(i / per)
+    const x = c * (cw + gap)
+    const y0 = colY[c] ?? st.h
+    if (focus === undefined && task.status === 'in_progress') focus = y0
+    stops.push(y0)
+    const num = t === 'official' ? `${NUMERALS[i] ?? i + 1}、` : `${i + 1}`
+    const nw = t === 'official' ? textW(num, 14) : 20
+    const ls = wrapLines(task.subject, cw - 24 - nw, 14, 2)
+    const cls = task.status === 'in_progress' ? 'f-ink' : 'f-ink2'
+    const weight = task.status === 'in_progress' ? 700 : 400
+    out.push(taskDot(t, x + 7, y0 + 10, task.status, 6.5))
+    out.push(txt(x + 22, y0 + 15, num, cls, 14, weight, head(t)))
+    ls.forEach((l, k) => out.push(txt(x + 22 + nw, y0 + 15 + k * 20, l, cls, 14, weight, head(t))))
+    colY[c] = y0 + 10 + ls.length * 20 + 6
+  })
+  return { body: out.join(''), h: Math.max(...colY), focus, stops: [...new Set(stops)].sort((a, b) => a - b), items: stops }
+}
+
+function resultsBlock(f: Flow, v: View, t: Theme, w: number, maxItems: number): Part {
+  const st = sectionTitle(t, WORDS[t].results)
+  const out: string[] = [st.body, txt(w, 15, '最新在前', 'f-ink2', 12, 400, 'text-anchor="end"')]
+  const ended = v.agents.filter(a => a.status !== 'running').sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0))
+  let y = st.h
+  if (!ended.length) {
+    wrapLines('代理回報後，摘要與失敗原因會列在這裡。', w, 13, 3).forEach((l, k) => out.push(txt(0, y + 14 + k * 19, l, 'f-ink2', 13)))
+    return { body: out.join(''), h: y + 50 }
+  }
+  for (const a of ended.slice(0, maxItems)) {
+    const tone = a.status === 'completed' ? 'mark' : a.status === 'failed' ? 'fail' : 'stop'
+    const markX = 0
+    if (t === 'official') out.push(chip(markX, y, a.status === 'completed' ? '回報' : a.status === 'failed' ? '退件' : '撤回', tone, t))
+    else if (a.status === 'completed') out.push(mergeMark(t, 8, y + 9.5, 1))
+    else out.push(endMark(t, 8, y + 9.5, a.status === 'failed' ? 'failed' : 'stopped'))
+    const lx = t === 'official' ? 42 : 24
+    const time = agentTime(a, v.now)
+    const tw = textW(time, 12) + 10
+    const role = roleName(a.type)
+    const roleW = textW(`${role} · `, 13)
+    out.push(`<text x="${lx}" y="${n(y + 14)}" class="f-ink" font-size="13"><tspan font-weight="700">${esc(role)}</tspan><tspan class="f-ink2"> · </tspan>${esc(clip(a.description, w - lx - roleW - tw, 13))}</text>`)
+    out.push(txt(w, y + 14, time, 'f-ink2', 12, 400, 'text-anchor="end"'))
+    y += 22
+    const why = a.summary ?? ''
+    if (why) {
+      const ls = wrapLines(why, w - lx, 12, a.status === 'completed' ? 3 : 2)
+      const cls = a.status === 'failed' ? 'f-fail' : a.status === 'stopped' ? 'f-stop' : 'f-ink2'
+      const body = ls.map((l, k) => txt(lx, y + 12 + k * 17, l, cls, 12)).join('')
+      const age = ageOf(v.now, a.endedAt)
+      out.push(age !== undefined ? `<g class="tbx" ${once('grow', 0.4, age, 0.6)}>${body}</g>` : body)
+      y += ls.length * 17 + 4
+    }
+    y += 12
+  }
+  if (ended.length > maxItems) {
+    out.push(txt(0, y + 10, `另有 ${ended.length - maxItems} 筆較早的回報`, 'f-ink2', 12))
+    y += 22
+  }
+  void f
+  return { body: out.join(''), h: y }
+}
+
+/** 藍晒圖右下角的製圖標題欄 */
+function titleBlock(f: Flow, v: View, w: number): Part {
+  const failed = v.agents.filter(a => a.status === 'failed').length
+  const end = f.endAt ?? v.now
+  const dur = f.startAt ? elapsed(f.startAt, Math.max(end, f.startAt)) : '—'
+  const W = Math.min(w, 340)
+  const x0 = w - W
+  const rowH = 30
+  const cells: [string, string][] = [
+    ['任務', `${f.total}`],
+    ['派出', `${v.agents.length}`],
+    ['用時', dur],
+    ['失敗', `${failed}`],
+  ]
+  const out: string[] = [
+    `<rect x="${n(x0 + 0.75)}" y="0.75" width="${n(W - 1.5)}" height="${rowH * 3 - 1.5}" fill="none" class="s-ink" stroke-width="1.5"/>`,
+    path(`M${n(x0)} ${rowH} H${n(w)} M${n(x0)} ${rowH * 2} H${n(w)} M${n(x0 + W / 2)} ${rowH} V${rowH * 3}`, 's-rule', 1),
+    txt(x0 + 10, 20, '專案', 'f-ink2', 12),
+    txt(x0 + 46, 20, clip(v.place || '本機', W - 56, 13), 'f-ink', 13, 700),
+  ]
+  cells.forEach(([k, val], i) => {
+    const cx = x0 + (i % 2) * (W / 2)
+    const cy = rowH * (1 + Math.floor(i / 2))
+    out.push(txt(cx + 10, cy + 20, k, 'f-ink2', 12))
+    out.push(txt(cx + W / 2 - 10, cy + 20, val, k === '失敗' && failed ? 'f-fail' : 'f-ink', 13, 700, 'text-anchor="end"'))
+  })
+  return { body: out.join(''), h: rowH * 3 }
+}
+
+function legend(v: View, t: Theme, w: number): Part {
+  const L = (d: string, cls: string, wd: number, extra = '') => path(d, cls, wd, extra)
+  const trunk = lineOf(t, 'l0', 'trunk')
+  const items: [string, string][] =
+    t === 'official'
+      ? [
+          [L('M0 9 H18', trunk.cls, trunk.w), '主幹＝主 session'],
+          [`${L('M0 15 L6 9 H10', 's-l1', 2.5)}${L('M12 9 H20', 's-l2', 2.5)}`, '分支＝派出的代理，每條一色'],
+          [taskDot(t, 9, 9, 'in_progress', 6.5), '辦理中的任務'],
+          [taskDot(t, 9, 9, 'completed', 6.5), '已辦的任務'],
+          [runTail(t, 9, 9, 'l1'), '執行中'],
+          [stamp(t, 12, 9, '回報', 'mark', 26), '朱印＝已回報'],
+          [stamp(t, 12, 9, '退件', 'fail', 26), '退件＝失敗'],
+          [stamp(t, 12, 9, '撤回', 'stop', 26), '撤回＝已停止'],
+        ]
+      : t === 'blueprint'
+        ? [
+            [L('M0 9 H18', trunk.cls, trunk.w), '主幹＝主 session'],
+            [`${L('M0 9 H8', 's-l1', 3)}${L('M10 9 H18', 's-l2', 3)}`, '每條分支一種顏色'],
+            [`${L('M0 9 H12', 's-l1', 3.5)}<circle cx="13" cy="9" r="5" class="f-bg s-l1" stroke-width="2"/>${L('M5 9 H21 M13 1 V17', 's-l1', 1)}`, '執行中（粗）'],
+            [`${L('M0 9 H14', 's-l1', 2, `stroke-opacity="${DONE_OPACITY}"`)}<circle cx="14" cy="9" r="4" class="f-ink s-bg" stroke-width="1.5"/>`, '已回報（細、淡）'],
+            [`${L('M0 9 H10', 's-fail', 2)}${endMark(t, 14, 9, 'failed')}`, '修訂紅＝失敗'],
+            [`${L('M0 9 H12', 's-stop', 2)}${endMark(t, 14, 9, 'stopped')}`, '琥珀＝已停止'],
+            [dimLine(9, 1, 17, 's-mute'), '工期尺寸線'],
+            [taskDot(t, 9, 9, 'completed', 6), '任務點'],
+          ]
+        : [
+            [L('M0 9 H18', 's-l0', 3), '主幹＝主 session'],
+            [`${L('M0 9 H8', 's-l1', 3)}${L('M10 9 H18', 's-l2', 3)}`, '每條分支一種顏色'],
+            [`<circle cx="9" cy="9" r="6" class="f-ink s-bg" stroke-width="2"/>`, '合併點＝已回報'],
+            [`<circle cx="9" cy="9" r="6.5" class="f-bg s-ink" stroke-width="2.5"/>`, '執行中（空心圈）'],
+            [endMark(t, 9, 9, 'failed'), '失敗'],
+            [endMark(t, 9, 9, 'stopped'), '已停止'],
+            [taskDot(t, 9, 9, 'completed', 6.5), '任務點'],
+          ]
+  const out: string[] = []
+  let x = 0
+  let y = 0
+  for (const [sym, label] of items) {
+    const iw = 30 + textW(label, 12) + 20
+    if (x > 0 && x + iw - 20 > w) {
+      x = 0
+      y += t === 'official' ? 34 : 28
+    }
+    out.push(`<g transform="translate(${n(x)} ${y})">${sym}${txt(30, 13.5, label, 'f-ink2', 12)}</g>`)
+    x += iw
+  }
+  y += 26
+  const roles = roleLegend(v.agents)
+  if (roles.length) {
+    const lines: string[] = ['角色']
+    for (const r of roles) {
+      const cur = lines[lines.length - 1] ?? ''
+      if (textW(`${cur}　${r}`, 12) > w) lines.push(r)
+      else lines[lines.length - 1] = `${cur}　${r}`
+    }
+    for (const l of lines) {
+      out.push(txt(0, y + 13, l, 'f-ink2', 12))
+      y += 18
+    }
+  }
+  return { body: out.join(''), h: y }
+}
+
+// ---------- 外框與底紋 ----------
+
+function frame(t: Theme, W: number, H: number): string {
+  if (t === 'official') {
+    return `<rect x="8" y="8" width="${n(W - 16)}" height="${n(H - 16)}" fill="none" class="s-rule" stroke-width="2.5"/><rect x="13" y="13" width="${n(W - 26)}" height="${n(H - 26)}" fill="none" class="s-rule" stroke-width="1"/>`
+  }
+  if (t === 'blueprint') {
+    // 格線只是底：細、淡，用一條路徑畫完，不用 pattern
+    const minor: string[] = []
+    const major: string[] = []
+    for (let x = 20; x < W; x += 20) (x % 100 ? minor : major).push(`M${x} 0V${n(H)}`)
+    for (let y = 20; y < H; y += 20) (y % 100 ? minor : major).push(`M0 ${y}H${n(W)}`)
+    return `<path d="${minor.join('')}" class="s-grid" stroke-width="1" fill="none"/><path d="${major.join('')}" class="s-grid2" stroke-width="1" fill="none"/><rect x="10" y="10" width="${n(W - 20)}" height="${n(H - 20)}" fill="none" class="s-rule" stroke-width="1.2"/>`
+  }
+  return ''
+}
+
+// ---------- 組合與版面 ----------
+
+export type Layout = 'wide' | 'mid' | 'narrow'
+/** 各版面的最小設計寬度 */
+const MIN_W: Record<Layout, number> = { wide: 1000, mid: 620, narrow: 0 }
+/** 放大時設計寬度不低於這個值：窄版也要留住一行的字數 */
+const CAP_W: Record<Layout, number> = { wide: 980, mid: 600, narrow: 380 }
+/** 放大字的上限 */
+const MAX_UP = 1.6
+
+const themeOf = (v: View): Theme => v.theme ?? 'official'
+
+function compose(v: View, f: Flow, W: number, layout: Layout, fold: number, fillH: number): { source: string; h: number } {
+  const t = themeOf(v)
+  const pad = t === 'standard' ? 20 : 30
+  const inner = W - pad * 2
+  const parts: string[] = []
+  const hl = headline(f, v)
+  const narrow = layout === 'narrow'
+  const b = band(hl, f, v, t, inner, narrow)
+  parts.push(at(pad, pad, b.body))
+  let y = pad + b.h + 16
+  const ruleCls = 's-rule'
+  const hrule = (yy: number) => `<path d="M${t === 'official' ? 13 : pad} ${n(yy)} H${n(t === 'official' ? W - 13 : W - pad)}" class="${ruleCls}" stroke-width="${t === 'official' ? 1.5 : 1}"/>`
+  // 欄與欄之間的直線一路畫到圖例上方的橫線，整張讀成一份畫好格線的表
+  const vrules: { x: number; y: number }[] = []
+  const vrule = (x: number, y1: number, _y2: number) => {
+    vrules.push({ x, y: y1 })
+    return ''
+  }
+  parts.push(hrule(y))
+  y += 20
+  const g = f.graph
+  const titled = (word: string, p: Part): Part => {
+    const st = sectionTitle(t, word)
+    return { body: `${st.body}${at(0, st.h, p.body)}`, h: st.h + p.h }
+  }
+  if (narrow) {
+    const gr = titled(WORDS[t].graph, graphBlock(g, f, v, t, inner, { inline: true, fold }))
+    parts.push(at(pad, y, gr.body))
+    y += gr.h + 8
+    parts.push(hrule(y))
+    y += 20
+    const tb = tasksBlock(v, t, inner, 1)
+    parts.push(at(pad, y, tb.body))
+    y += tb.h
+    if (t === 'blueprint') {
+      y += 18
+      const blk = titleBlock(f, v, inner)
+      parts.push(at(pad, y, blk.body))
+      y += blk.h
+    }
+  } else if (layout === 'mid') {
+    const tb = tasksBlock(v, t, inner, inner >= 700 && v.tasks.length > 3 ? 2 : 1)
+    parts.push(at(pad, y, tb.body))
+    y += tb.h + 6
+    parts.push(hrule(y))
+    y += 20
+    const gap = 40
+    const gw = Math.round((inner - gap) * 0.6)
+    const rw = inner - gw - gap
+    const gr = titled(WORDS[t].graph, graphBlock(g, f, v, t, gw, { inline: false, fold }))
+    const rs = resultsBlock(f, v, t, rw, 6)
+    let rh = rs.h
+    const blk = t === 'blueprint' ? titleBlock(f, v, rw) : undefined
+    const colH = Math.max(gr.h, rh + (blk ? blk.h + 24 : 0))
+    parts.push(at(pad, y, gr.body))
+    parts.push(vrule(pad + gw + gap / 2, y - 20, y + colH))
+    parts.push(at(pad + gw + gap, y, rs.body))
+    if (blk) {
+      parts.push(at(pad + gw + gap, y + colH - blk.h, blk.body))
+      rh += blk.h
+    }
+    y += colH
+  } else {
+    const gap = 36
+    const tw = Math.round(inner * 0.2)
+    const rw = Math.round(inner * 0.28)
+    const gw = inner - tw - rw - gap * 2
+    const tb = tasksBlock(v, t, tw, 1)
+    const gr = titled(WORDS[t].graph, graphBlock(g, f, v, t, gw, { inline: false, fold }))
+    const rs = resultsBlock(f, v, t, rw, 8)
+    const blk = t === 'blueprint' ? titleBlock(f, v, rw) : undefined
+    const colH = Math.max(tb.h, gr.h, rs.h + (blk ? blk.h + 24 : 0))
+    parts.push(at(pad, y, tb.body))
+    parts.push(vrule(pad + tw + gap / 2, y - 20, y + colH))
+    parts.push(at(pad + tw + gap, y, gr.body))
+    parts.push(vrule(pad + tw + gap + gw + gap / 2, y - 20, y + colH))
+    parts.push(at(pad + tw + gap * 2 + gw, y, rs.body))
+    if (blk) parts.push(at(pad + tw + gap * 2 + gw, y + colH - blk.h, blk.body))
+    y += colH
+  }
+  y += 14
+  const lg = legend(v, t, inner)
+  // 圖例常駐最底：面板有多的高度時貼底
+  const ly = Math.max(y, fillH - pad - lg.h - 16)
+  parts.push(hrule(ly))
+  for (const r of vrules) parts.push(`<path d="M${n(r.x)} ${n(r.y)} V${n(ly)}" class="${ruleCls}" stroke-width="${t === 'official' ? 1.5 : 1}"/>`)
+  parts.push(at(pad, ly + 16, lg.body))
+  const H = Math.max(ly + 16 + lg.h + pad, fillH)
+  return { source: shell(v, f, W, H, parts), h: H }
+}
+
+/** 整張畫布的外殼：色票、底、外框；藍晒圖全部完成時整張反相一次 */
+function shell(v: View, f: Flow, W: number, H: number, parts: string[]): string {
+  const t = themeOf(v)
+  const doneAge = f.allDone ? ageOf(v.now, f.endAt) : undefined
+  const flip = t === 'blueprint' && doneAge !== undefined ? ` style="animation: negative 1.6s linear ${n(-doneAge)}s both"` : ''
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(W)} ${n(H)}" width="${n(W)}" height="${n(H)}" font-family="${BODY_FONT}"${flip}>
+${style(t)}
+<rect width="${n(W)}" height="${n(H)}" class="f-bg"/>
+${frame(t, W, H)}
+${parts.join('\n')}
+</svg>`
+}
+
+// ---------- 放不下時：各區塊只顯示最新的一段 ----------
+
+export type CropKey = 'tasks' | 'graph' | 'results'
+/**
+ * 一個區塊畫出的範圍（設計 px）：top 是區塊標題的頂端，y、h 是內容可用的範圍，content 是內容總高，
+ * off 是從內容的哪裡開始畫、view 是實際畫出的高度；rows 是每一列的頂端（off 一定落在其中一個）；hidden 是沒顯示的列數（前面、後面）。
+ */
+export type Crop = { key: CropKey; x: number; top: number; y: number; w: number; h: number; content: number; off: number; view: number; rows: number[]; hidden: [number, number] }
+
+/** 任務清單一列單行任務的高度（兩行的任務是 56） */
+export const TASK_ROW = 36
+/** Svg 的 source 上限是 131072 字；超過這個值就從最舊的任務段開始收合 */
+const SOURCE_MAX = 120_000
+/**
+ * 面板越矮讓步越多：先照常（圖例在、分支圖與回報至少 90 高），再拿掉圖例，最後讓它們縮到 40 高。
+ * 藍晒圖的標題欄在任何一步放不下時都先拿掉。三步都放不下，才整張往下長（仍不收合）。
+ */
+type Squeeze = { legend: boolean; minWin: number }
+const SQUEEZE: Squeeze[] = [
+  { legend: true, minWin: 90 },
+  { legend: false, minWin: 90 },
+  { legend: false, minWin: 40 },
+]
+
+/** 只畫 body 從 off 起、高 h 的一段：巢狀 <svg> 會裁掉範圍外的部分（不用 clipPath、不用 url()） */
+function windowed(body: string, x: number, y: number, w: number, h: number, off: number): string {
+  // 左右多留一點：壓在線上的印與記號不會被切掉
+  const m = 10
+  return `<svg x="${n(x - m)}" y="${n(y)}" width="${n(w + m * 2)}" height="${n(h)}" viewBox="${n(-m)} ${n(off)} ${n(w + m * 2)} ${n(h)}">${body}</svg>`
+}
+
+/** 最高的一列（兩行的任務比單行高）：任務區塊至少要放得下它 */
+function tallestRow(p: Part, bodyY: number): number {
+  const m = [...(p.stops ?? []), p.h].map(s => s - bodyY).filter(s => s >= 0)
+  let r = 0
+  for (let i = 1; i < m.length; i++) r = Math.max(r, m[i]! - m[i - 1]!)
+  return r || Math.max(0, p.h - bodyY)
+}
+
+/** 列的頂端（相對於內容頂端），加上內容的底 */
+function rowMarks(part: Part, bodyY: number, content: number): number[] {
+  const tops = [...new Set([0, ...(part.stops ?? []).map(s => s - bodyY).filter(s => s > 0 && s < content)])].sort((a, b) => a - b)
+  return [...tops, content]
+}
+
+/**
+ * 任務清單放不下時：以進行中的那一項為中心，從某一列的頂端開始，往下放得下幾列就畫幾列（不切半列）。
+ * 回傳從哪裡畫、畫多高，以及前面、後面各有幾列沒顯示。
+ */
+function taskWindow(part: Part, bodyY: number, avail: number) {
+  const content = Math.max(0, part.h - bodyY)
+  if (content <= avail) return { content, off: 0, viewH: content, rows: rowMarks(part, bodyY, content).slice(0, -1), hidden: [0, 0] as [number, number] }
+  const marks = rowMarks(part, bodyY, content)
+  const tops = marks.slice(0, -1)
+  // 從第 i 列開始，放得下的整列有多高；連一列都放不下時只好切掉
+  const fitFrom = (i: number) => {
+    let h = 0
+    for (let j = i + 1; j < marks.length && marks[j]! - marks[i]! <= avail; j++) h = marks[j]! - marks[i]!
+    return h || avail
+  }
+  const lastFit = tops.findIndex(s => content - s <= avail)
+  const stops = tops.slice(0, (lastFit < 0 ? tops.length - 1 : lastFit) + 1)
+  const near = (target: number) => stops.reduce((a, b) => (Math.abs(b - target) < Math.abs(a - target) ? b : a), stops[0]!)
+  let off = 0
+  if (part.focus !== undefined) {
+    const focus = part.focus - bodyY
+    const end = marks.find(s => s > focus) ?? content
+    off = near(focus - (avail - (end - focus)) / 2)
+    // 保證進行中的那一項整列都在畫面裡
+    if (off > focus) off = [...stops].reverse().find(s => s <= focus) ?? 0
+    while (end > off + fitFrom(tops.indexOf(off)) && stops.indexOf(off) < stops.length - 1) off = stops[stops.indexOf(off) + 1]!
+  }
+  const viewH = Math.min(avail, fitFrom(tops.indexOf(off)))
+  // 數的是任務項數，不是列數：兩欄時一列有兩項
+  const items = (part.items ?? part.stops ?? []).map(s => s - bodyY)
+  const hidden: [number, number] = [items.filter(s => s < off).length, items.filter(s => s >= off + viewH).length]
+  return { content, off, viewH, rows: tops, hidden }
+}
+
+/**
+ * 面板放不下整張時的版面：畫布高度固定等於面板，標題列與圖例不動，
+ * 任務、分支圖、回報三塊各自只畫最新的一段，較舊的不顯示。放不下最小範圍時回 undefined。
+ */
+function composeFramed(v: View, f: Flow, W: number, layout: Layout, H: number, fold: number, sq: Squeeze): { source: string; crops: Crop[] } | undefined {
+  const t = themeOf(v)
+  const pad = t === 'standard' ? 20 : 30
+  const inner = W - pad * 2
+  const parts: string[] = []
+  const crops: Crop[] = []
+  const hl = headline(f, v)
+  const narrow = layout === 'narrow'
+  const b = band(hl, f, v, t, inner, narrow)
+  parts.push(at(pad, pad, b.body))
+  let y = pad + b.h + 16
+  const ruleW = t === 'official' ? 1.5 : 1
+  const hrule = (yy: number) => `<path d="M${t === 'official' ? 13 : pad} ${n(yy)} H${n(t === 'official' ? W - 13 : W - pad)}" class="s-rule" stroke-width="${ruleW}"/>`
+  parts.push(hrule(y))
+  y += 20
+  // 面板矮的時候拿掉圖例（它只是對照表），把高度讓給三個區塊
+  const lg = sq.legend ? legend(v, t, inner) : undefined
+  const ly = lg ? H - pad - lg.h - 16 : H - pad + 2
+  const bottom = ly - 14
+  const minWin = sq.minWin
+  if (bottom - y < minWin + 40) return undefined
+
+  /** 一個區塊：標題固定，內容只畫放得下的那一段；bodyY 是內容在 part 裡開始的位置（標題以下） */
+  const section = (key: CropKey, head: { body: string; h: number }, part: Part, bodyY: number, x: number, y0: number, w: number, h: number) => {
+    const avail = h - head.h
+    let content: number, off: number, viewH: number, hidden: [number, number], rows: number[]
+    if (key === 'tasks') ({ content, off, viewH, rows, hidden } = taskWindow(part, bodyY, avail))
+    else if (key === 'graph') {
+      // 分支圖最新的在最上面：從頂端的「現在」往下畫到放得下的最後一整列，不切半列；下面較舊的不畫
+      content = Math.max(0, part.h - bodyY)
+      const marks = rowMarks(part, bodyY, content)
+      rows = marks.slice(0, -1)
+      off = 0
+      viewH = content <= avail ? content : Math.max(0, ...marks.filter(m => m <= avail)) || avail
+      hidden = [0, rows.filter(s => s >= viewH).length]
+    } else {
+      // 回報已經在 resultsColumn 裡減到放得下
+      content = Math.max(0, part.h - bodyY)
+      off = 0
+      viewH = avail
+      rows = [0]
+      hidden = [0, 0]
+    }
+    crops.push({ key, x, top: y0, y: y0 + head.h, w, h: avail, content, off, view: viewH, rows, hidden })
+    parts.push(at(x, y0, head.body))
+    // 標題右邊註明沒顯示的部分
+    const note =
+      key === 'graph' && viewH < content
+        ? '較早的未顯示'
+        : key === 'tasks' && (hidden[0] || hidden[1])
+          ? `${[hidden[0] ? `前 ${hidden[0]} 項` : '', hidden[1] ? `後 ${hidden[1]} 項` : ''].filter(Boolean).join('、')}未顯示`
+          : ''
+    if (note) parts.push(`<g class="crop-note">${txt(x + w, y0 + 15, note, 'f-ink2', 12, 400, 'text-anchor="end"')}</g>`)
+    parts.push(windowed(bodyY ? `<g transform="translate(0 ${n(-bodyY)})">${part.body}</g>` : part.body, x, y0 + head.h, w, viewH, off))
+  }
+  const g = f.graph
+  const gHead = sectionTitle(t, WORDS[t].graph)
+  const tHead = sectionTitle(t, WORDS[t].tasks)
+  const rHead = (rw: number) => {
+    const st = sectionTitle(t, WORDS[t].results)
+    return { body: st.body + txt(rw, 15, '最新在前', 'f-ink2', 12, 400, 'text-anchor="end"'), h: st.h }
+  }
+  const vrules: number[] = []
+  /** 回報欄＋藍晒圖的標題欄：標題欄放不下時先拿掉；回報只列放得下的筆數，其餘寫「另有 n 筆較早的回報」 */
+  const resultsColumn = (x: number, y0: number, rw: number, colH: number) => {
+    const blk = t === 'blueprint' ? titleBlock(f, v, rw) : undefined
+    const head = rHead(rw)
+    const keep = blk && colH - (blk.h + 24) >= minWin + head.h
+    const h = keep ? colH - (blk.h + 24) : colH
+    let k = 30
+    let rs = resultsBlock(f, v, t, rw, k)
+    while (k > 1 && rs.h - head.h > h - head.h) rs = resultsBlock(f, v, t, rw, --k)
+    section('results', head, rs, head.h, x, y0, rw, h)
+    if (keep) parts.push(at(x, y0 + colH - blk.h, blk.body))
+  }
+  if (narrow) {
+    // 窄版：分支圖分到大部分高度；任務清單最多約 5 列單行任務高、也不超過這段的 38%，但至少放得下最高的一列。
+    // 整份清單不超過一半高時就整份給，不為了差一兩列而省略
+    const tb = tasksBlock(v, t, inner, 1)
+    const tMin = tHead.h + tallestRow(tb, tHead.h)
+    let blk = t === 'blueprint' ? titleBlock(f, v, inner) : undefined
+    const plan = () => {
+      const room = bottom - y - 28 - (blk ? blk.h + 18 : 0)
+      const th = tb.h + 6 <= room * 0.5 ? tb.h + 6 : Math.min(tb.h + 6, Math.max(tMin, Math.min(tHead.h + 5 * TASK_ROW, Math.round(room * 0.38))))
+      return { th, gh: room - th }
+    }
+    let { th, gh } = plan()
+    if (gh < minWin + gHead.h && blk) {
+      blk = undefined
+      ;({ th, gh } = plan())
+    }
+    if (gh < minWin + gHead.h) return undefined
+    section('graph', gHead, graphBlock(g, f, v, t, inner, { inline: true, fold }), 0, pad, y, inner, gh)
+    parts.push(hrule(y + gh + 8))
+    section('tasks', tHead, tb, tHead.h, pad, y + gh + 28, inner, th)
+    if (blk) parts.push(at(pad, y + gh + 28 + th + 18, blk.body))
+  } else if (layout === 'mid') {
+    const tb = tasksBlock(v, t, inner, inner >= 700 && v.tasks.length > 3 ? 2 : 1)
+    const tMin = tHead.h + tallestRow(tb, tHead.h)
+    // 任務清單約佔三成高；整份不超過一半高時就整份給
+    const th = tb.h + 6 <= (bottom - y) * 0.5 ? tb.h + 6 : Math.min(tb.h + 6, Math.max(tMin, Math.round((bottom - y) * 0.3), minWin >= 90 ? tHead.h + 2 * TASK_ROW : 0))
+    const colH = bottom - y - th - 20
+    if (colH < minWin + gHead.h) return undefined
+    section('tasks', tHead, tb, tHead.h, pad, y, inner, th)
+    y += th
+    parts.push(hrule(y))
+    y += 20
+    const gap = 40
+    const gw = Math.round((inner - gap) * 0.6)
+    const rw = inner - gw - gap
+    section('graph', gHead, graphBlock(g, f, v, t, gw, { inline: false, fold }), 0, pad, y, gw, colH)
+    vrules.push(pad + gw + gap / 2)
+    resultsColumn(pad + gw + gap, y, rw, colH)
+  } else {
+    const gap = 36
+    const tw = Math.round(inner * 0.2)
+    const rw = Math.round(inner * 0.28)
+    const gw = inner - tw - rw - gap * 2
+    const colH = bottom - y
+    const tb = tasksBlock(v, t, tw, 1)
+    if (colH < Math.max(minWin + gHead.h, tHead.h + tallestRow(tb, tHead.h))) return undefined
+    section('tasks', tHead, tb, tHead.h, pad, y, tw, colH)
+    vrules.push(pad + tw + gap / 2)
+    section('graph', gHead, graphBlock(g, f, v, t, gw, { inline: false, fold }), 0, pad + tw + gap, y, gw, colH)
+    vrules.push(pad + tw + gap + gw + gap / 2)
+    resultsColumn(pad + tw + gap * 2 + gw, y, rw, colH)
+  }
+  if (lg) parts.push(hrule(ly))
+  for (const x of vrules) parts.push(`<path d="M${n(x)} ${n(y - 20)} V${n(lg ? ly : bottom)}" class="s-rule" stroke-width="${ruleW}"/>`)
+  if (lg) parts.push(at(pad, ly + 16, lg.body))
+  return { source: shell(v, f, W, H, parts), crops }
+}
+
+/**
+ * 一張往下長的畫布（放得下、或面板矮到連最小範圍都放不下時用）：fillH 有多的高度時貼底填滿。
+ * room 是可用的設計高度，超過時從最舊的「已完成且分支都已結束」的任務開始收成一列；預設不收合。
+ */
+export function dashboardSvg(v: View, W: number, layout: Layout, room = Infinity, fillH = 0, flow?: Flow): { source: string; w: number; h: number } {
+  const f = flow ?? buildFlow(v)
+  let fold = 0
+  let out = compose(v, f, W, layout, 0, 0)
+  while (out.h > room && fold < f.graph.foldable.length) out = compose(v, f, W, layout, ++fold, 0)
+  if (fillH > out.h) out = compose(v, f, W, layout, fold, fillH)
+  return { source: out.source, w: W, h: out.h }
+}
+
+/**
+ * 依面板的寬高（CSS px）挑版面：寬（三欄）→ 中（分支圖＋結果）→ 窄（單欄），都是直式。
+ * 放得下而且還有空間時，先把字放大（最多 MAX_UP 倍），剩下的高度才拉長：展示時觀看者坐得遠。
+ * 放不下時字級不變、不捲動：畫布固定等於面板高，任務、分支圖、回報各自只顯示最新的一段。
+ * 回傳的 crops 是各區塊畫出的範圍（設計 px）；整張放得下時是空的。
+ */
+export function fitDashboard(v: View, slotW: number, slotH: number, z: number): { source: string; width: number; height: number; layout: Layout; scale: number; crops: Crop[] } {
+  const f = buildFlow(v)
+  const pick = (W: number): Layout => (W >= MIN_W.wide ? 'wide' : W >= MIN_W.mid ? 'mid' : 'narrow')
+  const layout = pick(slotW / z)
+  const natural = dashboardSvg(v, slotW / z, layout, Infinity, 0, f)
+  if (natural.h * z <= slotH) {
+    // 空間有多：先放大字，再量一次（放大後設計寬度變窄、文字可能多換行）
+    let s = Math.max(z, Math.min(z * MAX_UP, slotH / natural.h, slotW / CAP_W[layout]))
+    for (let i = 0; i < 4 && s > z; i++) {
+      const fit = slotH / dashboardSvg(v, slotW / s, layout, Infinity, 0, f).h
+      if (fit >= s) break
+      s = Math.max(z, fit)
+    }
+    const d = dashboardSvg(v, slotW / s, layout, Infinity, slotH / s, f)
+    return { source: d.source, width: slotW, height: Math.round(d.h * s), layout, scale: s, crops: [] }
+  }
+  // 放不下：各區塊只顯示最新的一段；面板越矮讓步越多。只有畫布字數超過上限時，才從最舊的任務段開始收合
+  for (const sq of SQUEEZE) {
+    let fold = 0
+    let framed = composeFramed(v, f, slotW / z, layout, slotH / z, fold, sq)
+    while (framed && framed.source.length > SOURCE_MAX && fold < f.graph.foldable.length) framed = composeFramed(v, f, slotW / z, layout, slotH / z, ++fold, sq)
+    if (framed) return { source: framed.source, width: slotW, height: slotH, layout, scale: z, crops: framed.crops }
+  }
+  // 面板矮到連最小範圍都放不下：整張往下長（不收合）
+  const d = dashboardSvg(v, slotW / z, layout, Infinity, 0, f)
+  return { source: d.source, width: slotW, height: Math.round(d.h * z), layout, scale: z, crops: [] }
+}
+
+// ---------- 替代文字 ----------
+
+export function altText(v: View): string {
+  const g = buildGraph(v)
+  const f = buildFlow(v, g)
+  const hl = headline(f, v)
+  const who = (b: Branch) => `${roleName(b.agent.type)}「${b.agent.description}」`
+  const branches = g.branches
+    .map(b => {
+      const parent = b.agent.parentId ? g.byId.get(b.agent.parentId) : undefined
+      const src = parent ? `從${who(parent)}分出` : '從主幹分出'
+      const end =
+        b.agent.status === 'completed'
+          ? `已合併回${b.into === 0 ? '主幹' : parent && b.into === parent.lane ? who(parent) : '上層'}`
+          : b.agent.status === 'running'
+            ? '執行中'
+            : `${STATUS_WORD[b.agent.status]}，沒有合回`
+      return `${who(b)}${src}，${end}`
+    })
+    .join('；')
+  const tasks = v.tasks.map((task: Task, i) => `${i + 1} ${task.subject}（${TASK_WORD[task.status]}）`).join('、')
+  const alert = hl.alert ? `。${hl.alert.text}` : ''
+  const mainNow = v.main ? `主 session：${mainLabel(v.main)}。` : ''
+  return `Agent Flow：${mainNow}${hl.live ? `現在「${hl.title}」` : hl.title}（${hl.meta}）${tasks ? `。任務：${tasks}` : ''}${branches ? `。分支：${branches}` : ''}${alert}`
+}
