@@ -335,6 +335,19 @@ test('全部完成：每套外觀各有一次收尾，結算只出現一次', as
   expect((await source()).s).toMatch(/<svg [^>]*style="animation: negative 1\.6s/)
   await $.command.run({ command: 'agent-flow-theme', args: '標準' } as never)
   expect((await source()).s).toContain('animation: grow')
+  await $.command.run({ command: 'agent-flow-theme', args: '電路板' } as never)
+  expect((await source()).s).toContain('animation: power')
+})
+
+test('電路板：焊點只給回報、LED 只給執行中、跨線走底層打過孔', () => {
+  const v = { ...view([agent('b', 1_000), agent('c', 2_000, 6_000), agent('d', 3_000, 7_000, 'failed')]), theme: 'pcb' as const }
+  const s = fitDashboard(v, 1200, 900, 1).source
+  const graph = s.slice(s.indexOf('data-part="graph"'), s.indexOf('data-part="graph-end"'))
+  expect(graph).toContain('class="f-led')
+  expect(graph.match(/<circle[^>]*class="f-mark"/g)).toHaveLength(1)
+  expect(graph).toContain('stroke-dasharray="7 4"')
+  expect(graph).toMatch(/>A1<\/text>/)
+  expect(graph).toMatch(/>U1<\/text>/)
 })
 
 test('空狀態：主幹起點、一句說明與完整圖例，不顯示 0%', async ($, on) => {

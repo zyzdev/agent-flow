@@ -102,7 +102,7 @@ text { font-variant-numeric: tabular-nums; }
 @keyframes grow { from { opacity: 0; transform: translateY(-5px); } }
 @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 @keyframes flow { from { stroke-dashoffset: 0.4; } to { stroke-dashoffset: 0; } }
-${flip}
+${flip}${t === 'pcb' ? '\n@keyframes power { 35% { stroke: var(--ink); } }' : ''}
 @media (prefers-reduced-motion: reduce) { [style*="animation"] { animation: none !important; } }
 </style>`
 }
@@ -135,6 +135,14 @@ function txt(x: number, y: number, s: string, cls: string, size: number, weight 
   return `<text x="${n(x)}" y="${n(y)}" class="${cls}" font-size="${size}"${weight !== 400 ? ` font-weight="${weight}"` : ''}${extra ? ` ${extra}` : ''}>${esc(s)}</text>`
 }
 const head = (t: Theme) => (t === 'official' ? `font-family="${HEAD_FONT.official}"` : '')
+const mono = `font-family="${MONO_FONT}"`
+/** 等寬字的寬度估計（拉丁字 0.602 em） */
+const monoW = (s: string, size: number) => [...s].length * 0.602 * size
+/** 電路板的絲印編號：代理依派出先後 A1、A2…（同時間依陣列順序） */
+export function designators(agents: FlowAgent[]): Map<string, string> {
+  const order = agents.map((a, i) => ({ a, i })).sort((x, y) => x.a.startedAt - y.a.startedAt || x.i - y.i)
+  return new Map(order.map(({ a }, k) => [a.id, `A${k + 1}`]))
+}
 const path = (d: string, cls: string, w: number, extra = '') => `<path d="${d}" fill="none" class="${cls}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${extra ? ` ${extra}` : ''}/>`
 
 /** 公文的印：兩字直排的方印（回報＝朱紅實心；退件、撤回＝外框） */
@@ -173,6 +181,13 @@ function taskDot(t: Theme, x: number, y: number, st: TaskStatus, r = 8): string 
     if (st === 'in_progress') return `${ring}${path(`M${n(x - r - 6)} ${n(y)} H${n(x + r + 6)} M${n(x)} ${n(y - r - 6)} V${n(y + r + 6)}`, 's-run', 1)}`
     return `${ring}<circle ${c} r="${n(r * 0.42)}" class="f-ink"/>`
   }
+  if (t === 'pcb') {
+    // 方形焊墊：完成實心、進行中粗框、待辦細框
+    const pad = (s: number, cls: string, w = 0) => `<rect x="${n(x - s)}" y="${n(y - s)}" width="${n(s * 2)}" height="${n(s * 2)}" class="${cls}"${w ? ` stroke-width="${w}"` : ''}/>`
+    if (st === 'pending') return pad(r - 2, 'f-bg s-mute', 1.4)
+    if (st === 'in_progress') return pad(r - 1, 'f-bg s-ink', 3)
+    return pad(r - 1, 'f-ink')
+  }
   if (st === 'pending') return `<circle ${c} r="${r - 2}" class="f-bg s-mute" stroke-width="2"/>`
   if (st === 'in_progress') return `<circle ${c} r="${r}" class="f-bg s-l0" stroke-width="3"/><circle ${c} r="${n(r * 0.4)}" class="f-l0"/>`
   return `<circle ${c} r="${r}" class="f-l0 s-bg" stroke-width="2"/>`
@@ -192,6 +207,8 @@ function lineOf(t: Theme, paint: string, st: AgentStatus | 'trunk'): { cls: stri
     if (st === 'trunk') return { cls: 's-ink', w: 4 }
     return st === 'running' ? { cls: own, w: 3.5 } : st === 'completed' ? { cls: own, w: 2, op: DONE_OPACITY } : { cls: st === 'failed' ? 's-fail' : 's-stop', w: 2 }
   }
+  // 電路板：走線一色，主幹粗、分支細，不論狀態
+  if (t === 'pcb') return st === 'trunk' ? { cls: 's-l0', w: 7 } : { cls: own, w: 3.4 }
   return { cls: own, w: 3 }
 }
 
@@ -201,6 +218,8 @@ function runTail(t: Theme, x: number, y: number, paint: string): string {
   const own = `s-${paint}`
   if (t === 'official') return `<circle ${c} r="7.5" class="f-bg ${own}" stroke-width="2.5" stroke-dasharray="4 3"/>`
   if (t === 'blueprint') return `<circle ${c} r="7.5" class="f-bg ${own}" stroke-width="2.5"/>${path(`M${n(x - 13)} ${n(y)} H${n(x + 13)} M${n(x)} ${n(y - 13)} V${n(y + 13)}`, own, 1)}`
+  // 電路板：LED，絲印外框裡一顆 LED 色（只給執行中）
+  if (t === 'pcb') return `<rect x="${n(x - 7)}" y="${n(y - 9)}" width="14" height="18" class="f-bg s-ink" stroke-width="1.2"/><rect x="${n(x - 4.5)}" y="${n(y - 6.5)}" width="9" height="13" class="f-led"/>`
   return `<circle ${c} r="6.5" class="f-bg ${own}" stroke-width="2.5"/>`
 }
 
@@ -209,6 +228,8 @@ function mergeMark(t: Theme, x: number, y: number, lane: number, how = ''): stri
   if (t === 'official') return stamp(t, x, y, '回報', 'mark', 28, how)
   const c = `cx="${n(x)}" cy="${n(y)}"`
   if (t === 'blueprint') return anim(`<circle ${c} r="5" class="f-ink s-bg" stroke-width="2"/>`, how)
+  // 電路板：金色焊點（金色只給回報）
+  if (t === 'pcb') return anim(`<circle ${c} r="6" class="f-mark"/>`, how)
   void lane
   return anim(`<circle ${c} r="6" class="f-ink s-bg" stroke-width="2"/>`, how)
 }
@@ -222,6 +243,15 @@ function endMark(t: Theme, x: number, y: number, st: 'failed' | 'stopped', how =
       st === 'failed'
         ? path(`M${n(x - 6)} ${n(y - 6)} L${n(x + 6)} ${n(y + 6)} M${n(x + 6)} ${n(y - 6)} L${n(x - 6)} ${n(y + 6)}`, 's-fail', 3)
         : path(`M${n(x - 8)} ${n(y)} H${n(x + 8)}`, 's-stop', 3.5),
+      how,
+    )
+  }
+  if (t === 'pcb') {
+    // 失敗＝紅色 ✕「斷路」；停止＝空心焊墊
+    return anim(
+      st === 'failed'
+        ? path(`M${n(x - 6)} ${n(y - 6)} L${n(x + 6)} ${n(y + 6)} M${n(x + 6)} ${n(y - 6)} L${n(x - 6)} ${n(y + 6)}`, 's-fail', 2.6)
+        : `<circle ${c} r="6" class="f-bg s-ink2" stroke-width="2"/>`,
       how,
     )
   }
@@ -244,6 +274,10 @@ function sectionTitle(t: Theme, word: string): { body: string; h: number } {
   if (t === 'blueprint') {
     const w = textW(word, 12) + 16
     return { body: `<rect x="0.5" y="0.5" width="${n(w)}" height="21" class="s-rule" fill="none" stroke-width="1"/>${txt(8, 15.5, word, 'f-ink2', 12, 700)}`, h: 32 }
+  }
+  if (t === 'pcb') {
+    const w = textW(word, 13) + 16
+    return { body: `<rect x="0.6" y="0.6" width="${n(w)}" height="22" class="s-ink2" fill="none" stroke-width="1.2"/>${txt(8, 16, word, 'f-ink', 13, 700)}`, h: 34 }
   }
   return { body: txt(0, 14, word, 'f-ink2', 13, 700), h: 26 }
 }
@@ -280,6 +314,12 @@ function staggers(g: Graph, now: number): Map<number, number> {
   return new Map(fresh.map((r, i) => [r, Math.min(i, 3) * 0.15]))
 }
 
+/** 電路板：from 與 lane 之間有沒有別的分支在這一列還開著（有的話橫向那段要走底層） */
+export function pcbCrossing(g: Graph, from: number, lane: number, row: number): boolean {
+  const [lo, hi] = from < lane ? [from, lane] : [lane, from]
+  return g.branches.some(b => b.lane > lo && b.lane < hi && b.spawnRow < row && (b.endRow ?? Infinity) > row)
+}
+
 function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpts): Part {
   const folded = g.foldable.slice(0, o.fold)
   const foldAt = new Map(folded.map(s => [s.from, s]))
@@ -303,13 +343,23 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
   const lx = (lane: number) => TX + Math.min(lane, cap) * G
   const dimX = (lane: number) => lx(cap) + 16 + (Math.min(lane, cap) - 1) * DIM
   const LX = lx(cap) + 24 + (dims && cap > 0 ? cap * DIM + 10 : 0)
-  const d = Math.min(G, 20)
+  // 電路板的轉角是 9px 切角
+  const d = t === 'pcb' ? 9 : Math.min(G, 20)
   const right = w
+  const pcb = t === 'pcb'
+  const des = pcb ? designators(v.agents) : undefined
+  /** 電路板：代理的絲印編號，寫在標籤前面；回傳畫好的字與佔掉的寬度 */
+  const tag = (a: FlowAgent, x: number, cy: number) => {
+    const id = des?.get(a.id)
+    return id ? { body: txt(x, cy + 4.5, id, 'f-ink2', 12, 700, mono), w: monoW(id, 12) + 7 } : { body: '', w: 0 }
+  }
   // 公文的印比記號大：代理的列高一點，連續兩個印才不會疊在一起
   const SP = t === 'official' ? 34 : 30
   const EN = t === 'official' ? 34 : 28
 
   const lag = staggers(g, v.now)
+  /** 過孔：頂層與底層之間的圓圈 */
+  const via = (x: number, y: number) => `<circle cx="${n(x)}" cy="${n(y)}" r="5.5" class="f-bg s-l0" stroke-width="3"/>`
   const texts: string[] = []
   const marks: string[] = []
   const lines: string[] = []
@@ -323,11 +373,13 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
       ? `<circle cx="${TX}" cy="${n(cy)}" r="9" class="f-ink"/>`
       : t === 'blueprint'
         ? `<circle cx="${TX}" cy="${n(cy)}" r="10" fill="none" class="s-ink" stroke-width="2.5"/><circle cx="${TX}" cy="${n(cy)}" r="5" class="f-ink"/>`
-        : `<circle cx="${TX}" cy="${n(cy)}" r="8" class="f-l0"/>`
+        : pcb
+          ? `<rect x="${TX - 12}" y="${n(cy - 7)}" width="24" height="14" class="f-bg s-ink" stroke-width="1.2"/>${txt(TX, cy + 4.3, 'U1', 'f-ink', 12, 700, `text-anchor="middle" ${mono}`)}`
+          : `<circle cx="${TX}" cy="${n(cy)}" r="8" class="f-l0"/>`
   const originLabel = (cy: number) =>
     v.main
-      ? `<text x="${TX + 20}" y="${n(cy + 4.5)}" class="f-ink2" font-size="13" font-weight="700">主 session<tspan class="${runCls}" font-weight="400"> · ${esc(mainLabel(v.main))}</tspan></text>`
-      : txt(TX + 20, cy + 4.5, '主 session', 'f-ink2', 13, 700)
+      ? `<text x="${TX + (pcb ? 22 : 20)}" y="${n(cy + 4.5)}" class="f-ink2" font-size="13" font-weight="700">主 session<tspan class="${runCls}" font-weight="400"> · ${esc(mainLabel(v.main))}</tspan></text>`
+      : txt(TX + (pcb ? 22 : 20), cy + 4.5, '主 session', 'f-ink2', 13, 700)
 
   // 最新的在最上面（跟回報欄一樣）：由上往下是「現在」→ 最新的一列 … 最舊的一列 → 起點「主 session」
   let y = 4
@@ -365,7 +417,7 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
       marks.push(taskDot(t, TX, cy, 'completed', 6))
       back.push(path(`M${TX + 12} ${n(cy)} H${n(LX - 8)}`, 's-mute', 1, 'stroke-dasharray="1 4"'))
       // 任務名優先：放不下時先截說明
-      const name = clip(`${seg.num} ${seg.task.subject}`, right - LX, 13)
+      const name = clip(`${pcb ? 'TP' : ''}${seg.num} ${seg.task.subject}`, right - LX, 13)
       const room = right - LX - textW(name, 13) - textW(' · ', 13)
       const full = foldNote(seg)
       const note = room < 60 ? '' : textW(full, 12) <= room ? full : clip(foldNote(seg, true), room, 12)
@@ -386,17 +438,20 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
       const doing = task.status === 'in_progress'
       const time = task.startedAt ? elapsed(task.startedAt, task.doneAt ?? Math.max(v.now, task.startedAt)) : ''
       const tw = time ? textW(doing ? `進行中 ${time}` : time, 12) + 12 : 0
-      const title = `${row.num} ${task.subject}`
-      const oneLine = textW(title, 15) * 0.92 + tw + 10 <= right - LX
-      const lines2 = oneLine ? [title] : balance(title, right - LX - 8, 15)
+      // 電路板：任務的絲印編號 TPn 寫在標題前面，標題往右讓
+      const tp = pcb ? `TP${row.num}` : ''
+      const TL = LX + (tp ? monoW(tp, 12) + 7 : 0)
+      const title = tp ? task.subject : `${row.num} ${task.subject}`
+      const oneLine = textW(title, 15) * 0.92 + tw + 10 <= right - TL
+      const lines2 = oneLine ? [title] : balance(title, right - TL - 8, 15)
       const lastW = textW(lines2[lines2.length - 1] ?? '', 15)
       // 標題換行時，用時放在最後一行的右邊；放不下就自己一行
-      const timeBelow = !oneLine && lastW * 0.92 + tw + 10 > right - LX
+      const timeBelow = !oneLine && lastW * 0.92 + tw + 10 > right - TL
       const cy = y + 18
       ys.set(r, cy)
       marks.push(anim(taskDot(t, TX, cy, task.status), age !== undefined ? once('pop', 0.4, age, lg) : ''))
       back.push(path(`M${TX + 13} ${n(cy)} H${n(LX - 8)}`, 's-mute', 1, 'stroke-dasharray="3 4"'))
-      const body = lines2.map((l, k) => txt(LX, cy + 5.5 + k * 21, l, doing ? 'f-ink' : 'f-ink2', 15, 700, head(t))).join('')
+      const body = (tp ? txt(LX, cy + 5, tp, 'f-ink2', 12, 400, mono) : '') + lines2.map((l, k) => txt(TL, cy + 5.5 + k * 21, l, doing ? 'f-ink' : 'f-ink2', 15, 700, head(t))).join('')
       const timeY = cy + 4.5 + (lines2.length - 1 + (timeBelow ? 1 : 0)) * 21
       const timeTxt = time ? txt(right, timeY, doing ? `進行中 ${time}` : time, doing ? runCls : 'f-ink2', 12, doing ? 700 : 400, 'text-anchor="end"') : ''
       texts.push(fadeIn ? `<g${fadeIn}>${body}${timeTxt}</g>` : body + timeTxt)
@@ -415,8 +470,9 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
       const time = a.status === 'running' ? `執行中 ${agentTime(a, v.now)}` : agentTime(a, v.now)
       const tw = textW(time, 12) + 12
       const roleW = textW(`${role} · `, 13)
-      const desc = clip(a.description, right - tx - roleW - tw, 13)
-      const label = `<text x="${n(tx)}" y="${n(cy + 4.5)}" class="f-ink" font-size="13"><tspan font-weight="700">${esc(role)}</tspan><tspan class="f-ink2"> · </tspan>${esc(desc)}</text>`
+      const id = tag(a, tx, cy)
+      const desc = clip(a.description, right - tx - id.w - roleW - tw, 13)
+      const label = `${id.body}<text x="${n(tx + id.w)}" y="${n(cy + 4.5)}" class="f-ink" font-size="13"><tspan font-weight="700">${esc(role)}</tspan><tspan class="f-ink2"> · </tspan>${esc(desc)}</text>`
       const timeTxt = txt(right, cy + 4.5, time, timeCls(a), 12, a.status === 'running' ? 700 : 400, 'text-anchor="end"')
       texts.push(fadeIn ? `<g${fadeIn}>${label}${timeTxt}</g>` : label + timeTxt)
       y += SP
@@ -425,10 +481,11 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
     // 結束：完成的合回派它的人；失敗、停止停在這裡
     const cy = y + EN / 2
     ys.set(r, cy)
-    const word = a.status === 'completed' ? '回報' : STATUS_WORD[a.status]
+    const word = a.status === 'completed' ? '回報' : pcb ? (a.status === 'failed' ? '斷路（失敗）' : '空焊（已停止）') : STATUS_WORD[a.status]
     const tone = a.status === 'failed' ? 'f-fail' : a.status === 'stopped' ? 'f-stop' : 'f-ink2'
     const why = a.summary ?? (a.status === 'completed' ? '' : a.description)
-    const out: string[] = [txt(tx, cy + 4.5, `${role} ${word}`, tone, 13, 700)]
+    const id = tag(a, tx, cy)
+    const out: string[] = [id.body, txt(tx + id.w, cy + 4.5, `${role} ${word}`, tone, 13, 700)]
     let extra = 0
     if (o.inline) {
       // 窄版：摘要寫在下一行，最多兩行
@@ -479,7 +536,12 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
     const op = ln.op !== undefined ? `stroke-opacity="${ln.op}"` : ''
     const drawn = (dur: number, delay: number, a0: number | undefined) =>
       [op, a0 !== undefined ? `pathLength="1" stroke-dasharray="1" ${once('draw', dur, a0, delay)}` : ''].filter(Boolean).join(' ')
-    lines.push(path(fork, ln.cls, ln.w, drawn(0.35, sLag, sAge)))
+    if (pcb && pcbCrossing(g, b.from, b.lane, b.spawnRow) && xL - xF > d) {
+      // 跨過別條還開著的分支：橫的那段走底層（虛線、較暗），兩端打過孔，斜段仍在頂層
+      lines.push(path(`M${n(xF)} ${n(ys0 + d)} H${n(xL - d)}`, 's-grid', 3.4, `stroke-dasharray="7 4"`))
+      lines.push(path(`M${n(xL - d)} ${n(ys0 + d)} L${n(xL)} ${n(ys0)}`, ln.cls, ln.w, drawn(0.35, sLag, sAge)))
+      marks.push(via(xF, ys0 + d), via(xL - d, ys0 + d))
+    } else lines.push(path(fork, ln.cls, ln.w, drawn(0.35, sLag, sAge)))
     if (tailY < ys0) lines.push(path(`M${n(xL)} ${n(ys0)} V${n(tailY)}`, ln.cls, ln.w, drawn(0.5, 0.3 + sLag, sAge)))
     if (dims) {
       const dx = dimX(b.lane)
@@ -501,7 +563,12 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
       const xI = lx(b.into)
       // 合併：分支從下面斜斜接回派它的人
       const merge = xL - xI >= d ? `M${n(xL)} ${n(ye + d)} L${n(xL - d)} ${n(ye)} H${n(xI)}` : `M${n(xL)} ${n(ye + d)} L${n(xI)} ${n(ye)}`
-      lines.push(path(merge, ln.cls, ln.w, drawn(0.45, eLag, eAge)))
+      if (pcb && pcbCrossing(g, b.into, b.lane, b.endRow!) && xL - xI > d) {
+        // 合回時跨線：斜段在頂層，橫段走底層；合回那端由焊點接上，轉角打一個過孔
+        lines.push(path(`M${n(xL)} ${n(ye + d)} L${n(xL - d)} ${n(ye)}`, ln.cls, ln.w, drawn(0.45, eLag, eAge)))
+        lines.push(path(`M${n(xL - d)} ${n(ye)} H${n(xI)}`, 's-grid', 3.4, `stroke-dasharray="7 4"`))
+        marks.push(via(xL - d, ye), via(xI, ye))
+      } else lines.push(path(merge, ln.cls, ln.w, drawn(0.45, eLag, eAge)))
       marks.push(mergeMark(t, xI, ye, b.lane, eAge !== undefined ? once(t === 'official' ? 'stamp' : 'pop', t === 'official' ? 0.5 : 0.35, eAge, 0.4 + eLag) : ''))
     } else {
       marks.push(endMark(t, xL, ye, st === 'failed' ? 'failed' : 'stopped', eAge !== undefined ? once(t === 'official' ? 'stamp' : 'pop', 0.4, eAge, eLag) : ''))
@@ -512,7 +579,16 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
     wrapLines(EMPTY_NOTE, right - TX - 20, 13, 3).forEach((l, k) => texts.push(txt(TX + 20, originY + 30 + k * 19, l, 'f-ink2', 13)))
     lastY = originY + 30 + 2 * 19
   }
-  void f
+  // 電路板全部完成：所有走線一起「通電」一次（描邊亮到絲印色再退回）
+  const doneAge = pcb && f.allDone ? ageOf(v.now, f.endAt) : undefined
+  if (doneAge !== undefined) {
+    const power = `power ${ONE_SHOT}s ${EASE} ${n(-doneAge)}s both`
+    for (let i = 0; i < lines.length; i++) {
+      lines[i] = lines[i]!.replace(/<path ([^>]*?)\/>/g, (m, attrs: string) =>
+        attrs.includes('style="animation: ') ? `<path ${attrs.replace('style="animation: ', `style="animation: ${power}, `)}/>` : `<path ${attrs} style="animation: ${power}"/>`,
+      )
+    }
+  }
   // data-part 讓測試只看分支圖本身（圖例也畫了同樣的分支色記號）
   return { body: `<g data-part="graph">${back.join('') + lines.join('') + marks.join('') + texts.join('')}</g><g data-part="graph-end"/>`, h: Math.max(lastY, trunkEnd) + 22, stops: [...new Set(tops)] }
 }
@@ -537,7 +613,10 @@ function band(hl: Headline, f: Flow, v: View, t: Theme, w: number, narrow: boole
   const doneAge = finale ? ageOf(v.now, f.endAt) : undefined
   const size = finale ? 30 : 20
   // 公文的結案印放在右上角，標題讓出位置
-  const sealW = finale && t === 'official' ? 92 : 0
+  // 電路板：右上角寫專案名（等寬、粗），標題讓出位置
+  const board = t === 'pcb' && v.place ? clip(v.place, Math.max(0, w * 0.3), 13) : ''
+  const sealW = finale && t === 'official' ? 92 : board ? monoW(board, 13) + 24 : 0
+  if (board) out.push(txt(w, 18, board, 'f-ink', 13, 700, `text-anchor="end" ${mono}`))
   const title = hl.live ? `現在：${hl.title}` : hl.title
   const tl = wrapLines(title, w - sealW, size, 2)
   const titleBody = tl.map((l, k) => txt(0, y + size + k * size * 1.35, l, 'f-ink', size, 700, head(t))).join('')
@@ -595,13 +674,13 @@ function tasksBlock(v: View, t: Theme, w: number, cols: number): Part {
     const y0 = colY[c] ?? st.h
     if (focus === undefined && task.status === 'in_progress') focus = y0
     stops.push(y0)
-    const num = t === 'official' ? `${NUMERALS[i] ?? i + 1}、` : `${i + 1}`
-    const nw = t === 'official' ? textW(num, 14) : 20
+    const num = t === 'official' ? `${NUMERALS[i] ?? i + 1}、` : t === 'pcb' ? `TP${i + 1}` : `${i + 1}`
+    const nw = t === 'official' ? textW(num, 14) : t === 'pcb' ? monoW(num, 12) + 8 : 20
     const ls = wrapLines(task.subject, cw - 24 - nw, 14, 2)
     const cls = task.status === 'in_progress' ? 'f-ink' : 'f-ink2'
     const weight = task.status === 'in_progress' ? 700 : 400
     out.push(taskDot(t, x + 7, y0 + 10, task.status, 6.5))
-    out.push(txt(x + 22, y0 + 15, num, cls, 14, weight, head(t)))
+    out.push(t === 'pcb' ? txt(x + 22, y0 + 15, num, 'f-ink2', 12, 400, mono) : txt(x + 22, y0 + 15, num, cls, 14, weight, head(t)))
     ls.forEach((l, k) => out.push(txt(x + 22 + nw, y0 + 15 + k * 20, l, cls, 14, weight, head(t))))
     colY[c] = y0 + 10 + ls.length * 20 + 6
   })
@@ -612,6 +691,7 @@ function resultsBlock(f: Flow, v: View, t: Theme, w: number, maxItems: number): 
   const st = sectionTitle(t, WORDS[t].results)
   const out: string[] = [st.body, txt(w, 15, '最新在前', 'f-ink2', 12, 400, 'text-anchor="end"')]
   const ended = v.agents.filter(a => a.status !== 'running').sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0))
+  const des = t === 'pcb' ? designators(v.agents) : undefined
   let y = st.h
   if (!ended.length) {
     wrapLines('代理回報後，摘要與失敗原因會列在這裡。', w, 13, 3).forEach((l, k) => out.push(txt(0, y + 14 + k * 19, l, 'f-ink2', 13)))
@@ -623,7 +703,9 @@ function resultsBlock(f: Flow, v: View, t: Theme, w: number, maxItems: number): 
     if (t === 'official') out.push(chip(markX, y, a.status === 'completed' ? '回報' : a.status === 'failed' ? '退件' : '撤回', tone, t))
     else if (a.status === 'completed') out.push(mergeMark(t, 8, y + 9.5, 1))
     else out.push(endMark(t, 8, y + 9.5, a.status === 'failed' ? 'failed' : 'stopped'))
-    const lx = t === 'official' ? 42 : 24
+    const id = des?.get(a.id) ?? ''
+    if (id) out.push(txt(24, y + 14, id, 'f-ink2', 12, 700, mono))
+    const lx = t === 'official' ? 42 : 24 + (id ? monoW(id, 12) + 7 : 0)
     const time = agentTime(a, v.now)
     const tw = textW(time, 12) + 10
     const role = roleName(a.type)
@@ -694,6 +776,16 @@ function legend(v: View, t: Theme, w: number): Part {
           [stamp(t, 12, 9, '退件', 'fail', 26), '退件＝失敗'],
           [stamp(t, 12, 9, '撤回', 'stop', 26), '撤回＝已停止'],
         ]
+      : t === 'pcb'
+        ? [
+            [`${L('M0 9 H18', 's-l0', 7, 'stroke-linecap="butt"')}`, 'U1 主幹＝主 session'],
+            [L('M0 14 H9 L14 9 H20', 's-l1', 3.4), '走線＝派出的代理'],
+            [mergeMark(t, 9, 9, 1), '焊點＝已回報'],
+            [runTail(t, 9, 9, 'l1'), 'LED＝執行中'],
+            [endMark(t, 9, 9, 'failed'), '斷路＝失敗'],
+            [endMark(t, 9, 9, 'stopped'), '空焊＝停止'],
+            [`${L('M0 9 H20', 's-grid', 3.4, 'stroke-dasharray="7 4" stroke-linecap="butt"')}`, '底層（虛線）'],
+          ]
       : t === 'blueprint'
         ? [
             [L('M0 9 H18', trunk.cls, trunk.w), '主幹＝主 session'],
@@ -756,6 +848,10 @@ function frame(t: Theme, W: number, H: number): string {
     for (let x = 20; x < W; x += 20) (x % 100 ? minor : major).push(`M${x} 0V${n(H)}`)
     for (let y = 20; y < H; y += 20) (y % 100 ? minor : major).push(`M0 ${y}H${n(W)}`)
     return `<path d="${minor.join('')}" class="s-grid" stroke-width="1" fill="none"/><path d="${major.join('')}" class="s-grid2" stroke-width="1" fill="none"/><rect x="10" y="10" width="${n(W - 20)}" height="${n(H - 20)}" fill="none" class="s-rule" stroke-width="1.2"/>`
+  }
+  if (t === 'pcb') {
+    // 四角安裝孔
+    return [[15, 15], [W - 15, 15], [15, H - 15], [W - 15, H - 15]].map(([x, y]) => `<circle cx="${n(x!)}" cy="${n(y!)}" r="8" fill="none" class="s-ink2" stroke-width="1.4"/><circle cx="${n(x!)}" cy="${n(y!)}" r="5" class="f-grid2"/>`).join('')
   }
   return ''
 }
