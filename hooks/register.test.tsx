@@ -3,6 +3,7 @@ import { expect, test } from 'claude-code/testing'
 import type { FlowAgent, Task } from '../types'
 
 import { buildGraph, textGraph } from './graph'
+import { criticalOf } from './pert'
 import { PALETTES, fitDashboard } from './svg'
 import { LEGEND, TERM, cellStyle, colsOf, laneColor, runsOf, toneStyle, wrapCols } from './term'
 import type { View } from './graph'
@@ -940,4 +941,22 @@ test('終端機的主幹不會斷：主幹那一格永遠是線，點畫在旁�
   }
   expect(rows.find(r => r.label.startsWith('1 甲'))?.graph.startsWith('├●')).toBe(true)
   expect(rows.find(r => r.label.startsWith('2 乙'))?.graph.startsWith('├◉')).toBe(true)
+})
+
+test('要徑：每批最晚交回的那條是要徑，孫代理跟著父代理，其他標浮時；還在跑的那批暫定', () => {
+  const list = [
+    agent('x', 0, 10_000), agent('y', 500, 4_000), agent('z', 1_000, 6_000, 'failed'),
+    agent('w', 2_000, 9_000, 'completed', 'x'),
+    agent('p', 20_000), agent('q', 21_000, 25_000),
+  ]
+  list.forEach(a => (a.description = a.id))
+  const c = criticalOf(list, 30_000)
+  expect([...c.crit].sort()).toEqual(['w', 'x'])
+  expect([...c.tentative]).toEqual(['p'])
+  expect(c.slack.get('y')).toBe(6_000)
+  expect(c.slack.has('z')).toBe(false)
+  expect(c.slack.has('q')).toBe(false)
+  expect(c.latest).toEqual(['p'])
+  expect(criticalOf([], 0)).toEqual({ crit: new Set(), tentative: new Set(), slack: new Map(), latest: [] })
+  expect(() => criticalOf([agent('m', 0, 3_000), agent('g', 1_000, 5_000, 'completed', 'm')], 9_000)).not.toThrow()
 })
