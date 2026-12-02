@@ -338,6 +338,10 @@ test('全部完成：每套外觀各有一次收尾，結算只出現一次', as
   expect((await source()).s).toContain('animation: grow')
   await $.command.run({ command: 'agent-flow-theme', args: '電路板' } as never)
   expect((await source()).s).toContain('animation: power')
+  await $.command.run({ command: 'agent-flow-theme', args: '要徑圖' } as never)
+  const pert = (await source()).s
+  expect(pert).toContain('總用時')
+  expect(pert).toMatch(/class="s-mark" stroke-width="3\.4"[^>]*animation: draw/)
 })
 
 test('電路板：焊點只給回報、LED 只給執行中、跨線走底層打過孔', () => {
@@ -959,4 +963,24 @@ test('要徑：每批最晚交回的那條是要徑，孫代理跟著父代理�
   expect(c.latest).toEqual(['p'])
   expect(criticalOf([], 0)).toEqual({ crit: new Set(), tentative: new Set(), slack: new Map(), latest: [] })
   expect(() => criticalOf([agent('m', 0, 3_000), agent('g', 1_000, 5_000, 'completed', 'm')], 9_000)).not.toThrow()
+})
+
+test('要徑圖：主幹與要徑用要徑色、事件圈有編號、浮時寫在標籤，暫定要徑是虛線', () => {
+  const list = [
+    agent('x', 0, 10_000), agent('y', 500, 4_000), agent('z', 1_000, 6_000, 'failed'),
+    agent('w', 2_000, 9_000, 'completed', 'x'),
+    agent('p', 20_000), agent('q', 21_000, 25_000),
+  ]
+  list.forEach(a => (a.description = a.id))
+  const v = { ...view(list), now: 30_000, theme: 'pert' as const }
+  const source = fitDashboard(v, 1200, 900, 1).source
+  const graph = source.slice(source.indexOf('data-part="graph"'), source.indexOf('data-part="graph-end"'))
+  expect(graph).toMatch(/class="s-mark" stroke-width="3\.4"/)
+  expect(graph).toMatch(/stroke-dasharray="6 4"[^>]*class="s-mark"|class="s-mark"[^>]*stroke-dasharray="6 4"/)
+  expect(graph).toMatch(/>1<\/text>/)
+  expect(graph).toContain('浮時 6s')
+  expect(graph).toContain('· 要徑')
+  expect(source).toContain('拖住這一批的是：p')
+  expect(fitDashboard(v, 480, 900, 1).source).not.toContain('拖住這一批')
+  expect(fitDashboard({ ...v, agents: [] }, 1200, 900, 1).source).not.toContain('拖住這一批')
 })
