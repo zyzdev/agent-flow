@@ -1002,7 +1002,7 @@ test('要徑圖：主幹與要徑用要徑色、事件圈有編號、浮時寫�
 test('字元圖：相鄰車道一列連接、隔車道兩列連接走底線、失敗停止不接回、孫代理合回父分支', () => {
   const lines = (v: View) => gitLines(buildGraph(v), { cap: 9, folded: [] }).map(gitText)
   expect(lines(view([agent('a', 1_000, 5_000)]))).toEqual(['*', '|\\', '| *', '|/', '*'])
-  expect(lines(view([agent('b', 1_000), agent('c', 2_000, 3_000)]))).toEqual(['| █', '* |', '|\\|', '| |\\', '| | *', '| |/', '|/|', '| *', '|/', '*'])
+  expect(lines(view([agent('b', 1_000), agent('c', 2_000, 3_000)]))).toEqual(['| █', '* |', '|\\|', '| |\\', '| | *', '|_|/', '|/|', '| *', '|/', '*'])
   expect(lines(view([agent('b', 1_000, 2_000), agent('c', 1_500, 3_000)]))).toContain('|\\_')
   expect(lines(view([agent('f', 1_000, 2_000, 'failed')]))).toEqual(['| !', '| *', '|/', '*'])
   const nest = lines(view([agent('p', 1_000, 9_000), agent('k', 2_000, 5_000, 'completed', 'p')]))
@@ -1032,7 +1032,7 @@ test('字元圖：分支是一格一格的字元、每條車道一色、失敗�
   const narrow = fitDashboard(many, 480, 900, 1).source
   const ng = narrow.slice(narrow.indexOf('data-part="graph"'), narrow.indexOf('data-part="graph-end"'))
   expect(ng).toContain('最右一條分支併了')
-  expect(ng).toMatch(/class="f-mute"[^>]*>\|<\/text>/)
+  expect(ng).toMatch(/class="f-mute"[^>]*>[^<]*\|[^<]*<\/text>/)
 })
 
 test('新外觀的分支色：字元圖每條車道一色，要徑圖與電路板的分支同色（靠位置與線型分）', async ($, on) => {
@@ -1054,5 +1054,60 @@ test('新外觀的分支色：字元圖每條車道一色，要徑圖與電路�
     // 字元圖：三個同時在跑的代理，游標方塊依派出先後是三種車道色
     if (look === '字元圖') expect([...graphPart(source).matchAll(/class="run-tail"[^>]*><rect [^>]*class="f-(\w+)"/g)].map(m => m[1])).toEqual(['l1', 'l2', 'l3'])
     await ui.unmount()
+  }
+})
+
+test('審查修正：要徑圖主幹上的節點用要徑色、整句描述優先、暫定的瓶頸寫明暫定', () => {
+  const list = [agent('x', 0, 10_000), agent('y', 500, 4_000), agent('p', 20_000), agent('q', 21_000, 25_000)]
+  list.forEach(a => (a.description = a.id))
+  list[2]!.description = '比對規則與實作並列出差異'
+  const v = { ...view(list), now: 30_000, theme: 'pert' as const }
+  const source = fitDashboard(v, 1200, 900, 1).source
+  const graph = source.slice(source.indexOf('data-part="graph"'), source.indexOf('data-part="graph-end"'))
+  // y 不在要徑上，但它的派出點在主幹（永遠是要徑）上：圈是要徑色
+  expect(graph).not.toMatch(/<circle cx="18" cy="[\d.]+" r="10\.5" class="f-bg s-ink"/)
+  // 描述完整，不為了「· 暫定要徑」註記被截掉
+  expect(graph).toContain('比對規則與實作並列出差異')
+  // 還在跑的那條是暫定的：瓶頸句寫明
+  expect(source).toContain('目前拖住這一批的是：比對規則與實作')
+  expect(source).toMatch(/（暫定）/)
+})
+
+test('審查修正：字元圖淺色的失敗不墊白塊、窄版圖例不在詞中間換行', () => {
+  const v = { ...view([agent('d', 2_500, 4_000, 'failed')]), theme: 'gitlog' as const }
+  const s = fitDashboard(v, 480, 900, 1).source
+  expect(s).toMatch(/prefers-color-scheme: light\) \{[^}]*\.f-failbg \{ fill-opacity: 0; \}/)
+  const legendLines = [...s.matchAll(/<text x="0" y="[\d.]+" class="f-ink2" font-size="12">(#?[^<]*)<\/text>/g)].map(m => m[1]!)
+  const legendText = legendLines.filter(l => /[█!x|*]/.test(l))
+  expect(legendText.length).toBeGreaterThan(1)
+  for (const l of legendText) expect(l).not.toMatch(/主幹＝主$|^session|每條$|^分支一色/)
+})
+
+test('審查修正：長 session 沒有任務可收合時，六套外觀的 SVG 都在 Svg 的字數上限內（300 個代理）', () => {
+  // 一個一直在跑的代理，加上 300 個依序派出又回報的代理；沒有任務清單，所以沒有段可以收合
+  const named = (a: FlowAgent): FlowAgent => ({ ...a, description: `分析模組 ${a.id} 的相依關係與測試`, summary: '找到 3 個問題，已列出檔案與行號' })
+  const agents = [agent('long', 500), ...Array.from({ length: 300 }, (_, i) => agent(`s${i}`, 1_000 + i * 1_000, 1_000 + i * 1_000 + 800))].map(named)
+  const v = { ...view(agents), now: 310_000 }
+  for (const theme of THEME_LIST) {
+    const s = fitDashboard({ ...v, theme }, 1200, 900, 1).source
+    expect([theme, s.length < 120_000]).toEqual([theme, true])
+  }
+})
+
+test('審查修正：電路板的區塊標題框是絲印色（ink），跟 LED 外框、通電同一色', () => {
+  const v = { ...view([agent('b', 1_000)]), theme: 'pcb' as const }
+  const s = fitDashboard(v, 1200, 900, 1).source
+  const boxes = [...s.matchAll(/<rect x="0\.6" y="0\.6"[^>]*>/g)].map(m => m[0])
+  expect(boxes.length).toBeGreaterThan(0)
+  for (const b of boxes) expect(b).toContain('class="s-ink"')
+})
+
+test('審查修正：字元圖的任務、分支、回報都對齊報表紙的 20px 列', () => {
+  for (const w of [500, 800, 1200]) {
+    const fit = fitDashboard(crowded('gitlog'), w, 420, 1)
+    for (const x of fit.crops) {
+      expect([w, x.key, x.y % 20]).toEqual([w, x.key, 0])
+      for (const r of x.rows) expect([w, x.key, r % 20]).toEqual([w, x.key, 0])
+    }
   }
 })

@@ -77,7 +77,7 @@ export function gitLines(g: Graph, opts: { cap: number; folded: Segment[] }): Gi
         put(far, 2 * F + 1, '/', b.lane)
         const near = fill(older(r))
         put(near, 2 * L - 1, '/', b.lane)
-        under(near, 2 * F + 2, 2 * L - 2, b.lane)
+        under(near, 2 * F + 1, 2 * L - 2, b.lane)
         out.push({ kind: 'link', cells: far }, { kind: 'link', cells: near })
       }
       const c = fill(through(r))

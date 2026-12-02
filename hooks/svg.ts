@@ -1,6 +1,6 @@
 // 桌面、VS Code、手機用的單一 SVG 畫布：直式的 git 分支圖。
-// 主幹在最左、分支只往右長、最新在最下面；三套外觀（公文會簽、藍晒圖、標準 Git 分支圖）
-// 共用同一套版面，只換色票、記號與招牌。只有真實事件會動：一次性的 CSS 動畫依事件的「年紀」
+// 主幹在最左、分支只往右長、最新在最上面；六套外觀（公文會簽、藍晒圖、標準 Git 分支圖、
+// 字元圖、要徑圖、電路板）共用同一套版面，只換色票、記號與招牌。只有真實事件會動：一次性的 CSS 動畫依事件的「年紀」
 // 用負的 animation-delay 接上每 2 秒的重畫，過了時效就畫最終狀態，閒置時整張靜止。純向量。
 import type { AgentStatus, FlowAgent, Task, TaskStatus, Theme } from '../types'
 
@@ -105,7 +105,7 @@ text { font-variant-numeric: tabular-nums; }
 @keyframes grow { from { opacity: 0; transform: translateY(-5px); } }
 @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 @keyframes flow { from { stroke-dashoffset: 0.4; } to { stroke-dashoffset: 0; } }
-${flip}${t === 'pcb' ? '\n@keyframes power { 35% { stroke: var(--ink); } }' : ''}
+${flip}${t === 'pcb' ? '\n@keyframes power { 35% { stroke: var(--ink); } }' : ''}${t === 'gitlog' ? '\n@media (prefers-color-scheme: light) { .f-failbg { fill-opacity: 0; } }' : ''}
 @media (prefers-reduced-motion: reduce) { [style*="animation"] { animation: none !important; } }
 </style>`
 }
@@ -207,7 +207,7 @@ function taskDot(t: Theme, x: number, y: number, st: TaskStatus, r = 8): string 
   return `<circle ${c} r="${r}" class="f-l0 s-bg" stroke-width="2"/>`
 }
 
-// 分支色：三套外觀都是四色依分支的位置（欄）輪流，相鄰兩欄一定不同色；同時開著的分支在 4 條以內時一定不同色
+// 分支色：公文會簽、藍晒圖、標準與字元圖都是四色依分支的位置（欄）輪流（要徑圖、電路板的分支同一色，見色票），相鄰兩欄一定不同色；同時開著的分支在 4 條以內時一定不同色
 const laneCls = (lane: number) => `l${lane === 0 ? 0 : 1 + ((lane - 1) % 4)}`
 
 /** 藍晒圖已回報的分支：細線加這個不透明度（淺色模式下對底色仍有 3:1 以上） */
@@ -315,10 +315,10 @@ function sectionTitle(t: Theme, word: string): { body: string; h: number } {
     const w = textW(word, 12) + 16
     return { body: `<rect x="0.5" y="0.5" width="${n(w)}" height="21" class="s-rule" fill="none" stroke-width="1"/>${txt(8, 15.5, word, 'f-ink2', 12, 700)}`, h: 32 }
   }
-  if (t === 'gitlog') return { body: txt(0, 15, word, 'f-ink', 14, 700), h: 28 }
+  if (t === 'gitlog') return { body: txt(0, 15, word, 'f-ink', 14, 700), h: 20 }
   if (t === 'pcb') {
     const w = textW(word, 13) + 16
-    return { body: `<rect x="0.6" y="0.6" width="${n(w)}" height="22" class="s-ink2" fill="none" stroke-width="1.2"/>${txt(8, 16, word, 'f-ink', 13, 700)}`, h: 34 }
+    return { body: `<rect x="0.6" y="0.6" width="${n(w)}" height="22" class="s-ink" fill="none" stroke-width="1.2"/>${txt(8, 16, word, 'f-ink', 13, 700)}`, h: 34 }
   }
   return { body: txt(0, 14, word, 'f-ink2', 13, 700), h: 26 }
 }
@@ -380,11 +380,12 @@ function gitBlock(g: Graph, f: Flow, v: View, w: number, o: GraphOpts): Part {
   const out: string[] = []
   const back: string[] = []
   const tops: number[] = []
-  let y = 4
+  // 每一列 20px，從 0 開始：跟報表紙的綠條對齊
+  let y = 0
   if (cap < visMax) {
     const merged = vis.filter(b => b.lane >= cap).map(b => roleName(b.agent.type))
-    out.push(txt(TX, y + 10, clip(`最右一條分支併了 ${visMax - cap + 1} 條：${merged.join('、')}`, right - TX, 12), 'f-ink2', 12))
-    y += 18
+    out.push(txt(TX, y + 14, clip(`最右一條分支併了 ${visMax - cap + 1} 條：${merged.join('、')}`, right - TX, 12), 'f-ink2', 12))
+    y += GL.row
   }
   const room = right - LX
   const label = (x: number, yy: number, s: string, cls: string, weight = 400, size: number = GL.label) => txt(x, yy, clip(s, (right - x) * 0.93, size), cls, size, weight)
@@ -393,6 +394,8 @@ function gitBlock(g: Graph, f: Flow, v: View, w: number, o: GraphOpts): Part {
   // 一行字元：每個字一個 <text>，依車道上色；併欄的車道用淡墨；█ 畫成方塊，失敗的 ! 墊 failbg
   const glyphs = (l: GitLine, cy: number) => {
     const marks: string[] = []
+    // 同色同字重的字擠進同一個 <text>，每個字由 x 清單各自定位（字數上限：長 session 一列一列的字很快就超過）
+    const runs = new Map<string, { xs: string[]; chs: string }>()
     l.cells.forEach((c, i) => {
       if (c.ch === ' ') return
       const x = TX + i * GL.cw + GL.cw / 2
@@ -406,9 +409,17 @@ function gitBlock(g: Graph, f: Flow, v: View, w: number, o: GraphOpts): Part {
         return
       }
       const bold = c.mark === 'task' || c.mark === 'commit' || c.ch === '*'
-      marks.push(`<text x="${n(x)}" y="${n(cy + 5)}" class="f-${paint}" font-size="${GL.ch}"${bold ? ' font-weight="700"' : ''} text-anchor="middle">${raw(c.ch)}</text>`)
+      const key = `${paint}${bold ? ' b' : ''}`
+      const run = runs.get(key) ?? { xs: [], chs: '' }
+      run.xs.push(n(x))
+      run.chs += c.ch
+      runs.set(key, run)
     })
-    return marks.join('')
+    const texts = [...runs].map(([key, r]) => {
+      const [paint, bold] = key.split(' ')
+      return `<text x="${r.xs.join(' ')}" y="${n(cy + 5)}" class="f-${paint}"${bold ? ' font-weight="700"' : ''}>${raw(r.chs)}</text>`
+    })
+    return (texts.length ? `<g font-size="${GL.ch}" text-anchor="middle">${texts.join('')}</g>` : '') + marks.join('')
   }
   /** 合併那一列的摘要：寫在它下面的連接列上（那幾列沒有自己的標籤） */
   let carry: { text: string; cls: string } | undefined
@@ -518,6 +529,12 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
   const pert = t === 'pert'
   const cr = pert ? criticalOf(v.agents, v.now) : undefined
   const roleOf = (a: FlowAgent): 'crit' | 'tentative' | undefined => (cr?.crit.has(a.id) ? 'crit' : cr?.tentative.has(a.id) ? 'tentative' : undefined)
+  /** 要徑圖：某一列時某一欄（主幹或分支）在不在要徑上；主幹永遠在 */
+  const critLane = (lane: number, r: number) => {
+    if (lane === 0) return true
+    const owner = g.branches.find(x => x.lane === lane && x.spawnRow < r && (x.endRow ?? Infinity) > r)
+    return !!owner && !!roleOf(owner.agent)
+  }
   /** 要徑圖的事件節點：每一列在主幹或分支上的那一點；編號最後依由舊到新排 */
   const nodes: { x: number; y: number; crit: boolean; how: string }[] = []
   /** 電路板：代理的絲印編號，寫在標籤前面；回傳畫好的字與佔掉的寬度 */
@@ -658,9 +675,9 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
                 : a.status === 'stopped'
                   ? `${base} · 停止`
                   : base
-      // 欄窄時，描述至少留四個字：放不下就拿掉註記（要徑仍靠顏色分出）
-      const time = noted !== base && right - tx - textW(`${role} · `, 13) - textW(noted, 12) - 12 - (des ? 30 : 0) < 13 * 4 ? base : noted
-      if (pert) nodes.push({ x: lx(b.from), y: cy, crit: !!role2, how: age !== undefined ? once('pop', 0.4, age, lg) : '' })
+      // 描述優先：整句放不下時拿掉註記（要徑仍靠顏色與線型分出）
+      const time = noted !== base && textW(`${role} · ${a.description}`, 13) + textW(noted, 12) + 12 > right - tx ? base : noted
+      if (pert) nodes.push({ x: lx(b.from), y: cy, crit: !!role2 || critLane(b.from, r), how: age !== undefined ? once('pop', 0.4, age, lg) : '' })
       const tw = textW(time, 12) + 12
       const roleW = textW(`${role} · `, 13)
       const id = tag(a, tx, cy)
@@ -690,7 +707,7 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
               ? '中斷（失敗）'
               : '停止'
             : STATUS_WORD[a.status]
-    if (pert && a.status === 'completed') nodes.push({ x: lx(b.into), y: cy, crit: !!roleOf(a), how: age !== undefined ? once('pop', 0.35, age, 0.4 + lg) : '' })
+    if (pert && a.status === 'completed') nodes.push({ x: lx(b.into), y: cy, crit: !!roleOf(a) || critLane(b.into, r), how: age !== undefined ? once('pop', 0.35, age, 0.4 + lg) : '' })
     const tone = a.status === 'failed' ? 'f-fail' : a.status === 'stopped' ? 'f-stop' : 'f-ink2'
     const why = a.summary ?? (a.status === 'completed' ? '' : a.description)
     const id = tag(a, tx, cy)
@@ -866,7 +883,9 @@ function band(hl: Headline, f: Flow, v: View, t: Theme, w: number, narrow: boole
     const room = w * 0.42
     const total = f.startAt ? elapsed(f.startAt, Math.max(f.endAt ?? v.now, f.startAt)) : ''
     const most = Math.max(0, ...cr.slack.values())
-    const l1 = cr.latest.length ? clip(`拖住這一批的是：${cr.latest.join(' → ')}`, room, 13) : ''
+    // 要徑上還有代理在跑：瓶頸只是暫定的，照實寫明
+    const live = v.agents.some(a => cr.tentative.has(a.id) && cr.latest.includes(a.description))
+    const l1 = cr.latest.length ? clip(`${live ? '目前' : ''}拖住這一批的是：${cr.latest.join(' → ')}${live ? '（暫定）' : ''}`, room, 13) : ''
     const l2 = finale
       ? `總用時 ${total}${cr.crit.size ? ` · 要徑 ${cr.crit.size} 段` : ''}`
       : total
@@ -970,7 +989,8 @@ function tasksBlock(v: View, t: Theme, w: number, cols: number): Part {
       out.push(t === 'pcb' ? txt(x + 22, y0 + 15, num, 'f-ink2', 12, 400, mono) : txt(x + 22, y0 + 15, num, cls, 14, weight, head(t)))
     }
     ls.forEach((l, k) => out.push(txt(x + 22 + nw, y0 + 15 + k * 20, l, cls, 14, weight, head(t))))
-    colY[c] = y0 + 10 + ls.length * 20 + 6
+    // 字元圖：每行 20px、項目之間空一行，對齊報表紙
+    colY[c] = t === 'gitlog' ? y0 + ls.length * 20 + 20 : y0 + 10 + ls.length * 20 + 6
   })
   return { body: out.join(''), h: Math.max(...colY), focus, stops: [...new Set(stops)].sort((a, b) => a - b), items: stops }
 }
@@ -981,6 +1001,8 @@ function resultsBlock(f: Flow, v: View, t: Theme, w: number, maxItems: number): 
   const ended = v.agents.filter(a => a.status !== 'running').sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0))
   const des = t === 'pcb' ? designators(v.agents) : undefined
   const cr = t === 'pert' ? criticalOf(v.agents, v.now) : undefined
+  // 字元圖：每一行都落在 20px 的列上（標頭一行、摘要每行一列、之間空一列）
+  const grid = t === 'gitlog'
   let y = st.h
   if (!ended.length) {
     wrapLines('代理回報後，摘要與失敗原因會列在這裡。', w, 13, 3).forEach((l, k) => out.push(txt(0, y + 14 + k * 19, l, 'f-ink2', 13)))
@@ -1007,23 +1029,23 @@ function resultsBlock(f: Flow, v: View, t: Theme, w: number, maxItems: number): 
     out.push(`<text x="${lx}" y="${n(y + 14)}" class="f-ink" font-size="13"><tspan font-weight="700">${esc(role)}</tspan><tspan class="f-ink2"> · </tspan>${esc(clip(a.description, w - lx - roleW - tw, 13))}</text>`)
     const onPath = !!cr && (cr.crit.has(a.id) || cr.tentative.has(a.id))
     out.push(txt(w, y + 14, time, onPath ? 'f-mark' : 'f-ink2', 12, onPath ? 700 : 400, 'text-anchor="end"'))
-    y += 22
+    y += grid ? 20 : 22
     // 要徑圖沒有記號：失敗、停止寫在摘要前面
     const lead = t === 'pert' && a.status !== 'completed' ? (a.status === 'failed' ? '中斷：' : '停止：') : ''
     const why = a.summary || lead ? `${lead}${a.summary ?? ''}` : ''
     if (why) {
       const ls = wrapLines(why, w - lx, 12, a.status === 'completed' ? 3 : 2)
       const cls = a.status === 'failed' ? 'f-fail' : a.status === 'stopped' ? 'f-stop' : 'f-ink2'
-      const body = ls.map((l, k) => txt(lx, y + 12 + k * 17, l, cls, 12)).join('')
+      const body = ls.map((l, k) => txt(lx, y + (grid ? 14 + k * 20 : 12 + k * 17), l, cls, 12)).join('')
       const age = ageOf(v.now, a.endedAt)
       out.push(age !== undefined ? `<g class="tbx" ${once('grow', 0.4, age, 0.6)}>${body}</g>` : body)
-      y += ls.length * 17 + 4
+      y += grid ? ls.length * 20 : ls.length * 17 + 4
     }
-    y += 12
+    y += grid ? 20 : 12
   }
   if (ended.length > maxItems) {
-    out.push(txt(0, y + 10, `另有 ${ended.length - maxItems} 筆較早的回報`, 'f-ink2', 12))
-    y += 22
+    out.push(txt(0, y + (grid ? 14 : 10), `另有 ${ended.length - maxItems} 筆較早的回報`, 'f-ink2', 12))
+    y += grid ? 20 : 22
   }
   void f
   return { body: out.join(''), h: y }
@@ -1117,7 +1139,15 @@ function legend(v: View, t: Theme, w: number): Part {
   let x = 0
   let y = 0
   // 字元圖：圖例是一行註解（窄時換行），沒有記號列
-  const comment = t === 'gitlog' ? wrapLines('# * 回報／合併　█ 執行中　! 失敗　x 停止（^C）　| 主幹＝主 session　/ \\ _ 派出與合併，每條分支一色', w * 0.9, 12, 3) : []
+  const comment: string[] = []
+  if (t === 'gitlog') {
+    // 只在項目之間換行，記號和說明不拆開
+    for (const item of ['# * 回報／合併', '█ 執行中', '! 失敗', 'x 停止（^C）', '| 主幹＝主 session', '/ \\ _ 派出與合併，每條分支一色']) {
+      const cur = comment[comment.length - 1]
+      if (cur !== undefined && mixW(`${cur}　${item}`, 12) <= w) comment[comment.length - 1] = `${cur}　${item}`
+      else comment.push(cur === undefined ? item : `# ${item}`)
+    }
+  }
   for (const l of comment) {
     out.push(`<text x="0" y="${y + 13}" class="f-ink2" font-size="12">${raw(l)}</text>`)
     y += 18
@@ -1189,6 +1219,8 @@ const CAP_W: Record<Layout, number> = { wide: 980, mid: 600, narrow: 380 }
 const MAX_UP = 1.6
 
 const themeOf = (v: View): Theme => v.theme ?? 'official'
+/** 字元圖印在報表紙上：每一塊從 20px 的列開始，字才不會壓在綠條的邊上 */
+const snapRow = (t: Theme, y: number) => (t === 'gitlog' ? Math.ceil(y / 20) * 20 : y)
 
 function compose(v: View, f: Flow, W: number, layout: Layout, fold: number, fillH: number): { source: string; h: number } {
   const t = themeOf(v)
@@ -1209,7 +1241,7 @@ function compose(v: View, f: Flow, W: number, layout: Layout, fold: number, fill
     return ''
   }
   parts.push(hrule(y))
-  y += 20
+  y = snapRow(t, y + 20)
   const g = f.graph
   const titled = (word: string, p: Part): Part => {
     const st = sectionTitle(t, word)
@@ -1220,7 +1252,7 @@ function compose(v: View, f: Flow, W: number, layout: Layout, fold: number, fill
     parts.push(at(pad, y, gr.body))
     y += gr.h + 8
     parts.push(hrule(y))
-    y += 20
+    y = snapRow(t, y + 20)
     const tb = tasksBlock(v, t, inner, 1)
     parts.push(at(pad, y, tb.body))
     y += tb.h
@@ -1235,7 +1267,7 @@ function compose(v: View, f: Flow, W: number, layout: Layout, fold: number, fill
     parts.push(at(pad, y, tb.body))
     y += tb.h + 6
     parts.push(hrule(y))
-    y += 20
+    y = snapRow(t, y + 20)
     const gap = 40
     const gw = Math.round((inner - gap) * 0.6)
     const rw = inner - gw - gap
@@ -1318,6 +1350,60 @@ const SQUEEZE: Squeeze[] = [
   { legend: false, minWin: 40 },
 ]
 
+/** 路徑最上面那一點的 y（分支圖的路徑只用 M L H V Z，小寫是相對座標） */
+function pathTop(d: string): number {
+  let y = 0
+  let top = Infinity
+  for (const [, cmd, args] of d.matchAll(/([MLHVZ])([^MLHVZ]*)/gi)) {
+    const v = (args ?? '').trim().split(/[\s,]+/).filter(Boolean).map(Number)
+    const rel = cmd !== cmd!.toUpperCase()
+    const c = cmd!.toUpperCase()
+    if (c === 'M' || c === 'L') for (let i = 1; i < v.length; i += 2) top = Math.min(top, (y = rel ? y + v[i]! : v[i]!))
+    else if (c === 'V') for (const k of v) top = Math.min(top, (y = rel ? y + k : k))
+    else if (c === 'H') top = Math.min(top, y)
+  }
+  return top
+}
+
+/**
+ * 拿掉整個在 limit 以下（窗外）的葉元素：字、圓、方塊、路徑、線、多邊形。巢狀 transform 裡的元素座標是區域座標、
+ * 通常很小，只會被留下，不會被誤刪；刪到只剩空殼的 <g> 一併拿掉。
+ */
+function trimBelow(body: string, limit: number): string {
+  const num = (m: string | undefined) => (m === undefined ? -Infinity : Number(m))
+  const attr = (tag: string, k: string) => tag.match(new RegExp(`\\s${k}="([^"]*)"`))?.[1]
+  let out = body.replace(/<(text|circle|rect|path|line|polygon)\b[^>]*?(?:\/>|>[^<]*<\/text>)/g, el => {
+    const tag = el.slice(0, el.indexOf('>') + 1)
+    const kind = el.slice(1, el.search(/[\s/>]/))
+    const top =
+      kind === 'text' ? num(attr(tag, 'y')) - GL.row
+      : kind === 'circle' ? num(attr(tag, 'cy')) - num(attr(tag, 'r'))
+      : kind === 'rect' ? num(attr(tag, 'y'))
+      : kind === 'path' ? pathTop(attr(tag, 'd') ?? '')
+      : kind === 'line' ? Math.min(num(attr(tag, 'y1')), num(attr(tag, 'y2')))
+      : Math.min(...(attr(tag, 'points') ?? '').trim().split(/[\s,]+/).map(Number).filter((_, i) => i % 2 === 1))
+    return Number.isFinite(top) && top > limit ? '' : el
+  })
+  // 平移過的群組（公文的印、藍晒圖的尺寸字）：以平移的 y 判斷，整組在窗外就整組拿掉
+  const opens = [...out.matchAll(/<g transform="translate\([-\d.]+ ([-\d.]+)\)[^"]*"[^>]*>/g)]
+  for (const m of opens.reverse()) {
+    if (Number(m[1]) - GL.row * 2 <= limit) continue
+    let depth = 0
+    let i = m.index!
+    const tags = /<g\b[^>]*>|<\/g>/g
+    tags.lastIndex = i
+    for (let t = tags.exec(out); t; t = tags.exec(out)) {
+      depth += t[0] === '</g>' ? -1 : 1
+      if (depth === 0) {
+        out = out.slice(0, i) + out.slice(t.index + 4)
+        break
+      }
+    }
+  }
+  for (let prev = ''; prev !== out; ) [prev, out] = [out, out.replace(/<g\b[^>]*><\/g>/g, '')]
+  return out
+}
+
 /** 只畫 body 從 off 起、高 h 的一段：巢狀 <svg> 會裁掉範圍外的部分（不用 clipPath、不用 url()） */
 function windowed(body: string, x: number, y: number, w: number, h: number, off: number): string {
   // 左右多留一點：壓在線上的印與記號不會被切掉
@@ -1391,7 +1477,7 @@ function composeFramed(v: View, f: Flow, W: number, layout: Layout, H: number, f
   const ruleW = t === 'official' ? 1.5 : 1
   const hrule = (yy: number) => `<path d="M${t === 'official' ? 13 : pad} ${n(yy)} H${n(t === 'official' ? W - 13 : W - pad)}" class="s-rule" stroke-width="${ruleW}"/>`
   parts.push(hrule(y))
-  y += 20
+  y = snapRow(t, y + 20)
   // 面板矮的時候拿掉圖例（它只是對照表），把高度讓給三個區塊
   const lg = sq.legend ? legend(v, t, inner) : undefined
   const ly = lg ? H - pad - lg.h - 16 : H - pad + 2
@@ -1430,7 +1516,9 @@ function composeFramed(v: View, f: Flow, W: number, layout: Layout, H: number, f
           ? `${[hidden[0] ? `前 ${hidden[0]} 項` : '', hidden[1] ? `後 ${hidden[1]} 項` : ''].filter(Boolean).join('、')}未顯示`
           : ''
     if (note) parts.push(`<g class="crop-note">${txt(x + w, y0 + 15, note, 'f-ink2', 12, 400, 'text-anchor="end"')}</g>`)
-    parts.push(windowed(bodyY ? `<g transform="translate(0 ${n(-bodyY)})">${part.body}</g>` : part.body, x, y0 + head.h, w, viewH, off))
+    // 分支圖只露出最上面那一段：整個落在窗外的元素不畫，長 session 的 SVG 才不會超過字數上限
+    const body = key === 'graph' && viewH < content ? trimBelow(part.body, bodyY + viewH + GL.row) : part.body
+    parts.push(windowed(bodyY ? `<g transform="translate(0 ${n(-bodyY)})">${body}</g>` : body, x, y0 + head.h, w, viewH, off))
   }
   const g = f.graph
   const gHead = sectionTitle(t, WORDS[t].graph)
@@ -1468,6 +1556,8 @@ function composeFramed(v: View, f: Flow, W: number, layout: Layout, H: number, f
       blk = undefined
       ;({ th, gh } = plan())
     }
+    // 字元圖：分支圖讓出零頭，任務清單才從 20px 的列開始
+    if (t === 'gitlog') gh -= (y + gh + 28) % 20
     if (gh < minWin + gHead.h) return undefined
     section('graph', gHead, branchBlock(g, f, v, t, inner, { inline: true, fold }), 0, pad, y, inner, gh)
     parts.push(hrule(y + gh + 8))
@@ -1478,12 +1568,14 @@ function composeFramed(v: View, f: Flow, W: number, layout: Layout, H: number, f
     const tMin = tHead.h + tallestRow(tb, tHead.h)
     // 任務清單約佔三成高；整份不超過一半高時就整份給
     const th = tb.h + 6 <= (bottom - y) * 0.5 ? tb.h + 6 : Math.min(tb.h + 6, Math.max(tMin, Math.round((bottom - y) * 0.3), minWin >= 90 ? tHead.h + 2 * TASK_ROW : 0))
-    const colH = bottom - y - th - 20
+    let colH = bottom - y - th - 20
     if (colH < minWin + gHead.h) return undefined
     section('tasks', tHead, tb, tHead.h, pad, y, inner, th)
     y += th
     parts.push(hrule(y))
-    y += 20
+    const gy = snapRow(t, y + 20)
+    colH -= gy - (y + 20)
+    y = gy
     const gap = 40
     const gw = Math.round((inner - gap) * 0.6)
     const rw = inner - gw - gap
