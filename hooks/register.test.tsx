@@ -339,6 +339,10 @@ test('全部完成：每套外觀各有一次收尾，結算只出現一次', as
   expect((await source()).s).toContain('animation: grow')
   await $.command.run({ command: 'agent-flow-theme', args: '電路板' } as never)
   expect((await source()).s).toContain('animation: power')
+  await $.command.run({ command: 'agent-flow-theme', args: '字元圖' } as never)
+  const gitlog = (await source()).s
+  expect(gitlog).toMatch(/>[^<]*\$ </)
+  expect(gitlog).not.toContain('infinite')
   await $.command.run({ command: 'agent-flow-theme', args: '要徑圖' } as never)
   const pert = (await source()).s
   expect(pert).toContain('總用時')
@@ -418,7 +422,7 @@ const crowded = (theme: View['theme'] = 'official', long = false): View => {
   }
   return { ...view(agents, tasks), now: 80_000, theme }
 }
-const THEME_LIST = ['official', 'blueprint', 'standard'] as const
+const THEME_LIST = ['official', 'blueprint', 'standard', 'gitlog', 'pert', 'pcb'] as const
 /** 畫布裡各區塊實際畫的範圍：巢狀 svg 的 y、高與 viewBox 的起點 */
 const boxesOf = (source: string) =>
   [...source.matchAll(/<svg x="[\d.-]+" y="([\d.-]+)" width="[\d.]+" height="([\d.]+)" viewBox="[\d.-]+ ([\d.-]+) /g)].map(m => ({ y: +m[1]!, h: +m[2]!, off: +m[3]! }))
@@ -753,6 +757,8 @@ test('新外觀的色票對比：文字 ≥ 4.5、線與記號 ≥ 3', () => {
       const bg = p.bg!
       for (const k of ['ink', 'ink2', 'run', 'fail']) expect([t, mode, k, contrast(p[k]!, bg) >= 4.5]).toEqual([t, mode, k, true])
       if (t === 'gitlog') expect(contrast(p.failtx!, p.failbg!)).toBeGreaterThanOrEqual(4.5)
+      // 字元圖的綠條（grid）也是字的底：線與記號在綠條上也要 3:1
+      if (t === 'gitlog') for (const k of ['mute', 'l1', 'l2', 'l3', 'l4']) expect([mode, k, contrast(p[k]!, p.grid!) >= 3]).toEqual([mode, k, true])
       for (const k of ['mute', 'mark', 'l0', 'l1', 'l2', 'l3', 'l4', 'led', ...(t === 'pcb' ? ['grid'] : [])]) {
         if (p[k] === undefined) continue
         expect([t, mode, k, contrast(p[k]!, bg) >= 3]).toEqual([t, mode, k, true])
@@ -875,7 +881,14 @@ test('終端機跟著外觀上色：公文朱紅只給回報、藍晒圖還在�
   expect(TERM.standard.lanes).not.toContain('error')
 
   // 相鄰同樣子的格子併成一段，拼回去還是原本的線
-  for (const look of ['official', 'blueprint', 'standard'] as const) for (const r of rows(look)) expect(runsOf(look, r.cells).map(p => p.text).join('')).toBe(r.graph)
+  for (const look of ['official', 'blueprint', 'standard', 'gitlog', 'pert', 'pcb'] as const) for (const r of rows(look)) expect(runsOf(look, r.cells).map(p => p.text).join('')).toBe(r.graph)
+
+  // 字元圖跟標準一樣每條分支一色；要徑圖的分支不上色；電路板的走線一律綠
+  expect(cellStyle('gitlog', cell(spawnOf(rows('gitlog'), 'p'), '╯')).color).toBe('#a371f7')
+  expect(cellStyle('pert', cell(spawnOf(rows('pert'), 'p'), '╯')).color).toBeUndefined()
+  expect(cellStyle('pcb', cell(spawnOf(rows('pcb'), 'p'), '╯')).color).toBe('#4caf50')
+  expect(fail(rows('pert')).label).toMatch(/^探索 中斷/)
+  expect(merge(rows('pert')).label).toMatch(/^探索 交回/)
 
   // 圖例跟著外觀換說法
   expect(LEGEND.official).toContain('退件＝失敗')
@@ -998,4 +1011,48 @@ test('字元圖：相鄰車道一列連接、隔車道兩列連接走底線、�
   expect(late[0]).toBe('*')
   const many = view(['a', 'b', 'c', 'd'].map((id, i) => agent(id, 1_000 + i)))
   expect(Math.max(...gitLines(buildGraph(many), { cap: 2, folded: [] }).flatMap(l => l.cells.map((c, i) => (c.ch === ' ' ? 0 : i))))).toBeLessThanOrEqual(4)
+})
+
+test('字元圖：分支是一格一格的字元、每條車道一色、失敗反白或紅字、空狀態仍有起點', () => {
+  const v = { ...view([agent('b', 1_000), agent('c', 2_000, 3_000), agent('d', 2_500, 4_000, 'failed')]), theme: 'gitlog' as const }
+  const s = fitDashboard(v, 1200, 900, 1).source
+  const graph = s.slice(s.indexOf('data-part="graph"'), s.indexOf('data-part="graph-end"'))
+  expect(graph).toMatch(/class="f-l1"[^>]*>\|<\/text>/)
+  expect(graph).toMatch(/>\\<\/text>/)
+  expect(graph).toContain('class="run-tail"')
+  expect(graph).toContain('f-failbg')
+  expect(s).toContain(`font-family="Menlo`)
+  expect(s).toContain('# 分支')
+  const withTask = { ...v, tasks: [{ id: '1', subject: '讀', status: 'in_progress', source: 'plan', startedAt: 0 } as Task] }
+  expect(fitDashboard(withTask, 1200, 900, 1).source).toContain('[&gt;]')
+  const empty = fitDashboard({ ...view([]), theme: 'gitlog' }, 1200, 900, 1).source
+  expect(empty).toMatch(/>\*<\/text>/)
+  // 併欄：併進最右一欄的車道用淡墨，字元不畫出分支圖的寬度
+  const many = { ...view(Array.from({ length: 16 }, (_, i) => agent(`m${i}`, 1_000 + i))), theme: 'gitlog' as const }
+  const narrow = fitDashboard(many, 480, 900, 1).source
+  const ng = narrow.slice(narrow.indexOf('data-part="graph"'), narrow.indexOf('data-part="graph-end"'))
+  expect(ng).toContain('最右一條分支併了')
+  expect(ng).toMatch(/class="f-mute"[^>]*>\|<\/text>/)
+})
+
+test('新外觀的分支色：字元圖每條車道一色，要徑圖與電路板的分支同色（靠位置與線型分）', async ($, on) => {
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  for (const d of ['甲', '乙', '丙']) await $.agent.spawn(spawn(d))
+  for (const look of ['字元圖', '要徑圖', '電路板']) {
+    await $.command.run({ command: 'agent-flow-theme', args: look } as never)
+    const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    const source = String((await ui.find({ type: 'Svg' }))?.props.source)
+    for (const mode of [/:root \{ ([^}]*) \}/, /prefers-color-scheme: light\) \{ :root \{ ([^}]*) \}/]) {
+      const vars = source.match(mode)![1]!
+      const val = (k: string) => vars.match(new RegExp(`--${k}: (#[0-9a-f]{6})`))![1]!
+      const lanes = [1, 2, 3, 4].map(k => val(`l${k}`))
+      if (look === '字元圖') expect(new Set(lanes).size).toBe(4)
+      else expect(new Set(lanes).size).toBe(1)
+      if (look === '電路板') expect(lanes[0]).toBe(val('l0'))
+    }
+    // 字元圖：三個同時在跑的代理，游標方塊依派出先後是三種車道色
+    if (look === '字元圖') expect([...graphPart(source).matchAll(/class="run-tail"[^>]*><rect [^>]*class="f-(\w+)"/g)].map(m => m[1])).toEqual(['l1', 'l2', 'l3'])
+    await ui.unmount()
+  }
 })

@@ -6,6 +6,8 @@ import type { AgentStatus, FlowAgent, Task, TaskStatus, Theme } from '../types'
 
 import { EMPTY_NOTE, STATUS_WORD, TASK_WORD, buildFlow, buildGraph, clip, elapsed, esc, foldNote, headline, mainLabel, roleLegend, roleName, textW, wrapLines } from './graph'
 import type { Branch, Flow, Graph, Headline, View } from './graph'
+import { gitLines } from './gitlog'
+import type { GitLine } from './gitlog'
 import { criticalOf } from './pert'
 
 export const THEMES: Theme[] = ['official', 'blueprint', 'standard', 'gitlog', 'pert', 'pcb']
@@ -36,7 +38,7 @@ export const PALETTES: Record<Theme, { dark: Palette; light: Palette }> = {
   // 字元圖：淺色是連續報表紙（綠條、送紙孔），深色是暖黑底琥珀字的終端機。每條車道一色（git log --graph --color）；
   // 失敗墊一塊 failbg、字用 failtx：淺色是紙底紅字，深色是琥珀底黑字（反白）
   gitlog: {
-    light: { bg: '#fbfbf6', ink: '#141414', ink2: '#4f4f4a', mute: '#8a8a80', rule: '#b4b4a8', mark: '#141414', onmark: '#fbfbf6', fail: '#b81d16', stop: '#4f4f4a', run: '#141414', done: '#141414', grid: '#e3eedd', grid2: '#b4b4a8', failbg: '#fbfbf6', failtx: '#b81d16', ...lanes('#141414', ['#00708a', '#7a3fb8', '#2e7a32', '#2556c4']) },
+    light: { bg: '#fbfbf6', ink: '#141414', ink2: '#4f4f4a', mute: '#7a7a70', rule: '#b4b4a8', mark: '#141414', onmark: '#fbfbf6', fail: '#b81d16', stop: '#4f4f4a', run: '#141414', done: '#141414', grid: '#e3eedd', grid2: '#b4b4a8', failbg: '#fbfbf6', failtx: '#b81d16', ...lanes('#141414', ['#00708a', '#7a3fb8', '#2e7a32', '#2556c4']) },
     dark: { bg: '#120c04', ink: '#ffb347', ink2: '#c08a3a', mute: '#7a5a2a', rule: '#3a2a12', mark: '#ffb347', onmark: '#120c04', fail: '#ffb347', stop: '#c08a3a', run: '#ffb347', done: '#ffb347', grid: '#120c04', grid2: '#3a2a12', failbg: '#ffb347', failtx: '#120c04', ...lanes('#ffb347', ['#6fd3e8', '#d59cff', '#8fdc7a', '#8fb4ff']) },
   },
   // 要徑圖：製圖白紙／石板底；要徑色只給主幹與要徑，一般活動是墨色，分支不分色
@@ -139,6 +141,10 @@ const head = (t: Theme) => (t === 'official' ? `font-family="${HEAD_FONT.officia
 const mono = `font-family="${MONO_FONT}"`
 /** 等寬字的寬度估計（拉丁字 0.602 em） */
 const monoW = (s: string, size: number) => [...s].length * 0.602 * size
+/** 等寬字混中文的寬度：中文 1 em、其他 0.602 em */
+const mixW = (s: string, size: number) => textW(s, size) + [...s].filter(ch => textW(ch, 1) < 1).length * (0.602 - 0.56) * size
+/** 只跳脫 XML 必要字元：字元圖要畫出反斜線（esc 會把它換成空白） */
+const raw = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 /** 電路板的絲印編號：代理依派出先後 A1、A2…（同時間依陣列順序） */
 export function designators(agents: FlowAgent[]): Map<string, string> {
   const order = agents.map((a, i) => ({ a, i })).sort((x, y) => x.a.startedAt - y.a.startedAt || x.i - y.i)
@@ -228,6 +234,8 @@ function runTail(t: Theme, x: number, y: number, paint: string): string {
   const own = `s-${paint}`
   if (t === 'official') return `<circle ${c} r="7.5" class="f-bg ${own}" stroke-width="2.5" stroke-dasharray="4 3"/>`
   if (t === 'blueprint') return `<circle ${c} r="7.5" class="f-bg ${own}" stroke-width="2.5"/>${path(`M${n(x - 13)} ${n(y)} H${n(x + 13)} M${n(x)} ${n(y - 13)} V${n(y + 13)}`, own, 1)}`
+  // 字元圖：游標方塊
+  if (t === 'gitlog') return `<rect x="${n(x - 4.5)}" y="${n(y - 8.5)}" width="9" height="17" class="f-${paint}"/>`
   // 要徑圖：實心圓點，跟著線色（暫定要徑是要徑色）
   if (t === 'pert') return `<circle ${c} r="6" class="f-${paint}"/>`
   // 電路板：LED，絲印外框裡一顆 LED 色（只給執行中）
@@ -240,6 +248,8 @@ function mergeMark(t: Theme, x: number, y: number, lane: number, how = ''): stri
   if (t === 'official') return stamp(t, x, y, '回報', 'mark', 28, how)
   const c = `cx="${n(x)}" cy="${n(y)}"`
   if (t === 'blueprint') return anim(`<circle ${c} r="5" class="f-ink s-bg" stroke-width="2"/>`, how)
+  // 字元圖：一個粗的 *
+  if (t === 'gitlog') return anim(`<text x="${n(x)}" y="${n(y + 5)}" class="f-ink" font-size="15" font-weight="700" text-anchor="middle">*</text>`, how)
   // 電路板：金色焊點（金色只給回報）
   if (t === 'pcb') return anim(`<circle ${c} r="6" class="f-mark"/>`, how)
   void lane
@@ -255,6 +265,15 @@ function endMark(t: Theme, x: number, y: number, st: 'failed' | 'stopped', how =
       st === 'failed'
         ? path(`M${n(x - 6)} ${n(y - 6)} L${n(x + 6)} ${n(y + 6)} M${n(x + 6)} ${n(y - 6)} L${n(x - 6)} ${n(y + 6)}`, 's-fail', 3)
         : path(`M${n(x - 8)} ${n(y)} H${n(x + 8)}`, 's-stop', 3.5),
+      how,
+    )
+  }
+  if (t === 'gitlog') {
+    // 字元圖：失敗 !（墊 failbg：淺色紅字、深色反白）、停止 x
+    return anim(
+      st === 'failed'
+        ? `<rect x="${n(x - 6)}" y="${n(y - 9)}" width="12" height="18" class="f-failbg"/><text x="${n(x)}" y="${n(y + 5)}" class="f-failtx" font-size="15" font-weight="700" text-anchor="middle">!</text>`
+        : `<text x="${n(x)}" y="${n(y + 5)}" class="f-ink2" font-size="15" font-weight="700" text-anchor="middle">x</text>`,
       how,
     )
   }
@@ -296,6 +315,7 @@ function sectionTitle(t: Theme, word: string): { body: string; h: number } {
     const w = textW(word, 12) + 16
     return { body: `<rect x="0.5" y="0.5" width="${n(w)}" height="21" class="s-rule" fill="none" stroke-width="1"/>${txt(8, 15.5, word, 'f-ink2', 12, 700)}`, h: 32 }
   }
+  if (t === 'gitlog') return { body: txt(0, 15, word, 'f-ink', 14, 700), h: 28 }
   if (t === 'pcb') {
     const w = textW(word, 13) + 16
     return { body: `<rect x="0.6" y="0.6" width="${n(w)}" height="22" class="s-ink2" fill="none" stroke-width="1.2"/>${txt(8, 16, word, 'f-ink', 13, 700)}`, h: 34 }
@@ -333,6 +353,132 @@ type GraphOpts = {
 function staggers(g: Graph, now: number): Map<number, number> {
   const fresh = g.rows.flatMap((row, r) => (ageOf(now, row.at) !== undefined ? [r] : []))
   return new Map(fresh.map((r, i) => [r, Math.min(i, 3) * 0.15]))
+}
+
+// ---------- 字元圖的分支圖：一格一格的字元 ----------
+
+/** 字元圖的列距、字級與字寬（等寬字 0.602 em） */
+const GL = { row: 20, ch: 15, label: 14, cw: 0.602 * 15 }
+
+function gitBlock(g: Graph, f: Flow, v: View, w: number, o: GraphOpts): Part {
+  const t: Theme = 'gitlog'
+  const folded = g.foldable.slice(0, o.fold)
+  const hidden = new Set<number>()
+  for (const s of folded) for (let r = s.from; r <= s.to; r++) hidden.add(r)
+  const vis = g.branches.filter(b => !hidden.has(b.spawnRow))
+  const visMax = Math.max(0, ...vis.map(b => b.lane))
+  const TX = 2
+  // 每條車道固定 2 格寬；放不下就把最右邊幾條併成一欄（淡墨）
+  const lane = 2 * GL.cw
+  const avail = w - TX - (o.inline ? 196 : 232) - 22
+  const cap = visMax > 0 && visMax * lane > avail ? Math.max(1, Math.floor(avail / lane)) : Math.max(1, visMax)
+  const LX = TX + (2 * cap + 2) * GL.cw + 16
+  const right = w
+  const lines = gitLines(g, { cap, folded })
+  const runCls = 'f-ink'
+  const fresh = staggers(g, v.now)
+  const out: string[] = []
+  const back: string[] = []
+  const tops: number[] = []
+  let y = 4
+  if (cap < visMax) {
+    const merged = vis.filter(b => b.lane >= cap).map(b => roleName(b.agent.type))
+    out.push(txt(TX, y + 10, clip(`最右一條分支併了 ${visMax - cap + 1} 條：${merged.join('、')}`, right - TX, 12), 'f-ink2', 12))
+    y += 18
+  }
+  const room = right - LX
+  const label = (x: number, yy: number, s: string, cls: string, weight = 400, size: number = GL.label) => txt(x, yy, clip(s, (right - x) * 0.93, size), cls, size, weight)
+  const timeAt = (yy: number, s: string, cls: string, weight = 400) => txt(right, yy, s, cls, 12, weight, 'text-anchor="end"')
+  const empty = !g.rows.length
+  // 一行字元：每個字一個 <text>，依車道上色；併欄的車道用淡墨；█ 畫成方塊，失敗的 ! 墊 failbg
+  const glyphs = (l: GitLine, cy: number) => {
+    const marks: string[] = []
+    l.cells.forEach((c, i) => {
+      if (c.ch === ' ') return
+      const x = TX + i * GL.cw + GL.cw / 2
+      const paint = c.lane === 0 ? 'ink' : cap < visMax && c.lane >= cap ? 'mute' : laneCls(c.lane)
+      if (c.mark === 'run') {
+        marks.push(`<g class="run-tail" ${working('breathe', v.now)}>${runTail(t, x, cy, paint)}</g>`)
+        return
+      }
+      if (c.mark === 'fail' || c.mark === 'stop') {
+        marks.push(endMark(t, x, cy, c.mark === 'fail' ? 'failed' : 'stopped'))
+        return
+      }
+      const bold = c.mark === 'task' || c.mark === 'commit' || c.ch === '*'
+      marks.push(`<text x="${n(x)}" y="${n(cy + 5)}" class="f-${paint}" font-size="${GL.ch}"${bold ? ' font-weight="700"' : ''} text-anchor="middle">${raw(c.ch)}</text>`)
+    })
+    return marks.join('')
+  }
+  /** 合併那一列的摘要：寫在它下面的連接列上（那幾列沒有自己的標籤） */
+  let carry: { text: string; cls: string } | undefined
+  lines.forEach((l, i) => {
+    const top = y + i * GL.row
+    const cy = top + GL.row / 2
+    if (l.kind !== 'link') tops.push(top)
+    const row = l.row !== undefined ? g.rows[l.row] : undefined
+    const age = row ? ageOf(v.now, row.at) : undefined
+    const fadeIn = age !== undefined && l.row !== undefined ? once('fade', 0.4, age, 0.15 + (fresh.get(l.row) ?? 0)) : ''
+    const parts: string[] = [glyphs(l, cy)]
+    const by = cy + 5
+    if (l.kind === 'link') {
+      if (carry) {
+        parts.push(label(LX + 24, by, carry.text, carry.cls, 400, 13))
+        carry = undefined
+      }
+    } else carry = undefined
+    if (l.kind === 'now') {
+      const run = g.branches.filter(b => b.endRow === undefined).length
+      const what = run > 1 ? `${run} 個代理同時在跑` : run === 1 ? '1 個代理在跑' : v.main ? `主 session ${mainLabel(v.main)}` : ''
+      parts.push(label(LX, by, `現在${what ? ` · ${what}` : ''}`, 'f-ink', 700))
+    } else if (l.kind === 'origin') {
+      parts.push(label(LX, by, v.main ? `主 session · ${mainLabel(v.main)}` : '主 session', 'f-ink2', 700))
+    } else if (l.kind === 'fold' && l.seg) {
+      parts.push(label(LX, by, `${l.seg.num}、${l.seg.task.subject} · ${foldNote(l.seg, room < 260)}`, 'f-ink2', 700))
+    } else if (l.kind === 'event' && row) {
+      if (row.kind === 'task') {
+        const task = row.task
+        const doing = task.status === 'in_progress'
+        const time = task.startedAt ? elapsed(task.startedAt, task.doneAt ?? Math.max(v.now, task.startedAt)) : ''
+        const tw = time ? textW(doing ? `進行中 ${time}` : time, 12) + 14 : 0
+        parts.push(txt(LX, by, clip(`${row.num}、${task.subject}`, (room - tw) * 0.93, GL.label), doing ? 'f-ink' : 'f-ink2', GL.label, 700))
+        if (time) parts.push(timeAt(by, doing ? `進行中 ${time}` : time, doing ? runCls : 'f-ink2', doing ? 700 : 400))
+      } else {
+        const a = row.agent
+        const b = g.byId.get(a.id)
+        const indent = b ? Math.min(b.depth - 1, 3) * 14 : 0
+        const x = LX + indent
+        const who = `${roleName(a.type)} · ${a.description}`
+        const time = a.status === 'running' ? `執行中 ${agentTime(a, v.now)}` : agentTime(a, v.now)
+        const tw = textW(time, 12) + 14
+        const fit = (s: string) => clip(s, (right - x - tw) * 0.93, GL.label)
+        if (row.kind === 'spawn') {
+          parts.push(txt(x, by, fit(who), 'f-ink', GL.label))
+          parts.push(timeAt(by, time, a.status === 'running' ? runCls : 'f-ink2', a.status === 'running' ? 700 : 400))
+        } else if (a.status === 'completed') {
+          parts.push(txt(x, by, fit(`合併 ${who}`), 'f-ink', GL.label, 700))
+          parts.push(timeAt(by, time, 'f-ink2'))
+          if (a.summary) carry = { text: a.summary, cls: 'f-ink2' }
+        } else if (a.status === 'failed') {
+          const s = fit(`${who} 失敗：${a.summary ?? '沒有回報原因'}`)
+          parts.push(`<rect x="${n(x - 3)}" y="${n(cy - 9)}" width="${n(mixW(s, GL.label) + 6)}" height="18" class="f-failbg"/>${txt(x, by, s, 'f-failtx', GL.label, 700)}`)
+          parts.push(timeAt(by, time, 'f-ink2'))
+        } else {
+          parts.push(txt(x, by, fit(`^C ${who}（已停止）`), 'f-ink2', GL.label))
+          parts.push(timeAt(by, time, 'f-ink2'))
+        }
+      }
+    }
+    out.push(fadeIn ? `<g ${fadeIn}>${parts.join('')}</g>` : parts.join(''))
+  })
+  let lastY = y + lines.length * GL.row
+  if (empty) {
+    wrapLines(EMPTY_NOTE, right - TX - 4, 13, 3).forEach((l, k) => out.push(txt(TX, lastY + 16 + k * 19, l, 'f-ink2', 13)))
+    lastY += 16 + 2 * 19 + 8
+  }
+  void f
+  void back
+  return { body: `<g data-part="graph">${out.join('')}</g><g data-part="graph-end"/>`, h: lastY + 14, stops: [...new Set(tops)] }
 }
 
 /** 電路板：from 與 lane 之間有沒有別的分支在這一列還開著（有的話橫向那段要走底層） */
@@ -687,6 +833,9 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
   return { body: `<g data-part="graph">${back.join('') + lines.join('') + marks.join('') + texts.join('')}</g><g data-part="graph-end"/>`, h: Math.max(lastY, trunkEnd) + 22, stops: [...new Set(tops)] }
 }
 
+/** 分支圖區塊：字元圖畫字元，其他外觀畫幾何線 */
+const branchBlock = (g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpts): Part => (t === 'gitlog' ? gitBlock(g, f, v, w, o) : graphBlock(g, f, v, t, w, o))
+
 // ---------- 現況 ----------
 
 function metaLines(meta: string, w: number): string[] {
@@ -731,8 +880,14 @@ function band(hl: Headline, f: Flow, v: View, t: Theme, w: number, narrow: boole
   if (board) out.push(txt(w, 18, board, 'f-ink', 13, 700, `text-anchor="end" ${mono}`))
   out.push(...side)
   const title = hl.live ? `現在：${hl.title}` : hl.title
-  const tl = wrapLines(title, w - sealW, size, 2)
-  const titleBody = tl.map((l, k) => txt(0, y + size + k * size * 1.35, l, 'f-ink', size, 700, head(t))).join('')
+  // 字元圖：標題前面是提示符 ~/專案名 $
+  // 窄版只留 $ ，不讓路徑把標題擠成兩行
+  const prompt = t === 'gitlog' ? (narrow ? '$ ' : `~/${v.place || 'agent-flow'} $ `) : ''
+  const promptW = prompt ? mixW(prompt, size) : 0
+  const tl = wrapLines(title, w - sealW - promptW, size, 2)
+  const titleBody =
+    (prompt ? txt(0, y + size, prompt, 'f-ink2', size, 700) : '') +
+    tl.map((l, k) => txt(promptW, y + size + k * size * 1.35, l, 'f-ink', size, 700, head(t))).join('')
   out.push(finale && doneAge !== undefined && t === 'standard' ? `<g class="tbx" ${once('grow', 0.6, doneAge)}>${titleBody}</g>` : titleBody)
   y += size + (tl.length - 1) * size * 1.35 + 8
   // 公文：簽於哪個專案，靠右寫在第一行中繼資訊的同一行
@@ -754,8 +909,19 @@ function band(hl: Headline, f: Flow, v: View, t: Theme, w: number, narrow: boole
         : endMark(t, 8, y + 10.5, tone === 'fail' ? 'failed' : 'stopped'),
     )
     const lx = t === 'official' ? 40 : 24
-    wrapLines(hl.alert.text, w - lx, 13, narrow ? 2 : 1).forEach((l, k) => out.push(txt(lx, y + 15 + k * 19, l, cls, 13, 700)))
+    // 字元圖的失敗：墊 failbg（淺色紅字、深色反白）
+    const rev = t === 'gitlog' && tone === 'fail'
+    wrapLines(hl.alert.text, w - lx, 13, narrow ? 2 : 1).forEach((l, k) =>
+      out.push(rev ? `<rect x="${lx - 3}" y="${n(y + 1 + k * 19)}" width="${n(mixW(l, 13) + 6)}" height="18" class="f-failbg"/>${txt(lx, y + 15 + k * 19, l, 'f-failtx', 13, 700)}` : txt(lx, y + 15 + k * 19, l, cls, 13, 700)),
+    )
     y += 20 + (ls.length - 1) * 19
+  }
+  if (finale && t === 'gitlog') {
+    // 全部完成：多印一行提示符，接一個不閃的游標；只淡入一次
+    const p = `${v.place || 'agent-flow'} $ `
+    const line = `${txt(0, y + 16, p, 'f-ink2', 14, 700)}<rect x="${n(mixW(p, 14) + 1)}" y="${n(y + 3)}" width="9" height="17" class="f-ink"/>`
+    out.push(doneAge !== undefined ? `<g ${once('fade', 0.6, doneAge, 0.3)}>${line}</g>` : line)
+    y += 24
   }
   if (finale && t === 'official') {
     out.push(stamp(t, w - 42, 40, '結案', 'mark', 64, doneAge !== undefined ? once('stamp', 0.6, doneAge, 0.1) : ''))
@@ -788,11 +954,14 @@ function tasksBlock(v: View, t: Theme, w: number, cols: number): Part {
     if (focus === undefined && task.status === 'in_progress') focus = y0
     stops.push(y0)
     const num = t === 'official' ? `${NUMERALS[i] ?? i + 1}、` : t === 'pcb' ? `TP${i + 1}` : `${i + 1}`
-    const nw = t === 'official' ? textW(num, 14) : t === 'pcb' ? monoW(num, 12) + 8 : t === 'pert' ? 6 : 20
+    const nw = t === 'official' ? textW(num, 14) : t === 'pcb' ? monoW(num, 12) + 8 : t === 'pert' ? 6 : t === 'gitlog' ? monoW(num, 14) + 34 + 8 - 22 : 20
     const ls = wrapLines(task.subject, cw - 24 - nw, 14, 2)
     const cls = task.status === 'in_progress' ? 'f-ink' : 'f-ink2'
     const weight = task.status === 'in_progress' ? 700 : 400
-    if (t === 'pert') {
+    if (t === 'gitlog') {
+      out.push(txt(x, y0 + 15, task.status === 'completed' ? '[x]' : task.status === 'in_progress' ? '[>]' : '[ ]', cls, 14, weight))
+      out.push(txt(x + 34, y0 + 15, num, cls, 14, weight))
+    } else if (t === 'pert') {
       // 圓圈裡寫國字編號：完成實心、進行中粗框、待辦淡框
       out.push(taskDot(t, x + 9, y0 + 10, task.status, 9.5))
       out.push(txt(x + 9, y0 + 14.3, NUMERALS[i] ?? `${i + 1}`, task.status === 'completed' ? 'f-bg' : task.status === 'in_progress' ? 'f-ink' : 'f-ink2', 12, 700, 'text-anchor="middle"'))
@@ -822,11 +991,15 @@ function resultsBlock(f: Flow, v: View, t: Theme, w: number, maxItems: number): 
     const markX = 0
     if (t === 'official') out.push(chip(markX, y, a.status === 'completed' ? '回報' : a.status === 'failed' ? '退件' : '撤回', tone, t))
     else if (t === 'pert') void 0
+    else if (t === 'gitlog') {
+      const word = a.status === 'completed' ? 'ok' : a.status === 'failed' ? 'ERR' : '^C'
+      out.push(a.status === 'failed' ? `<rect x="-2" y="${n(y)}" width="${n(monoW(word, 13) + 4)}" height="19" class="f-failbg"/>${txt(0, y + 14, word, 'f-failtx', 13, 700)}` : txt(0, y + 14, word, a.status === 'completed' ? 'f-ink' : 'f-ink2', 13, 700))
+    }
     else if (a.status === 'completed') out.push(mergeMark(t, 8, y + 9.5, 1))
     else out.push(endMark(t, 8, y + 9.5, a.status === 'failed' ? 'failed' : 'stopped'))
     const id = des?.get(a.id) ?? ''
     if (id) out.push(txt(24, y + 14, id, 'f-ink2', 12, 700, mono))
-    const lx = t === 'official' ? 42 : t === 'pert' ? 0 : 24 + (id ? monoW(id, 12) + 7 : 0)
+    const lx = t === 'official' ? 42 : t === 'pert' ? 0 : t === 'gitlog' ? 34 : 24 + (id ? monoW(id, 12) + 7 : 0)
     const time = agentTime(a, v.now)
     const tw = textW(time, 12) + 10
     const role = roleName(a.type)
@@ -902,7 +1075,7 @@ function legend(v: View, t: Theme, w: number): Part {
         ]
       : t === 'pert'
         ? [
-            [L('M0 9 H18', 's-mark', 3.4), '要徑（決定這批何時結束）'],
+            [L('M0 9 H18', 's-mark', 3.4), '要徑（決定這批何時結束；主幹＝主 session）'],
             [L('M0 9 H18', 's-ink', 1.6), '一般活動'],
             [L('M0 9 H18', 's-mark', 3.4, 'stroke-dasharray="6 4" stroke-linecap="butt"'), '暫定要徑（還在跑）'],
             [`<circle cx="9" cy="9" r="8.5" class="f-bg s-ink" stroke-width="1.4"/>`, '事件'],
@@ -943,7 +1116,13 @@ function legend(v: View, t: Theme, w: number): Part {
   const out: string[] = []
   let x = 0
   let y = 0
-  for (const [sym, label] of items) {
+  // 字元圖：圖例是一行註解（窄時換行），沒有記號列
+  const comment = t === 'gitlog' ? wrapLines('# * 回報／合併　█ 執行中　! 失敗　x 停止（^C）　| 主幹＝主 session　/ \\ _ 派出與合併，每條分支一色', w * 0.9, 12, 3) : []
+  for (const l of comment) {
+    out.push(`<text x="0" y="${y + 13}" class="f-ink2" font-size="12">${raw(l)}</text>`)
+    y += 18
+  }
+  for (const [sym, label] of comment.length ? [] : items) {
     const off = sym ? 30 : 0
     const iw = off + textW(label, 12) + 20
     if (x > 0 && x + iw - 20 > w) {
@@ -953,7 +1132,7 @@ function legend(v: View, t: Theme, w: number): Part {
     out.push(`<g transform="translate(${n(x)} ${y})">${sym}${txt(off, 13.5, label, 'f-ink2', 12)}</g>`)
     x += iw
   }
-  y += 26
+  if (!comment.length) y += 26
   const roles = roleLegend(v.agents)
   if (roles.length) {
     const lines: string[] = ['角色']
@@ -984,6 +1163,14 @@ function frame(t: Theme, W: number, H: number): string {
     for (let y = 20; y < H; y += 20) (y % 100 ? minor : major).push(`M0 ${y}H${n(W)}`)
     return `<path d="${minor.join('')}" class="s-grid" stroke-width="1" fill="none"/><path d="${major.join('')}" class="s-grid2" stroke-width="1" fill="none"/><rect x="10" y="10" width="${n(W - 20)}" height="${n(H - 20)}" fill="none" class="s-rule" stroke-width="1.2"/>`
   }
+  if (t === 'gitlog') {
+    // 連續報表紙：綠條每 3 列一條（60px）、左右兩排送紙孔、撕線
+    const bars: string[] = []
+    for (let y = 60; y < H; y += 120) bars.push(`M30 ${y}h${n(W - 60)}v${n(Math.min(60, H - y))}h${n(-(W - 60))}Z`)
+    const holes: string[] = []
+    for (let y = 14; y < H; y += 24) holes.push(`<circle cx="12" cy="${y}" r="4.5"/><circle cx="${n(W - 12)}" cy="${y}" r="4.5"/>`)
+    return `<path d="${bars.join('')}" class="f-grid"/><g fill="none" class="s-grid2" stroke-width="1">${holes.join('')}</g><path d="M26 0V${n(H)}M${n(W - 26)} 0V${n(H)}" class="s-grid2" stroke-width="1" stroke-dasharray="2 4" fill="none"/>`
+  }
   if (t === 'pcb') {
     // 四角安裝孔
     return [[15, 15], [W - 15, 15], [15, H - 15], [W - 15, H - 15]].map(([x, y]) => `<circle cx="${n(x!)}" cy="${n(y!)}" r="8" fill="none" class="s-ink2" stroke-width="1.4"/><circle cx="${n(x!)}" cy="${n(y!)}" r="5" class="f-grid2"/>`).join('')
@@ -1005,7 +1192,7 @@ const themeOf = (v: View): Theme => v.theme ?? 'official'
 
 function compose(v: View, f: Flow, W: number, layout: Layout, fold: number, fillH: number): { source: string; h: number } {
   const t = themeOf(v)
-  const pad = t === 'standard' ? 20 : 30
+  const pad = t === 'standard' ? 20 : t === 'gitlog' ? 40 : 30
   const inner = W - pad * 2
   const parts: string[] = []
   const hl = headline(f, v)
@@ -1029,7 +1216,7 @@ function compose(v: View, f: Flow, W: number, layout: Layout, fold: number, fill
     return { body: `${st.body}${at(0, st.h, p.body)}`, h: st.h + p.h }
   }
   if (narrow) {
-    const gr = titled(WORDS[t].graph, graphBlock(g, f, v, t, inner, { inline: true, fold }))
+    const gr = titled(WORDS[t].graph, branchBlock(g, f, v, t, inner, { inline: true, fold }))
     parts.push(at(pad, y, gr.body))
     y += gr.h + 8
     parts.push(hrule(y))
@@ -1052,7 +1239,7 @@ function compose(v: View, f: Flow, W: number, layout: Layout, fold: number, fill
     const gap = 40
     const gw = Math.round((inner - gap) * 0.6)
     const rw = inner - gw - gap
-    const gr = titled(WORDS[t].graph, graphBlock(g, f, v, t, gw, { inline: false, fold }))
+    const gr = titled(WORDS[t].graph, branchBlock(g, f, v, t, gw, { inline: false, fold }))
     const rs = resultsBlock(f, v, t, rw, 6)
     let rh = rs.h
     const blk = t === 'blueprint' ? titleBlock(f, v, rw) : undefined
@@ -1071,7 +1258,7 @@ function compose(v: View, f: Flow, W: number, layout: Layout, fold: number, fill
     const rw = Math.round(inner * 0.28)
     const gw = inner - tw - rw - gap * 2
     const tb = tasksBlock(v, t, tw, 1)
-    const gr = titled(WORDS[t].graph, graphBlock(g, f, v, t, gw, { inline: false, fold }))
+    const gr = titled(WORDS[t].graph, branchBlock(g, f, v, t, gw, { inline: false, fold }))
     const rs = resultsBlock(f, v, t, rw, 8)
     const blk = t === 'blueprint' ? titleBlock(f, v, rw) : undefined
     const colH = Math.max(tb.h, gr.h, rs.h + (blk ? blk.h + 24 : 0))
@@ -1192,7 +1379,7 @@ function taskWindow(part: Part, bodyY: number, avail: number) {
  */
 function composeFramed(v: View, f: Flow, W: number, layout: Layout, H: number, fold: number, sq: Squeeze): { source: string; crops: Crop[] } | undefined {
   const t = themeOf(v)
-  const pad = t === 'standard' ? 20 : 30
+  const pad = t === 'standard' ? 20 : t === 'gitlog' ? 40 : 30
   const inner = W - pad * 2
   const parts: string[] = []
   const crops: Crop[] = []
@@ -1282,7 +1469,7 @@ function composeFramed(v: View, f: Flow, W: number, layout: Layout, H: number, f
       ;({ th, gh } = plan())
     }
     if (gh < minWin + gHead.h) return undefined
-    section('graph', gHead, graphBlock(g, f, v, t, inner, { inline: true, fold }), 0, pad, y, inner, gh)
+    section('graph', gHead, branchBlock(g, f, v, t, inner, { inline: true, fold }), 0, pad, y, inner, gh)
     parts.push(hrule(y + gh + 8))
     section('tasks', tHead, tb, tHead.h, pad, y + gh + 28, inner, th)
     if (blk) parts.push(at(pad, y + gh + 28 + th + 18, blk.body))
@@ -1300,7 +1487,7 @@ function composeFramed(v: View, f: Flow, W: number, layout: Layout, H: number, f
     const gap = 40
     const gw = Math.round((inner - gap) * 0.6)
     const rw = inner - gw - gap
-    section('graph', gHead, graphBlock(g, f, v, t, gw, { inline: false, fold }), 0, pad, y, gw, colH)
+    section('graph', gHead, branchBlock(g, f, v, t, gw, { inline: false, fold }), 0, pad, y, gw, colH)
     vrules.push(pad + gw + gap / 2)
     resultsColumn(pad + gw + gap, y, rw, colH)
   } else {
@@ -1313,7 +1500,7 @@ function composeFramed(v: View, f: Flow, W: number, layout: Layout, H: number, f
     if (colH < Math.max(minWin + gHead.h, tHead.h + tallestRow(tb, tHead.h))) return undefined
     section('tasks', tHead, tb, tHead.h, pad, y, tw, colH)
     vrules.push(pad + tw + gap / 2)
-    section('graph', gHead, graphBlock(g, f, v, t, gw, { inline: false, fold }), 0, pad + tw + gap, y, gw, colH)
+    section('graph', gHead, branchBlock(g, f, v, t, gw, { inline: false, fold }), 0, pad + tw + gap, y, gw, colH)
     vrules.push(pad + tw + gap + gw + gap / 2)
     resultsColumn(pad + tw + gap * 2 + gw, y, rw, colH)
   }
