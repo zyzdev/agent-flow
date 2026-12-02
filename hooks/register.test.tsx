@@ -4,6 +4,7 @@ import type { FlowAgent, Task } from '../types'
 
 import { buildGraph, textGraph } from './graph'
 import { criticalOf } from './pert'
+import { gitLines, gitText } from './gitlog'
 import { PALETTES, fitDashboard } from './svg'
 import { LEGEND, TERM, cellStyle, colsOf, laneColor, runsOf, toneStyle, wrapCols } from './term'
 import type { View } from './graph'
@@ -983,4 +984,18 @@ test('要徑圖：主幹與要徑用要徑色、事件圈有編號、浮時寫�
   expect(source).toContain('拖住這一批的是：p')
   expect(fitDashboard(v, 480, 900, 1).source).not.toContain('拖住這一批')
   expect(fitDashboard({ ...v, agents: [] }, 1200, 900, 1).source).not.toContain('拖住這一批')
+})
+
+test('字元圖：相鄰車道一列連接、隔車道兩列連接走底線、失敗停止不接回、孫代理合回父分支', () => {
+  const lines = (v: View) => gitLines(buildGraph(v), { cap: 9, folded: [] }).map(gitText)
+  expect(lines(view([agent('a', 1_000, 5_000)]))).toEqual(['*', '|\\', '| *', '|/', '*'])
+  expect(lines(view([agent('b', 1_000), agent('c', 2_000, 3_000)]))).toEqual(['| █', '* |', '|\\|', '| |\\', '| | *', '| |/', '|/|', '| *', '|/', '*'])
+  expect(lines(view([agent('b', 1_000, 2_000), agent('c', 1_500, 3_000)]))).toContain('|\\_')
+  expect(lines(view([agent('f', 1_000, 2_000, 'failed')]))).toEqual(['| !', '| *', '|/', '*'])
+  const nest = lines(view([agent('p', 1_000, 9_000), agent('k', 2_000, 5_000, 'completed', 'p')]))
+  expect(nest.slice(0, 5)).toEqual(['*', '|\\', '| *', '| |\\', '| | *'])
+  const late = lines(view([agent('p', 1_000, 3_000), agent('k', 2_000, 5_000, 'completed', 'p')]))
+  expect(late[0]).toBe('*')
+  const many = view(['a', 'b', 'c', 'd'].map((id, i) => agent(id, 1_000 + i)))
+  expect(Math.max(...gitLines(buildGraph(many), { cap: 2, folded: [] }).flatMap(l => l.cells.map((c, i) => (c.ch === ' ' ? 0 : i))))).toBeLessThanOrEqual(4)
 })
