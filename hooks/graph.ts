@@ -75,24 +75,28 @@ export function esc(s: string): string {
     .replace(/[\u0000-\u001f\u007f\\]/g, ' ')
 }
 
-function charEm(ch: string): number {
-  return /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/.test(ch) ? 1 : 0.56
+/** 英數字的寬度（em）：比例字約 0.56；字元圖整張用等寬字，Menlo 是 0.602 */
+export const LATIN_EM = 0.56
+export const MONO_EM = 0.602
+
+function charEm(ch: string, latin = LATIN_EM): number {
+  return /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/.test(ch) ? 1 : latin
 }
 
-export function textW(s: string, size: number): number {
+export function textW(s: string, size: number, latin = LATIN_EM): number {
   let w = 0
-  for (const ch of s) w += charEm(ch)
+  for (const ch of s) w += charEm(ch, latin)
   return w * size
 }
 
-export function clip(text: string, px: number, size: number): string {
+export function clip(text: string, px: number, size: number, latin = LATIN_EM): string {
   const max = px / size
   let w = 0
   let out = ''
   const flat = text.replace(/\s+/g, ' ').trim()
-  if (textW(flat, 1) <= max) return flat
+  if (textW(flat, 1, latin) <= max) return flat
   for (const ch of flat) {
-    const cw = charEm(ch)
+    const cw = charEm(ch, latin)
     if (w + cw > max - 0.6) return `${out}…`
     w += cw
     out += ch
@@ -100,13 +104,13 @@ export function clip(text: string, px: number, size: number): string {
   return out
 }
 
-export function wrapLines(text: string, px: number, size: number, maxLines: number): string[] {
+export function wrapLines(text: string, px: number, size: number, maxLines: number, latin = LATIN_EM): string[] {
   const max = px / size
   const lines: string[] = []
   let line = ''
   let w = 0
   for (const ch of text.replace(/\s+/g, ' ').trim()) {
-    const cw = charEm(ch)
+    const cw = charEm(ch, latin)
     // 句讀不放行首：塞得下一點點就讓它跟著上一行
     if (w + cw > max && !(/[，。、；：！？）」』〉》,.;:!?)]/.test(ch) && w + cw <= max + 1)) {
       // 英文字不從中間斷：把行尾那個字整個帶到下一行
@@ -116,11 +120,11 @@ export function wrapLines(text: string, px: number, size: number, maxLines: numb
       if (carry) line = line.slice(0, -carry.length)
       lines.push(line)
       if (lines.length === maxLines) {
-        lines[maxLines - 1] = clip(`${full}${ch}　…`, px, size)
+        lines[maxLines - 1] = clip(`${full}${ch}　…`, px, size, latin)
         return lines
       }
       line = carry
-      w = textW(carry, 1)
+      w = textW(carry, 1, latin)
     }
     line += ch
     w += cw
@@ -399,6 +403,9 @@ const END_WORD: Record<Theme, Record<Exclude<AgentStatus, 'running'>, string>> =
   official: { completed: '回報', failed: '退件', stopped: '撤回' },
   blueprint: { completed: '回報', failed: '失敗', stopped: '已停止' },
   standard: { completed: '回報', failed: '失敗', stopped: '已停止' },
+  gitlog: { completed: '回報', failed: '失敗', stopped: '已停止' },
+  pert: { completed: '交回', failed: '中斷', stopped: '停止' },
+  pcb: { completed: '回報', failed: '失敗', stopped: '已停止' },
 }
 
 /** 某一列有哪些分支是直直穿過去的（不含這一列才分出或結束的那條） */

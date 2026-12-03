@@ -79,7 +79,7 @@
 
 ## 四、展示結束後的加碼（演講者自己輸入）
 
-切換三套外觀，讓觀眾看同一份資料的三種畫法：
+切換六套外觀，讓觀眾看同一份資料的六種畫法（字元圖給工程師觀眾、要徑圖適合事後回顧、電路板適合展示）：
 
 ```text
 /agent-flow-theme 藍晒圖
@@ -87,6 +87,18 @@
 
 ```text
 /agent-flow-theme 標準
+```
+
+```text
+/agent-flow-theme 字元圖
+```
+
+```text
+/agent-flow-theme 要徑圖
+```
+
+```text
+/agent-flow-theme 電路板
 ```
 
 ```text

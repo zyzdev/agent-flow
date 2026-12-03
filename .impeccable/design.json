@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-30T12:00:00Z",
+  "generatedAt": "2026-12-02T12:00:00Z",
   "title": "Design System: Agent Flow",
   "extensions": {
     "colorMeta": {
@@ -1151,6 +1151,1028 @@
           "#abcbad",
           "#e0ece0"
         ]
+      },
+      "gitlog-dark-bg": {
+        "role": "neutral",
+        "displayName": "字元圖・畫布底（深）",
+        "tonalRamp": [
+          "#040201",
+          "#070502",
+          "#0b0702",
+          "#0e0a03",
+          "#120c04",
+          "#59554f",
+          "#a09e9b",
+          "#dbdbd9"
+        ]
+      },
+      "gitlog-dark-ink": {
+        "role": "neutral",
+        "displayName": "字元圖・墨：主要字與主幹（深）",
+        "tonalRamp": [
+          "#33240e",
+          "#66481c",
+          "#996b2b",
+          "#cc8f39",
+          "#ffb347",
+          "#ffca7e",
+          "#ffe1b5",
+          "#fff4e3"
+        ]
+      },
+      "gitlog-dark-ink2": {
+        "role": "neutral",
+        "displayName": "字元圖・次要墨（深）",
+        "tonalRamp": [
+          "#261c0c",
+          "#4d3717",
+          "#735323",
+          "#9a6e2e",
+          "#c08a3a",
+          "#d3ad75",
+          "#e6d0b0",
+          "#f6ede1"
+        ]
+      },
+      "gitlog-dark-mute": {
+        "role": "neutral",
+        "displayName": "字元圖・淡墨：待辦點與引線（深）",
+        "tonalRamp": [
+          "#181208",
+          "#312411",
+          "#493619",
+          "#624822",
+          "#7a5a2a",
+          "#a28c6a",
+          "#cabdaa",
+          "#ebe6df"
+        ]
+      },
+      "gitlog-dark-rule": {
+        "role": "neutral",
+        "displayName": "字元圖・框線與分隔線（深）",
+        "tonalRamp": [
+          "#0c0804",
+          "#171107",
+          "#23190b",
+          "#2e220e",
+          "#3a2a12",
+          "#756a59",
+          "#b0aaa0",
+          "#e1dfdb"
+        ]
+      },
+      "gitlog-dark-fail": {
+        "role": "tertiary",
+        "displayName": "字元圖・失敗摘要字（深）",
+        "tonalRamp": [
+          "#33240e",
+          "#66481c",
+          "#996b2b",
+          "#cc8f39",
+          "#ffb347",
+          "#ffca7e",
+          "#ffe1b5",
+          "#fff4e3"
+        ]
+      },
+      "gitlog-dark-stop": {
+        "role": "neutral",
+        "displayName": "字元圖・停止（深）",
+        "tonalRamp": [
+          "#261c0c",
+          "#4d3717",
+          "#735323",
+          "#9a6e2e",
+          "#c08a3a",
+          "#d3ad75",
+          "#e6d0b0",
+          "#f6ede1"
+        ]
+      },
+      "gitlog-dark-failbg": {
+        "role": "tertiary",
+        "displayName": "字元圖・失敗色塊底（深）",
+        "tonalRamp": [
+          "#33240e",
+          "#66481c",
+          "#996b2b",
+          "#cc8f39",
+          "#ffb347",
+          "#ffca7e",
+          "#ffe1b5",
+          "#fff4e3"
+        ]
+      },
+      "gitlog-dark-failtx": {
+        "role": "tertiary",
+        "displayName": "字元圖・失敗色塊字（深）",
+        "tonalRamp": [
+          "#040201",
+          "#070502",
+          "#0b0702",
+          "#0e0a03",
+          "#120c04",
+          "#59554f",
+          "#a09e9b",
+          "#dbdbd9"
+        ]
+      },
+      "gitlog-dark-grid2": {
+        "role": "secondary",
+        "displayName": "字元圖・送紙孔與撕線（深）",
+        "tonalRamp": [
+          "#0c0804",
+          "#171107",
+          "#23190b",
+          "#2e220e",
+          "#3a2a12",
+          "#756a59",
+          "#b0aaa0",
+          "#e1dfdb"
+        ]
+      },
+      "gitlog-dark-l1": {
+        "role": "primary",
+        "displayName": "字元圖・車道色 1（青）（深）",
+        "tonalRamp": [
+          "#162a2e",
+          "#2c545d",
+          "#437f8b",
+          "#59a9ba",
+          "#6fd3e8",
+          "#9ae0ef",
+          "#c5edf6",
+          "#e9f8fc"
+        ]
+      },
+      "gitlog-dark-l2": {
+        "role": "primary",
+        "displayName": "字元圖・車道色 2（紫）（深）",
+        "tonalRamp": [
+          "#2b1f33",
+          "#553e66",
+          "#805e99",
+          "#aa7dcc",
+          "#d59cff",
+          "#e2baff",
+          "#eed7ff",
+          "#f9f0ff"
+        ]
+      },
+      "gitlog-dark-l3": {
+        "role": "primary",
+        "displayName": "字元圖・車道色 3（綠）（深）",
+        "tonalRamp": [
+          "#1d2c18",
+          "#395831",
+          "#568449",
+          "#72b062",
+          "#8fdc7a",
+          "#b1e6a2",
+          "#d2f1ca",
+          "#eefaeb"
+        ]
+      },
+      "gitlog-dark-l4": {
+        "role": "primary",
+        "displayName": "字元圖・車道色 4（藍）（深）",
+        "tonalRamp": [
+          "#1d2433",
+          "#394866",
+          "#566c99",
+          "#7290cc",
+          "#8fb4ff",
+          "#b1caff",
+          "#d2e1ff",
+          "#eef4ff"
+        ]
+      },
+      "gitlog-light-bg": {
+        "role": "neutral",
+        "displayName": "字元圖・畫布底（淺）",
+        "tonalRamp": [
+          "#323231",
+          "#646462",
+          "#979794",
+          "#c9c9c5",
+          "#fbfbf6",
+          "#fcfcf9",
+          "#fdfdfb",
+          "#fefefe"
+        ]
+      },
+      "gitlog-light-ink": {
+        "role": "neutral",
+        "displayName": "字元圖・墨：主要字與主幹（淺）",
+        "tonalRamp": [
+          "#040404",
+          "#080808",
+          "#0c0c0c",
+          "#101010",
+          "#141414",
+          "#5a5a5a",
+          "#a1a1a1",
+          "#dcdcdc"
+        ]
+      },
+      "gitlog-light-ink2": {
+        "role": "neutral",
+        "displayName": "字元圖・次要墨（淺）",
+        "tonalRamp": [
+          "#10100f",
+          "#20201e",
+          "#2f2f2c",
+          "#3f3f3b",
+          "#4f4f4a",
+          "#848480",
+          "#b9b9b7",
+          "#e5e5e4"
+        ]
+      },
+      "gitlog-light-mute": {
+        "role": "neutral",
+        "displayName": "字元圖・淡墨：待辦點與引線（淺）",
+        "tonalRamp": [
+          "#181816",
+          "#31312d",
+          "#494943",
+          "#62625a",
+          "#7a7a70",
+          "#a2a29b",
+          "#cacac6",
+          "#ebebea"
+        ]
+      },
+      "gitlog-light-rule": {
+        "role": "neutral",
+        "displayName": "字元圖・框線與分隔線（淺）",
+        "tonalRamp": [
+          "#242422",
+          "#484843",
+          "#6c6c65",
+          "#909086",
+          "#b4b4a8",
+          "#cacac2",
+          "#e1e1dc",
+          "#f4f4f2"
+        ]
+      },
+      "gitlog-light-fail": {
+        "role": "tertiary",
+        "displayName": "字元圖・失敗摘要字（淺）",
+        "tonalRamp": [
+          "#250604",
+          "#4a0c09",
+          "#6e110d",
+          "#931712",
+          "#b81d16",
+          "#cd615c",
+          "#e3a5a2",
+          "#f4dddc"
+        ]
+      },
+      "gitlog-light-stop": {
+        "role": "neutral",
+        "displayName": "字元圖・停止（淺）",
+        "tonalRamp": [
+          "#10100f",
+          "#20201e",
+          "#2f2f2c",
+          "#3f3f3b",
+          "#4f4f4a",
+          "#848480",
+          "#b9b9b7",
+          "#e5e5e4"
+        ]
+      },
+      "gitlog-light-failbg": {
+        "role": "tertiary",
+        "displayName": "字元圖・失敗色塊底（淺）",
+        "tonalRamp": [
+          "#323231",
+          "#646462",
+          "#979794",
+          "#c9c9c5",
+          "#fbfbf6",
+          "#fcfcf9",
+          "#fdfdfb",
+          "#fefefe"
+        ]
+      },
+      "gitlog-light-failtx": {
+        "role": "tertiary",
+        "displayName": "字元圖・失敗色塊字（淺）",
+        "tonalRamp": [
+          "#250604",
+          "#4a0c09",
+          "#6e110d",
+          "#931712",
+          "#b81d16",
+          "#cd615c",
+          "#e3a5a2",
+          "#f4dddc"
+        ]
+      },
+      "gitlog-light-grid": {
+        "role": "secondary",
+        "displayName": "字元圖・報表紙綠條（淺）",
+        "tonalRamp": [
+          "#2d302c",
+          "#5b5f58",
+          "#888f85",
+          "#b6beb1",
+          "#e3eedd",
+          "#ebf3e7",
+          "#f4f8f1",
+          "#fbfcfa"
+        ]
+      },
+      "gitlog-light-grid2": {
+        "role": "secondary",
+        "displayName": "字元圖・送紙孔與撕線（淺）",
+        "tonalRamp": [
+          "#242422",
+          "#484843",
+          "#6c6c65",
+          "#909086",
+          "#b4b4a8",
+          "#cacac2",
+          "#e1e1dc",
+          "#f4f4f2"
+        ]
+      },
+      "gitlog-light-l1": {
+        "role": "primary",
+        "displayName": "字元圖・車道色 1（青）（淺）",
+        "tonalRamp": [
+          "#00161c",
+          "#002d37",
+          "#004353",
+          "#005a6e",
+          "#00708a",
+          "#4c9bad",
+          "#99c6d0",
+          "#d9eaed"
+        ]
+      },
+      "gitlog-light-l2": {
+        "role": "primary",
+        "displayName": "字元圖・車道色 2（紫）（淺）",
+        "tonalRamp": [
+          "#180d25",
+          "#31194a",
+          "#49266e",
+          "#623293",
+          "#7a3fb8",
+          "#a279cd",
+          "#cab2e3",
+          "#ebe2f4"
+        ]
+      },
+      "gitlog-light-l3": {
+        "role": "primary",
+        "displayName": "字元圖・車道色 3（綠）（淺）",
+        "tonalRamp": [
+          "#09180a",
+          "#123114",
+          "#1c491e",
+          "#256228",
+          "#2e7a32",
+          "#6da270",
+          "#abcaad",
+          "#e0ebe0"
+        ]
+      },
+      "gitlog-light-l4": {
+        "role": "primary",
+        "displayName": "字元圖・車道色 4（藍）（淺）",
+        "tonalRamp": [
+          "#071127",
+          "#0f224e",
+          "#163476",
+          "#1e459d",
+          "#2556c4",
+          "#6689d6",
+          "#a8bbe7",
+          "#dee6f6"
+        ]
+      },
+      "pert-dark-bg": {
+        "role": "neutral",
+        "displayName": "要徑圖・畫布底（深）",
+        "tonalRamp": [
+          "#040506",
+          "#080a0b",
+          "#0d0e11",
+          "#111316",
+          "#15181c",
+          "#5b5d60",
+          "#a1a3a4",
+          "#dcdcdd"
+        ]
+      },
+      "pert-dark-ink": {
+        "role": "neutral",
+        "displayName": "要徑圖・墨：主要字與主幹（深）",
+        "tonalRamp": [
+          "#2f2e2d",
+          "#5e5d5a",
+          "#8d8b87",
+          "#bcbab4",
+          "#ebe8e1",
+          "#f1efea",
+          "#f7f6f3",
+          "#fcfcfa"
+        ]
+      },
+      "pert-dark-ink2": {
+        "role": "neutral",
+        "displayName": "要徑圖・次要墨（深）",
+        "tonalRamp": [
+          "#222120",
+          "#444340",
+          "#66645f",
+          "#88867f",
+          "#aaa79f",
+          "#c4c1bc",
+          "#dddcd9",
+          "#f2f2f1"
+        ]
+      },
+      "pert-dark-mute": {
+        "role": "neutral",
+        "displayName": "要徑圖・淡墨：待辦點與引線（深）",
+        "tonalRamp": [
+          "#19191b",
+          "#313235",
+          "#4a4c50",
+          "#62656a",
+          "#7b7e85",
+          "#a3a5aa",
+          "#cacbce",
+          "#ebeced"
+        ]
+      },
+      "pert-dark-rule": {
+        "role": "neutral",
+        "displayName": "要徑圖・框線與分隔線（深）",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#141618",
+          "#1f2125",
+          "#292c31",
+          "#33373d",
+          "#707377",
+          "#adafb1",
+          "#e0e1e2"
+        ]
+      },
+      "pert-dark-mark": {
+        "role": "primary",
+        "displayName": "要徑圖・要徑色（深）",
+        "tonalRamp": [
+          "#33150f",
+          "#662b1f",
+          "#99402e",
+          "#cc563e",
+          "#ff6b4d",
+          "#ff9782",
+          "#ffc4b8",
+          "#ffe9e4"
+        ]
+      },
+      "pert-dark-fail": {
+        "role": "neutral",
+        "displayName": "要徑圖・中斷（失敗）：墨（深）",
+        "tonalRamp": [
+          "#2f2e2d",
+          "#5e5d5a",
+          "#8d8b87",
+          "#bcbab4",
+          "#ebe8e1",
+          "#f1efea",
+          "#f7f6f3",
+          "#fcfcfa"
+        ]
+      },
+      "pert-dark-stop": {
+        "role": "neutral",
+        "displayName": "要徑圖・停止（深）",
+        "tonalRamp": [
+          "#222120",
+          "#444340",
+          "#66645f",
+          "#88867f",
+          "#aaa79f",
+          "#c4c1bc",
+          "#dddcd9",
+          "#f2f2f1"
+        ]
+      },
+      "pert-dark-run": {
+        "role": "neutral",
+        "displayName": "要徑圖・執行中文字（深）",
+        "tonalRamp": [
+          "#2f2e2d",
+          "#5e5d5a",
+          "#8d8b87",
+          "#bcbab4",
+          "#ebe8e1",
+          "#f1efea",
+          "#f7f6f3",
+          "#fcfcfa"
+        ]
+      },
+      "pert-light-bg": {
+        "role": "neutral",
+        "displayName": "要徑圖・畫布底（淺）",
+        "tonalRamp": [
+          "#313130",
+          "#636260",
+          "#949491",
+          "#c6c5c1",
+          "#f7f6f1",
+          "#f9f9f5",
+          "#fcfbf9",
+          "#fefefd"
+        ]
+      },
+      "pert-light-ink": {
+        "role": "neutral",
+        "displayName": "要徑圖・墨：主要字與主幹（淺）",
+        "tonalRamp": [
+          "#060605",
+          "#0c0c0b",
+          "#111110",
+          "#171716",
+          "#1d1d1b",
+          "#61615f",
+          "#a5a5a4",
+          "#dddddd"
+        ]
+      },
+      "pert-light-ink2": {
+        "role": "neutral",
+        "displayName": "要徑圖・次要墨（淺）",
+        "tonalRamp": [
+          "#111110",
+          "#23221f",
+          "#34332f",
+          "#46443e",
+          "#57554e",
+          "#898883",
+          "#bcbbb8",
+          "#e6e6e4"
+        ]
+      },
+      "pert-light-mute": {
+        "role": "neutral",
+        "displayName": "要徑圖・淡墨：待辦點與引線（淺）",
+        "tonalRamp": [
+          "#1c1c1a",
+          "#383733",
+          "#55534d",
+          "#716e66",
+          "#8d8a80",
+          "#afada6",
+          "#d1d0cc",
+          "#eeedec"
+        ]
+      },
+      "pert-light-rule": {
+        "role": "neutral",
+        "displayName": "要徑圖・框線與分隔線（淺）",
+        "tonalRamp": [
+          "#282826",
+          "#504f4b",
+          "#797771",
+          "#a19e96",
+          "#c9c6bc",
+          "#d9d7d0",
+          "#e9e8e4",
+          "#f7f6f5"
+        ]
+      },
+      "pert-light-mark": {
+        "role": "primary",
+        "displayName": "要徑圖・要徑色（淺）",
+        "tonalRamp": [
+          "#270409",
+          "#4e0713",
+          "#760b1c",
+          "#9d0e26",
+          "#c4122f",
+          "#d6596d",
+          "#e7a0ac",
+          "#f6dbe0"
+        ]
+      },
+      "pert-light-fail": {
+        "role": "neutral",
+        "displayName": "要徑圖・中斷（失敗）：墨（淺）",
+        "tonalRamp": [
+          "#060605",
+          "#0c0c0b",
+          "#111110",
+          "#171716",
+          "#1d1d1b",
+          "#61615f",
+          "#a5a5a4",
+          "#dddddd"
+        ]
+      },
+      "pert-light-stop": {
+        "role": "neutral",
+        "displayName": "要徑圖・停止（淺）",
+        "tonalRamp": [
+          "#111110",
+          "#23221f",
+          "#34332f",
+          "#46443e",
+          "#57554e",
+          "#898883",
+          "#bcbbb8",
+          "#e6e6e4"
+        ]
+      },
+      "pert-light-run": {
+        "role": "neutral",
+        "displayName": "要徑圖・執行中文字（淺）",
+        "tonalRamp": [
+          "#060605",
+          "#0c0c0b",
+          "#111110",
+          "#171716",
+          "#1d1d1b",
+          "#61615f",
+          "#a5a5a4",
+          "#dddddd"
+        ]
+      },
+      "pcb-dark-bg": {
+        "role": "neutral",
+        "displayName": "電路板・畫布底（深）",
+        "tonalRamp": [
+          "#030c09",
+          "#061811",
+          "#09231a",
+          "#0c2f22",
+          "#0f3b2b",
+          "#57766b",
+          "#9fb1aa",
+          "#dbe2df"
+        ]
+      },
+      "pcb-dark-ink": {
+        "role": "neutral",
+        "displayName": "電路板・墨：主要字與主幹（深）",
+        "tonalRamp": [
+          "#31302e",
+          "#61605c",
+          "#92918b",
+          "#c2c1b9",
+          "#f3f1e7",
+          "#f7f5ee",
+          "#faf9f5",
+          "#fdfdfb"
+        ]
+      },
+      "pcb-dark-ink2": {
+        "role": "neutral",
+        "displayName": "電路板・次要墨（深）",
+        "tonalRamp": [
+          "#252826",
+          "#4a514c",
+          "#6e7971",
+          "#93a297",
+          "#b8cabd",
+          "#cddad1",
+          "#e3eae5",
+          "#f4f7f5"
+        ]
+      },
+      "pcb-dark-mute": {
+        "role": "neutral",
+        "displayName": "電路板・淡墨：待辦點與引線（深）",
+        "tonalRamp": [
+          "#112118",
+          "#234231",
+          "#346449",
+          "#468562",
+          "#57a67a",
+          "#89c1a2",
+          "#bcdbca",
+          "#e6f2eb"
+        ]
+      },
+      "pcb-dark-rule": {
+        "role": "neutral",
+        "displayName": "電路板・框線與分隔線（深）",
+        "tonalRamp": [
+          "#09160f",
+          "#132c1e",
+          "#1c422e",
+          "#26583d",
+          "#2f6e4c",
+          "#6d9a82",
+          "#acc5b7",
+          "#e0e9e4"
+        ]
+      },
+      "pcb-dark-mark": {
+        "role": "primary",
+        "displayName": "電路板・焊點金（深）",
+        "tonalRamp": [
+          "#2d2410",
+          "#5a471f",
+          "#886b2f",
+          "#b58e3e",
+          "#e2b24e",
+          "#ebc983",
+          "#f3e0b8",
+          "#fbf3e4"
+        ]
+      },
+      "pcb-dark-fail": {
+        "role": "tertiary",
+        "displayName": "電路板・斷路紅：失敗（深）",
+        "tonalRamp": [
+          "#331713",
+          "#662e27",
+          "#99463a",
+          "#cc5d4e",
+          "#ff7461",
+          "#ff9e90",
+          "#ffc7c0",
+          "#ffeae7"
+        ]
+      },
+      "pcb-dark-stop": {
+        "role": "neutral",
+        "displayName": "電路板・停止（深）",
+        "tonalRamp": [
+          "#252826",
+          "#4a514c",
+          "#6e7971",
+          "#93a297",
+          "#b8cabd",
+          "#cddad1",
+          "#e3eae5",
+          "#f4f7f5"
+        ]
+      },
+      "pcb-dark-run": {
+        "role": "neutral",
+        "displayName": "電路板・執行中文字（深）",
+        "tonalRamp": [
+          "#31302e",
+          "#61605c",
+          "#92918b",
+          "#c2c1b9",
+          "#f3f1e7",
+          "#f7f5ee",
+          "#faf9f5",
+          "#fdfdfb"
+        ]
+      },
+      "pcb-dark-led": {
+        "role": "primary",
+        "displayName": "電路板・LED：執行中（深）",
+        "tonalRamp": [
+          "#162d33",
+          "#2c5a66",
+          "#438699",
+          "#59b3cc",
+          "#6fe0ff",
+          "#9ae9ff",
+          "#c5f3ff",
+          "#e9faff"
+        ]
+      },
+      "pcb-dark-l0": {
+        "role": "primary",
+        "displayName": "電路板・走線色（深）",
+        "tonalRamp": [
+          "#112118",
+          "#234231",
+          "#346449",
+          "#468562",
+          "#57a67a",
+          "#89c1a2",
+          "#bcdbca",
+          "#e6f2eb"
+        ]
+      },
+      "pcb-dark-grid": {
+        "role": "secondary",
+        "displayName": "電路板・底層走線（深）",
+        "tonalRamp": [
+          "#0e1d14",
+          "#1b3928",
+          "#29563d",
+          "#367251",
+          "#448f65",
+          "#7cb193",
+          "#b4d2c1",
+          "#e3eee8"
+        ]
+      },
+      "pcb-dark-grid2": {
+        "role": "secondary",
+        "displayName": "電路板・安裝孔孔心（深）",
+        "tonalRamp": [
+          "#020403",
+          "#030806",
+          "#050b08",
+          "#060f0b",
+          "#08130e",
+          "#525a56",
+          "#9ca19f",
+          "#dadcdb"
+        ]
+      },
+      "pcb-light-bg": {
+        "role": "neutral",
+        "displayName": "電路板・畫布底（淺）",
+        "tonalRamp": [
+          "#31302f",
+          "#61615e",
+          "#92918e",
+          "#c2c2bd",
+          "#f3f2ec",
+          "#f7f6f2",
+          "#fafaf7",
+          "#fdfdfc"
+        ]
+      },
+      "pcb-light-ink": {
+        "role": "neutral",
+        "displayName": "電路板・墨：主要字與主幹（淺）",
+        "tonalRamp": [
+          "#050505",
+          "#0b0b0a",
+          "#10100e",
+          "#161613",
+          "#1b1b18",
+          "#5f5f5d",
+          "#a4a4a3",
+          "#dddddc"
+        ]
+      },
+      "pcb-light-ink2": {
+        "role": "neutral",
+        "displayName": "電路板・次要墨（淺）",
+        "tonalRamp": [
+          "#0f0f0d",
+          "#1e1e1b",
+          "#2e2d28",
+          "#3d3c36",
+          "#4c4b43",
+          "#82817b",
+          "#b7b7b4",
+          "#e4e4e3"
+        ]
+      },
+      "pcb-light-mute": {
+        "role": "neutral",
+        "displayName": "電路板・淡墨：待辦點與引線（淺）",
+        "tonalRamp": [
+          "#1c1b17",
+          "#37362f",
+          "#535146",
+          "#6e6c5e",
+          "#8a8775",
+          "#adab9e",
+          "#d0cfc8",
+          "#ededea"
+        ]
+      },
+      "pcb-light-rule": {
+        "role": "neutral",
+        "displayName": "電路板・框線與分隔線（淺）",
+        "tonalRamp": [
+          "#252421",
+          "#4a4942",
+          "#6f6d63",
+          "#949284",
+          "#b9b6a5",
+          "#ceccc0",
+          "#e3e2db",
+          "#f4f4f2"
+        ]
+      },
+      "pcb-light-mark": {
+        "role": "primary",
+        "displayName": "電路板・焊點金（淺）",
+        "tonalRamp": [
+          "#221802",
+          "#432f05",
+          "#654707",
+          "#865e0a",
+          "#a8760c",
+          "#c29f55",
+          "#dcc89e",
+          "#f2eadb"
+        ]
+      },
+      "pcb-light-fail": {
+        "role": "tertiary",
+        "displayName": "電路板・斷路紅：失敗（淺）",
+        "tonalRamp": [
+          "#270a06",
+          "#4e140c",
+          "#761e13",
+          "#9d2819",
+          "#c4321f",
+          "#d67062",
+          "#e7ada5",
+          "#f6e0dd"
+        ]
+      },
+      "pcb-light-stop": {
+        "role": "neutral",
+        "displayName": "電路板・停止（淺）",
+        "tonalRamp": [
+          "#0f0f0d",
+          "#1e1e1b",
+          "#2e2d28",
+          "#3d3c36",
+          "#4c4b43",
+          "#82817b",
+          "#b7b7b4",
+          "#e4e4e3"
+        ]
+      },
+      "pcb-light-run": {
+        "role": "neutral",
+        "displayName": "電路板・執行中文字（淺）",
+        "tonalRamp": [
+          "#050505",
+          "#0b0b0a",
+          "#10100e",
+          "#161613",
+          "#1b1b18",
+          "#5f5f5d",
+          "#a4a4a3",
+          "#dddddc"
+        ]
+      },
+      "pcb-light-led": {
+        "role": "primary",
+        "displayName": "電路板・LED：執行中（淺）",
+        "tonalRamp": [
+          "#021923",
+          "#043346",
+          "#064c6a",
+          "#08668d",
+          "#0a7fb0",
+          "#54a5c8",
+          "#9dccdf",
+          "#daecf3"
+        ]
+      },
+      "pcb-light-l0": {
+        "role": "primary",
+        "displayName": "電路板・走線色（淺）",
+        "tonalRamp": [
+          "#1c1b17",
+          "#37362f",
+          "#535146",
+          "#6e6c5e",
+          "#8a8775",
+          "#adab9e",
+          "#d0cfc8",
+          "#ededea"
+        ]
+      },
+      "pcb-light-grid": {
+        "role": "secondary",
+        "displayName": "電路板・底層走線（淺）",
+        "tonalRamp": [
+          "#1d1c19",
+          "#393832",
+          "#56544a",
+          "#727063",
+          "#8f8c7c",
+          "#b1aea3",
+          "#d2d1cb",
+          "#eeeeeb"
+        ]
+      },
+      "pcb-light-grid2": {
+        "role": "secondary",
+        "displayName": "電路板・安裝孔孔心（淺）",
+        "tonalRamp": [
+          "#2c2c2a",
+          "#585754",
+          "#84837e",
+          "#b0aea8",
+          "#dcdad2",
+          "#e6e5e0",
+          "#f1f0ed",
+          "#faf9f8"
+        ]
       }
     },
     "typographyMeta": {
@@ -1181,6 +2203,18 @@
       "official-head": {
         "displayName": "公文明體",
         "purpose": "只在公文會簽：標題、任務名、區塊標題、印文。"
+      },
+      "gitlog-glyph": {
+        "displayName": "字元圖字元",
+        "purpose": "字元圖分支圖的 * | / \\ _ ! x，等寬 15px、列距 20px；* 用 700。"
+      },
+      "gitlog-label": {
+        "displayName": "字元圖標籤",
+        "purpose": "字元圖分支圖的標籤、區塊標題（700）與任務清單，等寬 14px。"
+      },
+      "designator": {
+        "displayName": "絲印編號",
+        "purpose": "電路板的 U1、A1…、TP1…，等寬 12px 700 ink2。"
       }
     },
     "shadows": [],
@@ -1259,6 +2293,26 @@
         "name": "reduced-motion",
         "value": "animation: none",
         "purpose": "prefers-reduced-motion: reduce 時全部關閉。"
+      },
+      {
+        "name": "power",
+        "value": "1.6s cubic-bezier(.22,1,.36,1), 35% stroke: var(--ink)",
+        "purpose": "電路板全部完成：所有走線一起亮一次再退回。"
+      },
+      {
+        "name": "critical-redraw",
+        "value": "draw 1.2s",
+        "purpose": "要徑圖全部完成：要徑實線（不含虛線）重描一次。"
+      },
+      {
+        "name": "gitlog-finale",
+        "value": "fade 0.6s, delay 0.3s",
+        "purpose": "字元圖全部完成：多印一行提示符與不閃的游標。"
+      },
+      {
+        "name": "pert-arrow",
+        "value": "fade 0.3s, delay 0.4s",
+        "purpose": "要徑圖合回時，指向事件圈的箭頭出現；事件圈 pop 0.35s。"
       }
     ],
     "breakpoints": [
@@ -1470,6 +2524,241 @@
         },
         "signature": "每條分支一色（l1–l4 輪流，不用紅與琥珀系）",
         "finale": "結算標題 grow 0.6s"
+      },
+      "gitlog": {
+        "name": "字元圖",
+        "dark": {
+          "bg": "#120c04",
+          "ink": "#ffb347",
+          "ink2": "#c08a3a",
+          "mute": "#7a5a2a",
+          "rule": "#3a2a12",
+          "mark": "#ffb347",
+          "onmark": "#120c04",
+          "fail": "#ffb347",
+          "stop": "#c08a3a",
+          "run": "#ffb347",
+          "done": "#ffb347",
+          "grid": "#120c04",
+          "grid2": "#3a2a12",
+          "failbg": "#ffb347",
+          "failtx": "#120c04",
+          "l0": "#ffb347",
+          "l1": "#6fd3e8",
+          "l2": "#d59cff",
+          "l3": "#8fdc7a",
+          "l4": "#8fb4ff",
+          "l5": "#6fd3e8",
+          "l6": "#d59cff"
+        },
+        "light": {
+          "bg": "#fbfbf6",
+          "ink": "#141414",
+          "ink2": "#4f4f4a",
+          "mute": "#7a7a70",
+          "rule": "#b4b4a8",
+          "mark": "#141414",
+          "onmark": "#fbfbf6",
+          "fail": "#b81d16",
+          "stop": "#4f4f4a",
+          "run": "#141414",
+          "done": "#141414",
+          "grid": "#e3eedd",
+          "grid2": "#b4b4a8",
+          "failbg": "#fbfbf6",
+          "failtx": "#b81d16",
+          "l0": "#141414",
+          "l1": "#00708a",
+          "l2": "#7a3fb8",
+          "l3": "#2e7a32",
+          "l4": "#2556c4",
+          "l5": "#00708a",
+          "l6": "#7a3fb8"
+        },
+        "unusedKeys": [
+          "mark",
+          "onmark",
+          "run",
+          "done",
+          "l0",
+          "l5",
+          "l6"
+        ],
+        "headFont": null,
+        "font": "Menlo, 'SF Mono', ui-monospace, 'PingFang TC', monospace",
+        "words": {
+          "tasks": "# 任務",
+          "graph": "# 分支",
+          "results": "# 回報"
+        },
+        "endWords": {
+          "completed": "回報",
+          "failed": "失敗",
+          "stopped": "已停止"
+        },
+        "canvasPad": 40,
+        "grid": {
+          "row": 20,
+          "glyph": 15,
+          "label": 14,
+          "laneChars": 2,
+          "lane": 18.06
+        },
+        "signature": "git log --graph 字元，每條車道一色；淺色連續報表紙、深色琥珀終端機；失敗墊 failbg",
+        "finale": "提示符＋不閃的游標 fade 0.6s（延遲 0.3s）"
+      },
+      "pert": {
+        "name": "要徑圖",
+        "dark": {
+          "bg": "#15181c",
+          "ink": "#ebe8e1",
+          "ink2": "#aaa79f",
+          "mute": "#7b7e85",
+          "rule": "#33373d",
+          "mark": "#ff6b4d",
+          "onmark": "#15181c",
+          "fail": "#ebe8e1",
+          "stop": "#aaa79f",
+          "run": "#ebe8e1",
+          "done": "#ebe8e1",
+          "grid": "#15181c",
+          "grid2": "#15181c",
+          "l0": "#ff6b4d",
+          "l1": "#ebe8e1",
+          "l2": "#ebe8e1",
+          "l3": "#ebe8e1",
+          "l4": "#ebe8e1",
+          "l5": "#ebe8e1",
+          "l6": "#ebe8e1"
+        },
+        "light": {
+          "bg": "#f7f6f1",
+          "ink": "#1d1d1b",
+          "ink2": "#57554e",
+          "mute": "#8d8a80",
+          "rule": "#c9c6bc",
+          "mark": "#c4122f",
+          "onmark": "#f7f6f1",
+          "fail": "#1d1d1b",
+          "stop": "#57554e",
+          "run": "#1d1d1b",
+          "done": "#1d1d1b",
+          "grid": "#f7f6f1",
+          "grid2": "#f7f6f1",
+          "l0": "#c4122f",
+          "l1": "#1d1d1b",
+          "l2": "#1d1d1b",
+          "l3": "#1d1d1b",
+          "l4": "#1d1d1b",
+          "l5": "#1d1d1b",
+          "l6": "#1d1d1b"
+        },
+        "unusedKeys": [
+          "onmark",
+          "done",
+          "grid",
+          "grid2",
+          "l0-l6"
+        ],
+        "headFont": null,
+        "words": {
+          "tasks": "任務",
+          "graph": "網路圖",
+          "results": "回報"
+        },
+        "endWords": {
+          "completed": "交回",
+          "failed": "中斷",
+          "stopped": "停止"
+        },
+        "canvasPad": 30,
+        "node": {
+          "r": 10.5,
+          "critStroke": 2.2,
+          "stroke": 1.4
+        },
+        "lines": {
+          "critical": 3.4,
+          "activity": 1.6,
+          "tentativeDash": "6 4"
+        },
+        "signature": "要徑（實線）、暫定要徑（虛線）、浮時、由舊到新編號的事件圈、合回箭頭",
+        "finale": "要徑實線 draw 1.2s；寬版現況「總用時 · 要徑 n 段」"
+      },
+      "pcb": {
+        "name": "電路板",
+        "dark": {
+          "bg": "#0f3b2b",
+          "ink": "#f3f1e7",
+          "ink2": "#b8cabd",
+          "mute": "#57a67a",
+          "rule": "#2f6e4c",
+          "mark": "#e2b24e",
+          "onmark": "#0f3b2b",
+          "fail": "#ff7461",
+          "stop": "#b8cabd",
+          "run": "#f3f1e7",
+          "done": "#f3f1e7",
+          "grid": "#448f65",
+          "grid2": "#08130e",
+          "led": "#6fe0ff",
+          "l0": "#57a67a",
+          "l1": "#57a67a",
+          "l2": "#57a67a",
+          "l3": "#57a67a",
+          "l4": "#57a67a",
+          "l5": "#57a67a",
+          "l6": "#57a67a"
+        },
+        "light": {
+          "bg": "#f3f2ec",
+          "ink": "#1b1b18",
+          "ink2": "#4c4b43",
+          "mute": "#8a8775",
+          "rule": "#b9b6a5",
+          "mark": "#a8760c",
+          "onmark": "#f3f2ec",
+          "fail": "#c4321f",
+          "stop": "#4c4b43",
+          "run": "#1b1b18",
+          "done": "#1b1b18",
+          "grid": "#8f8c7c",
+          "grid2": "#dcdad2",
+          "led": "#0a7fb0",
+          "l0": "#8a8775",
+          "l1": "#8a8775",
+          "l2": "#8a8775",
+          "l3": "#8a8775",
+          "l4": "#8a8775",
+          "l5": "#8a8775",
+          "l6": "#8a8775"
+        },
+        "unusedKeys": [
+          "onmark",
+          "done",
+          "l5",
+          "l6"
+        ],
+        "headFont": null,
+        "words": {
+          "tasks": "任務",
+          "graph": "線路",
+          "results": "回報"
+        },
+        "endWords": {
+          "completed": "回報",
+          "failed": "斷路（失敗）",
+          "stopped": "空焊（已停止）"
+        },
+        "canvasPad": 30,
+        "lines": {
+          "trunk": 7,
+          "trace": 3.4,
+          "chamfer": 9,
+          "bottomDash": "7 4"
+        },
+        "signature": "單色走線、9px 切角、底層虛線＋過孔、金色焊點、LED、絲印 U1/A1/TP1、四角安裝孔",
+        "finale": "所有走線 power 1.6s"
       }
     }
   },
@@ -1521,32 +2810,61 @@
       "description": "主幹 l0，分支 l1–l4 輪流；合併點墨色實心圓，執行中分支色空心圈，失敗紅底 ✗，停止琥珀方塊。",
       "html": "<svg class=\"ds-svg ds-st\" viewBox=\"0 0 200 90\"><path d=\"M18 6 V84\" class=\"ds-l0\" stroke-width=\"3\"/><path d=\"M18 10 H38 L58 30 V56 L38 76 H18\" class=\"ds-l1\" stroke-width=\"3\" fill=\"none\"/><circle cx=\"18\" cy=\"76\" r=\"6\" class=\"ds-merge\"/><path d=\"M18 22 H78 L98 42 V84\" class=\"ds-l2\" stroke-width=\"3\" fill=\"none\"/><circle cx=\"98\" cy=\"84\" r=\"6.5\" class=\"ds-tail\"/><circle cx=\"140\" cy=\"45\" r=\"7.5\" class=\"ds-failf\"/><path d=\"M137 42 l6 6 M143 42 l-6 6\" class=\"ds-x\"/><rect x=\"164\" y=\"39\" width=\"12\" height=\"12\" rx=\"1.5\" class=\"ds-stop\"/></svg>",
       "css": ".ds-svg{width:100%;max-width:360px;font-family:'PingFang TC','Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-st{--bg:#1e1f24;--ink:#e8e9ed;--l0:#4aa3ff;--l1:#b67cff;--l2:#3fd0d8;--fail:#ff6b6b;--stop:#f0b44c;background:var(--bg)}@media (prefers-color-scheme: light){.ds-st{--bg:#ffffff;--ink:#1d1f24;--l0:#1f6fd1;--l1:#8240d6;--l2:#00808c;--fail:#d1312f;--stop:#a35f00}}.ds-l0{stroke:var(--l0);stroke-linecap:round}.ds-l1{stroke:var(--l1);stroke-linecap:round;stroke-linejoin:round}.ds-l2{stroke:var(--l2);stroke-linecap:round;stroke-linejoin:round}.ds-merge{fill:var(--ink);stroke:var(--bg);stroke-width:2}.ds-tail{fill:var(--bg);stroke:var(--l2);stroke-width:2.5}.ds-failf{fill:var(--fail)}.ds-x{stroke:var(--bg);stroke-width:2;stroke-linecap:round}.ds-stop{fill:var(--stop)}"
+    },
+    {
+      "name": "字元圖：車道字元與失敗色塊",
+      "kind": "custom",
+      "refersTo": "gitlog-fail-block",
+      "description": "主幹墨色 |，兩條車道各一色；派出 |/、合回 |\\、執行中游標 █、失敗 ! 墊 failbg。",
+      "html": "<svg class=\"ds-svg ds-gl\" viewBox=\"0 0 220 100\"><text x=\"6\" y=\"16\" class=\"ds-i\">|</text><rect x=\"20.5\" y=\"3\" width=\"9\" height=\"17\" class=\"ds-c1\"/><text x=\"6\" y=\"36\" class=\"ds-i\">|</text><text x=\"25\" y=\"36\" class=\"ds-1\">*</text><text x=\"6\" y=\"56\" class=\"ds-i\">|</text><text x=\"16\" y=\"56\" class=\"ds-1\">/</text><text x=\"6\" y=\"76\" class=\"ds-i\">*</text><rect x=\"40\" y=\"64\" width=\"12\" height=\"18\" class=\"ds-fb\"/><text x=\"46\" y=\"78\" class=\"ds-ft\">!</text><text x=\"6\" y=\"96\" class=\"ds-i\">|</text><text x=\"16\" y=\"96\" class=\"ds-2\">\\</text><text x=\"66\" y=\"36\" class=\"ds-lb\">探索 · 比對規則</text><rect x=\"63\" y=\"64\" width=\"98\" height=\"18\" class=\"ds-fb\"/><text x=\"66\" y=\"78\" class=\"ds-ft ds-lb\">探索 失敗：逾時</text></svg>",
+      "css": ".ds-svg{width:100%;max-width:360px;font-variant-numeric:tabular-nums}.ds-gl{font-family:Menlo,'SF Mono',ui-monospace,'PingFang TC',monospace;--bg:#120c04;--ink:#ffb347;--l1:#6fd3e8;--l2:#d59cff;--fb:#ffb347;--ft:#120c04;background:var(--bg)}@media (prefers-color-scheme: light){.ds-gl{--bg:#fbfbf6;--ink:#141414;--l1:#00708a;--l2:#7a3fb8;--fb:#fbfbf6;--ft:#b81d16}}.ds-gl text{font-size:15px;text-anchor:middle}.ds-gl .ds-lb{font-size:14px;text-anchor:start;font-weight:700}.ds-i{fill:var(--ink)}.ds-1{fill:var(--l1);font-weight:700}.ds-2{fill:var(--l2)}.ds-c1{fill:var(--l1)}.ds-fb{fill:var(--fb)}.ds-ft{fill:var(--ft);font-weight:700}.ds-gl text.ds-lb:not(.ds-ft){fill:var(--ink);font-weight:400}"
+    },
+    {
+      "name": "要徑圖：要徑、暫定要徑與事件圈",
+      "kind": "custom",
+      "refersTo": "pert-event-node",
+      "description": "主幹與要徑是要徑色 3.4px，一般活動墨色 1.6px，暫定要徑虛線；事件圈 r 10.5 寫編號，合回畫箭頭。",
+      "html": "<svg class=\"ds-svg ds-pt\" viewBox=\"0 0 200 110\"><path d=\"M20 100 V10\" class=\"ds-cr\"/><path d=\"M20 82 H52 L70 64 V40 L52 22 H34\" class=\"ds-cr\"/><path d=\"M34 22 l0 0\" /><path d=\"M31 22 l10 -5 v10 z\" class=\"ds-cf\" transform=\"translate(-0 0)\"/><path d=\"M20 70 H90 L108 52 V30\" class=\"ds-ac\"/><path d=\"M20 60 H130 L148 42 V8\" class=\"ds-tn\"/><circle cx=\"148\" cy=\"8\" r=\"6\" class=\"ds-cf\"/><circle cx=\"20\" cy=\"100\" r=\"10.5\" class=\"ds-nc\"/><text x=\"20\" y=\"104.3\" class=\"ds-nt\">1</text><circle cx=\"20\" cy=\"82\" r=\"10.5\" class=\"ds-nc\"/><text x=\"20\" y=\"86.3\" class=\"ds-nt\">2</text><circle cx=\"20\" cy=\"22\" r=\"10.5\" class=\"ds-nc\"/><text x=\"20\" y=\"26.3\" class=\"ds-nt\">5</text><circle cx=\"20\" cy=\"70\" r=\"10.5\" class=\"ds-nn\"/><text x=\"20\" y=\"74.3\" class=\"ds-ni\">3</text></svg>",
+      "css": ".ds-svg{width:100%;max-width:360px;font-family:'PingFang TC','Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-pt{--bg:#15181c;--ink:#ebe8e1;--mark:#ff6b4d;background:var(--bg)}@media (prefers-color-scheme: light){.ds-pt{--bg:#f7f6f1;--ink:#1d1d1b;--mark:#c4122f}}.ds-cr{fill:none;stroke:var(--mark);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.ds-tn{fill:none;stroke:var(--mark);stroke-width:3.4;stroke-dasharray:6 4;stroke-linejoin:round}.ds-ac{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.ds-cf{fill:var(--mark)}.ds-nc{fill:var(--bg);stroke:var(--mark);stroke-width:2.2}.ds-nn{fill:var(--bg);stroke:var(--ink);stroke-width:1.4}.ds-nt{fill:var(--mark);font-size:12px;font-weight:700;text-anchor:middle}.ds-ni{fill:var(--ink);font-size:12px;font-weight:700;text-anchor:middle}"
+    },
+    {
+      "name": "電路板：走線、焊點、LED 與過孔",
+      "kind": "custom",
+      "refersTo": "pcb-solder-pad",
+      "description": "主幹 7px、分支 3.4px 同一走線色，9px 切角；回報金色焊點、執行中 LED、跨線那段走底層虛線並打過孔；起點 U1 方框。",
+      "html": "<svg class=\"ds-svg ds-pb\" viewBox=\"0 0 200 110\"><circle cx=\"190\" cy=\"10\" r=\"8\" class=\"ds-hr\"/><circle cx=\"190\" cy=\"10\" r=\"5\" class=\"ds-hc\"/><path d=\"M20 96 V8\" class=\"ds-tk\"/><path d=\"M20 80 H51 L60 71 V40 L51 31 H20\" class=\"ds-tr\"/><circle cx=\"20\" cy=\"31\" r=\"6\" class=\"ds-pad\"/><path d=\"M20 60 H101\" class=\"ds-bt\"/><path d=\"M101 60 L110 51 V18\" class=\"ds-tr\"/><circle cx=\"20\" cy=\"60\" r=\"5.5\" class=\"ds-via\"/><circle cx=\"101\" cy=\"60\" r=\"5.5\" class=\"ds-via\"/><rect x=\"103\" y=\"9\" width=\"14\" height=\"18\" class=\"ds-ledf\"/><rect x=\"105.5\" y=\"11.5\" width=\"9\" height=\"13\" class=\"ds-led\"/><rect x=\"8\" y=\"92\" width=\"24\" height=\"14\" class=\"ds-ledf\"/><text x=\"20\" y=\"103\" class=\"ds-u1\">U1</text><text x=\"128\" y=\"70\" class=\"ds-des\">A2</text></svg>",
+      "css": ".ds-svg{width:100%;max-width:360px;font-family:'PingFang TC','Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-pb{--bg:#0f3b2b;--ink:#f3f1e7;--ink2:#b8cabd;--l0:#57a67a;--mark:#e2b24e;--led:#6fe0ff;--grid:#448f65;--grid2:#08130e;background:var(--bg)}@media (prefers-color-scheme: light){.ds-pb{--bg:#f3f2ec;--ink:#1b1b18;--ink2:#4c4b43;--l0:#8a8775;--mark:#a8760c;--led:#0a7fb0;--grid:#8f8c7c;--grid2:#dcdad2}}.ds-tk{fill:none;stroke:var(--l0);stroke-width:7;stroke-linecap:round}.ds-tr{fill:none;stroke:var(--l0);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.ds-bt{fill:none;stroke:var(--grid);stroke-width:3.4;stroke-dasharray:7 4}.ds-via{fill:var(--bg);stroke:var(--l0);stroke-width:3}.ds-pad{fill:var(--mark)}.ds-ledf{fill:var(--bg);stroke:var(--ink);stroke-width:1.2}.ds-led{fill:var(--led)}.ds-hr{fill:none;stroke:var(--ink2);stroke-width:1.4}.ds-hc{fill:var(--grid2)}.ds-u1,.ds-des{font-family:Menlo,'SF Mono',ui-monospace,'PingFang TC',monospace;font-size:12px;font-weight:700}.ds-u1{fill:var(--ink);text-anchor:middle}.ds-des{fill:var(--ink2)}"
     }
   ],
   "narrative": {
     "northStar": "一張會簽單上的分支圖",
-    "overview": "Agent Flow 是常駐在 Claude Code 對話旁的一張純向量 SVG 面板，次要觀看者是會議投影前的同事與主管。整個系統只有一種結構：直式的 git 分支圖。主 session 是貼在最左邊的主幹，派出代理就從派它的人往右分出一條 45° 斜線分支，回報就斜回去合併；失敗、停止的分支斷在原地，不合回。最新的事件在最下面，底部一列「現在」把執行中的分支全部拉到同一條水平線上。\n\n結構之上是三套可切換的外觀（`/agent-flow-theme`，存在 `theme` atom 裡，`/agent-flow-reset` 不清掉）：**公文會簽**（預設）、**藍晒圖**、**標準 Git 分支圖**。三套外觀共用同一張版面，只換色票、記號、區塊用語與招牌，不各寫一份版面。每套都有深淺兩種模式，依 `prefers-color-scheme` 切換；畫布預設是深色值，淺色值在 media query 裡覆蓋。\n\n密度是報表式的：區塊之間只用細線與小標籤分界，沒有卡片底、陰影、漸層或光暈。只有真實事件會動，閒置時整張靜止。",
+    "overview": "Agent Flow 是常駐在 Claude Code 對話旁的一張純向量 SVG 面板，次要觀看者是會議投影前的同事與主管。整個系統只有一種結構：直式的 git 分支圖。主 session 是貼在最左邊的主幹，派出代理就從派它的人往右分出一條 45° 斜線分支，回報就斜回去合併；失敗、停止的分支斷在原地，不合回。最新的事件在最上面（跟 `git log --graph` 和回報欄的「最新在前」一致），最上面一列「現在」把執行中的分支全部拉到同一條水平線上；起點「主 session」在最下面，主幹從它往上長。\n\n結構之上是六套可切換的外觀（`/agent-flow-theme`，存在 `theme` atom 裡，`/agent-flow-reset` 不清掉；不帶參數依序輪：公文→藍晒圖→標準→字元圖→要徑圖→電路板）：**公文會簽**（預設）、**藍晒圖**、**標準 Git 分支圖**、**字元圖**（`gitlog`，畫面就是 `git log --graph --color`）、**要徑圖**（`pert`，標出哪條代理鏈決定這批何時結束、其他條還能晚多久）、**電路板**（`pcb`，分支是 45° 走線、回報是金色焊點）。六套外觀共用同一張版面，只換色票、記號、區塊用語與招牌，不各寫一份版面；唯一換掉繪圖方式的是字元圖，它把同一份欄位分配排成一格一格的字元（`hooks/gitlog.ts`），不畫幾何線。每套都有深淺兩種模式，依 `prefers-color-scheme` 切換；畫布預設是深色值，淺色值在 media query 裡覆蓋。\n\n密度是報表式的：區塊之間只用細線與小標籤分界，沒有卡片底、陰影、漸層或光暈。只有真實事件會動，閒置時整張靜止。",
     "keyCharacteristics": [
-      "主幹貼左、分支只往右長、最新在最下面，所有版面都是直式。",
+      "主幹貼左、分支只往右長、最新在最上面，所有版面都是直式。",
       "分出與合回一律 45° 斜線；跨多條分支時先水平走，最後一段才斜。",
       "標籤欄對齊在所有分支右邊，用時對齊同一條右邊線。",
-      "三套外觀，一個顏色只負責一件事。",
+      "六套外觀，一個顏色只負責一件事。",
       "一次性事件動畫 1.6 秒內演完；循環動畫只給「正在處理」。"
     ],
     "rules": [
       {
         "name": "The One Colour One Job Rule",
-        "body": "每套外觀裡一個顏色只負責一件事。公文會簽的朱紅只給「已回報」，失敗用黑框「退件」、停止用灰框「撤回」；藍晒圖的修訂紅只給失敗；標準的分支色盤不用紅與琥珀系，免得和失敗、停止混淆。",
+        "body": "每套外觀裡一個顏色只負責一件事。公文會簽的朱紅只給「已回報」，失敗用黑框「退件」、停止用灰框「撤回」；藍晒圖的修訂紅只給失敗；要徑圖的要徑色只給要徑；電路板的金只給焊點、LED 色只給執行中、紅只給失敗；字元圖的失敗色塊只給失敗。有分支色盤的外觀都不用該外觀保留給狀態的顏色：公文不用朱紅系，藍晒圖、標準與字元圖不用紅與琥珀系，免得和回報、失敗、停止混淆。公文、藍晒圖的失敗與停止分支線改用狀態色，蓋過分支色。",
+        "section": "colors"
+      },
+      {
+        "name": "The Position Not Colour Rule",
+        "body": "要徑圖與電路板的分支不分色：要徑圖只分「要徑／一般活動」兩種線，電路板所有走線同一色，平行的代理靠欄位分開。在這兩套加分支色盤，就會讓要徑色、焊點金、LED 色失去唯一的意思。",
         "section": "colors"
       },
       {
         "name": "The Cinnabar Means Done Rule",
-        "body": "公文會簽的朱紅和一般「紅＝錯誤」的直覺相反，所以圖例一定列出「朱印＝已回報」「退件＝失敗」「撤回＝已停止」。",
+        "body": "公文會簽的朱紅和一般「紅＝錯誤」的直覺相反，所以畫出圖例時一定列出「朱印＝已回報」「退件＝失敗」「撤回＝已停止」。唯一的例外是面板矮到三塊放不下時拿掉整個圖例（見「放不下時」）；這時印本身仍寫著「回報」「退件」「撤回」，意思不靠圖例也讀得出來。",
         "section": "colors"
       },
       {
         "name": "The Ink Running Text Rule",
-        "body": "標準外觀的「執行中」文字（主 session 狀態、執行中用時、現在列）用 `ink`，不用分支色；公文與藍晒圖用 `run`。分支色只畫線與記號。",
+        "body": "標準與字元圖的「執行中」文字（主 session 狀態、執行中用時、現在列）用 `ink`，不用分支色；公文、藍晒圖、要徑圖、電路板用 `run`（後兩套 `run` = `ink`）。分支色只畫線、記號與字元圖的車道字元。要徑圖的例外是要徑分支的用時與註記，用要徑色 700。",
         "section": "colors"
       },
       {
@@ -1565,13 +2883,20 @@
         "section": "typography"
       },
       {
+        "name": "The Mono Is Material Rule",
+        "body": "等寬字只用在字元圖（整張）與電路板的絲印；字寬以拉丁字 0.602 em、中文 1 em 估計，字元圖的車道寬就從這個字寬算；字元圖其他地方的截斷與換行也用這個字寬，其他外觀的比例字用 0.56 em。別的外觀不借等寬字裝飾。",
+        "section": "typography"
+      },
+      {
         "name": "The Paper Not Cards Rule",
-        "body": "區塊之間只有細線與小標籤，不用卡片底；公文會簽用紅色雙線外框（2.5px 在內縮 8px、1px 在內縮 13px），藍晒圖用 1.2px 細框加格線，標準沒有外框。",
+        "body": "區塊之間只有細線與小標籤，不用卡片底；公文會簽用紅色雙線外框（2.5px 在內縮 8px、1px 在內縮 13px），藍晒圖用 1.2px 細框加格線，標準與要徑圖沒有外框；字元圖是連續報表紙（`grid` 綠條高 60px、每 120px 一條，從 y = 60 起、左右內縮 30px；左右兩排 r 4.5 送紙孔，每 24px 一個，在 x = 12 與 W − 12；x = 26 與 W − 26 兩條 2 4 點線撕線）；電路板是四角安裝孔（內縮 15px，r 8 的 1.4px `ink2` 圈加 r 5 `grid2` 孔心）。字元圖失敗那一塊 `failbg` 只墊在字下，不是卡片。",
         "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** 讓三套外觀共用同一份版面，新功能只在外觀表（色票、記號、用語、招牌）裡加差異。",
+      "**Do** 讓六套外觀共用同一份版面與同一份欄位分配（`buildGraph`），新功能只在外觀表（色票、記號、用語、招牌）裡加差異；字元圖只換繪圖方式，不換欄位。",
+      "**Do** 新增或調整色票時逐組量對比：文字 ≥ 4.5:1、線與記號（含電路板底層走線、字元圖併欄字元）≥ 3:1，不到就調同色相的明暗，不用淡色區分層次。",
+      "**Do** 要徑、暫定要徑與浮時一律由 `criticalOf` 依真實時間算出，只標實際發生的事；主幹一律是要徑實線，不把主 session 畫成「在等」。",
       "**Do** 每個新顏色同時給深淺兩值，放進那套外觀的色票，並遵守 The One Colour One Job Rule。",
       "**Do** 分出與合回只用水平、垂直與 45° 斜線；跨多條分支時先水平走，最後一段才斜。",
       "**Do** 每個動畫對應一個真實事件，1.6 秒內演完，用負的 `animation-delay` 接上每 2 秒的重畫。",
@@ -1584,7 +2909,9 @@
       "**Don't** 依賴滑鼠移上效果或提示框；面板是圖片模式，沒有 hover。",
       "**Don't** 加卡片底、漸層、陰影、光暈、KPI 卡或進度環。",
       "**Don't** 讓文字小於 12px。",
-      "**Don't** 在公文會簽用朱紅表示失敗，或在標準外觀的分支色盤加入紅、琥珀系。",
+      "**Don't** 在公文會簽用朱紅表示失敗或當分支色，或在藍晒圖、標準、字元圖的分支色盤加入紅、琥珀系。",
+      "**Don't** 給要徑圖或電路板的分支加分支色；要徑色、焊點金、LED 色各自只有一個意思。",
+      "**Don't** 讓字元圖的游標在沒有代理執行時閃；全部完成那一個游標是靜止的。",
       "**Don't** 讓失敗、停止的分支畫合回線。",
       "**Don't** 做循環動畫，唯一例外是「正在處理」（執行中尾端的 `breathe`、主幹的 `flow`）；沒有東西在跑時整張畫面必須靜止。",
       "**Don't** 讓藍晒圖的格線比分支線搶眼。"

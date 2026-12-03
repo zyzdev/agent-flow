@@ -3,7 +3,9 @@ import { expect, test } from 'claude-code/testing'
 import type { FlowAgent, Task } from '../types'
 
 import { buildGraph, textGraph } from './graph'
-import { fitDashboard } from './svg'
+import { criticalOf } from './pert'
+import { gitLines, gitText } from './gitlog'
+import { PALETTES, fitDashboard } from './svg'
 import { LEGEND, TERM, cellStyle, colsOf, laneColor, runsOf, toneStyle, wrapCols } from './term'
 import type { View } from './graph'
 
@@ -249,7 +251,15 @@ test('外觀：/agent-flow-theme 依序切換或直接指定，reset 不會清�
   expect(await source()).toContain('工期尺寸線')
   expect(await run('agent-flow-theme')).toBe('Agent Flow 外觀：標準 Git 分支圖')
   expect(await source()).toContain('每條分支一種顏色')
+  expect(await run('agent-flow-theme')).toBe('Agent Flow 外觀：字元圖')
+  expect(await run('agent-flow-theme')).toBe('Agent Flow 外觀：要徑圖')
+  expect(await run('agent-flow-theme')).toBe('Agent Flow 外觀：電路板')
   expect(await run('agent-flow-theme')).toBe('Agent Flow 外觀：公文會簽')
+  expect(await run('agent-flow-theme', 'gitlog')).toBe('Agent Flow 外觀：字元圖')
+  expect(await run('agent-flow-theme', '要徑圖')).toBe('Agent Flow 外觀：要徑圖')
+  expect(await run('agent-flow-theme', 'pcb')).toBe('Agent Flow 外觀：電路板')
+  expect(await run('agent-flow-theme', 'git')).toBe('Agent Flow 外觀：標準 Git 分支圖')
+  expect(await run('agent-flow-theme', '彩虹')).toMatch(/字元圖、要徑圖、電路板/)
   expect(await run('agent-flow-theme', '藍晒圖')).toBe('Agent Flow 外觀：藍晒圖')
   expect(await run('agent-flow-theme', 'standard')).toBe('Agent Flow 外觀：標準 Git 分支圖')
   expect(await run('agent-flow-theme', '公文')).toBe('Agent Flow 外觀：公文會簽')
@@ -259,14 +269,14 @@ test('外觀：/agent-flow-theme 依序切換或直接指定，reset 不會清�
   expect(await source()).toContain('工期尺寸線')
 })
 
-test('三套外觀都有深淺兩組色票，字不小於 12px，只用純向量', async ($, on) => {
+test('六套外觀都有深淺兩組色票，字不小於 12px，只用純向量', async ($, on) => {
   engine(on, () => 1_000)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: '讀', status: 'in_progress' }], scope: 'first_task' })
   await $.agent.spawn(spawn('找'))
   await $.agent.spawn(spawn('停', undefined, 'Plan'))
   await $.agent.report(report('a2', 'stopped', '使用者停止'))
-  for (const look of ['公文', '藍晒圖', '標準']) {
+  for (const look of ['公文', '藍晒圖', '標準', '字元圖', '要徑圖', '電路板']) {
     await $.command.run({ command: 'agent-flow-theme', args: look } as never)
     for (const cols of [60, 100, 150]) {
       const ui = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: cols }, surface: 'desktop' })
@@ -327,6 +337,27 @@ test('全部完成：每套外觀各有一次收尾，結算只出現一次', as
   expect((await source()).s).toMatch(/<svg [^>]*style="animation: negative 1\.6s/)
   await $.command.run({ command: 'agent-flow-theme', args: '標準' } as never)
   expect((await source()).s).toContain('animation: grow')
+  await $.command.run({ command: 'agent-flow-theme', args: '電路板' } as never)
+  expect((await source()).s).toContain('animation: power')
+  await $.command.run({ command: 'agent-flow-theme', args: '字元圖' } as never)
+  const gitlog = (await source()).s
+  expect(gitlog).toMatch(/>[^<]*\$ </)
+  expect(gitlog).not.toContain('infinite')
+  await $.command.run({ command: 'agent-flow-theme', args: '要徑圖' } as never)
+  const pert = (await source()).s
+  expect(pert).toContain('總用時')
+  expect(pert).toMatch(/class="s-mark" stroke-width="3\.4"[^>]*animation: draw/)
+})
+
+test('電路板：焊點只給回報、LED 只給執行中、跨線走底層打過孔', () => {
+  const v = { ...view([agent('b', 1_000), agent('c', 2_000, 6_000), agent('d', 3_000, 7_000, 'failed')]), theme: 'pcb' as const }
+  const s = fitDashboard(v, 1200, 900, 1).source
+  const graph = s.slice(s.indexOf('data-part="graph"'), s.indexOf('data-part="graph-end"'))
+  expect(graph).toContain('class="f-led')
+  expect(graph.match(/<circle[^>]*class="f-mark"/g)).toHaveLength(1)
+  expect(graph).toContain('stroke-dasharray="7 4"')
+  expect(graph).toMatch(/>A1<\/text>/)
+  expect(graph).toMatch(/>U1<\/text>/)
 })
 
 test('空狀態：主幹起點、一句說明與完整圖例，不顯示 0%', async ($, on) => {
@@ -391,7 +422,7 @@ const crowded = (theme: View['theme'] = 'official', long = false): View => {
   }
   return { ...view(agents, tasks), now: 80_000, theme }
 }
-const THEME_LIST = ['official', 'blueprint', 'standard'] as const
+const THEME_LIST = ['official', 'blueprint', 'standard', 'gitlog', 'pert', 'pcb'] as const
 /** 畫布裡各區塊實際畫的範圍：巢狀 svg 的 y、高與 viewBox 的起點 */
 const boxesOf = (source: string) =>
   [...source.matchAll(/<svg x="[\d.-]+" y="([\d.-]+)" width="[\d.]+" height="([\d.]+)" viewBox="[\d.-]+ ([\d.-]+) /g)].map(m => ({ y: +m[1]!, h: +m[2]!, off: +m[3]! }))
@@ -719,6 +750,22 @@ const contrast = (a: string, b: string) => {
 const blend = (fg: string, bg: string, op: number) =>
   `#${[1, 3, 5].map(i => Math.round(op * parseInt(fg.slice(i, i + 2), 16) + (1 - op) * parseInt(bg.slice(i, i + 2), 16)).toString(16).padStart(2, '0')).join('')}`
 
+test('新外觀的色票對比：文字 ≥ 4.5、線與記號 ≥ 3', () => {
+  for (const t of ['gitlog', 'pert', 'pcb'] as const)
+    for (const mode of ['light', 'dark'] as const) {
+      const p = PALETTES[t][mode]
+      const bg = p.bg!
+      for (const k of ['ink', 'ink2', 'run', 'fail']) expect([t, mode, k, contrast(p[k]!, bg) >= 4.5]).toEqual([t, mode, k, true])
+      if (t === 'gitlog') expect(contrast(p.failtx!, p.failbg!)).toBeGreaterThanOrEqual(4.5)
+      // 字元圖的綠條（grid）也是字的底：線與記號在綠條上也要 3:1
+      if (t === 'gitlog') for (const k of ['mute', 'l1', 'l2', 'l3', 'l4']) expect([mode, k, contrast(p[k]!, p.grid!) >= 3]).toEqual([mode, k, true])
+      for (const k of ['mute', 'mark', 'l0', 'l1', 'l2', 'l3', 'l4', 'led', ...(t === 'pcb' ? ['grid'] : [])]) {
+        if (p[k] === undefined) continue
+        expect([t, mode, k, contrast(p[k]!, bg) >= 3]).toEqual([t, mode, k, true])
+      }
+    }
+})
+
 test('三套外觀都替分支上色：同時開著的分支各一色，失敗與停止改用狀態色', async ($, on) => {
   engine(on, () => 1_000)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
@@ -834,7 +881,14 @@ test('終端機跟著外觀上色：公文朱紅只給回報、藍晒圖還在�
   expect(TERM.standard.lanes).not.toContain('error')
 
   // 相鄰同樣子的格子併成一段，拼回去還是原本的線
-  for (const look of ['official', 'blueprint', 'standard'] as const) for (const r of rows(look)) expect(runsOf(look, r.cells).map(p => p.text).join('')).toBe(r.graph)
+  for (const look of ['official', 'blueprint', 'standard', 'gitlog', 'pert', 'pcb'] as const) for (const r of rows(look)) expect(runsOf(look, r.cells).map(p => p.text).join('')).toBe(r.graph)
+
+  // 字元圖跟標準一樣每條分支一色；要徑圖的分支不上色；電路板的走線一律綠
+  expect(cellStyle('gitlog', cell(spawnOf(rows('gitlog'), 'p'), '╯')).color).toBe('#a371f7')
+  expect(cellStyle('pert', cell(spawnOf(rows('pert'), 'p'), '╯')).color).toBeUndefined()
+  expect(cellStyle('pcb', cell(spawnOf(rows('pcb'), 'p'), '╯')).color).toBe('#4caf50')
+  expect(fail(rows('pert')).label).toMatch(/^探索 中斷/)
+  expect(merge(rows('pert')).label).toMatch(/^探索 交回/)
 
   // 圖例跟著外觀換說法
   expect(LEGEND.official).toContain('退件＝失敗')
@@ -905,4 +959,223 @@ test('終端機的主幹不會斷：主幹那一格永遠是線，點畫在旁�
   }
   expect(rows.find(r => r.label.startsWith('1 甲'))?.graph.startsWith('├●')).toBe(true)
   expect(rows.find(r => r.label.startsWith('2 乙'))?.graph.startsWith('├◉')).toBe(true)
+})
+
+test('要徑：每批最晚交回的那條是要徑，孫代理跟著父代理，其他標浮時；還在跑的那批暫定', () => {
+  const list = [
+    agent('x', 0, 10_000), agent('y', 500, 4_000), agent('z', 1_000, 6_000, 'failed'),
+    agent('w', 2_000, 9_000, 'completed', 'x'),
+    agent('p', 20_000), agent('q', 21_000, 25_000),
+  ]
+  list.forEach(a => (a.description = a.id))
+  const c = criticalOf(list, 30_000)
+  expect([...c.crit].sort()).toEqual(['w', 'x'])
+  expect([...c.tentative]).toEqual(['p'])
+  expect(c.slack.get('y')).toBe(6_000)
+  expect(c.slack.has('z')).toBe(false)
+  expect(c.slack.has('q')).toBe(false)
+  expect(c.latest).toEqual(['p'])
+  expect(criticalOf([], 0)).toEqual({ crit: new Set(), tentative: new Set(), slack: new Map(), latest: [] })
+  expect(() => criticalOf([agent('m', 0, 3_000), agent('g', 1_000, 5_000, 'completed', 'm')], 9_000)).not.toThrow()
+})
+
+test('要徑圖：主幹與要徑用要徑色、事件圈有編號、浮時寫在標籤，暫定要徑是虛線', () => {
+  const list = [
+    agent('x', 0, 10_000), agent('y', 500, 4_000), agent('z', 1_000, 6_000, 'failed'),
+    agent('w', 2_000, 9_000, 'completed', 'x'),
+    agent('p', 20_000), agent('q', 21_000, 25_000),
+  ]
+  list.forEach(a => (a.description = a.id))
+  const v = { ...view(list), now: 30_000, theme: 'pert' as const }
+  const source = fitDashboard(v, 1200, 900, 1).source
+  const graph = source.slice(source.indexOf('data-part="graph"'), source.indexOf('data-part="graph-end"'))
+  expect(graph).toMatch(/class="s-mark" stroke-width="3\.4"/)
+  expect(graph).toMatch(/stroke-dasharray="6 4"[^>]*class="s-mark"|class="s-mark"[^>]*stroke-dasharray="6 4"/)
+  expect(graph).toMatch(/>1<\/text>/)
+  expect(graph).toContain('浮時 6s')
+  expect(graph).toContain('· 要徑')
+  expect(source).toContain('拖住這一批的是：p')
+  expect(fitDashboard(v, 480, 900, 1).source).not.toContain('拖住這一批')
+  expect(fitDashboard({ ...v, agents: [] }, 1200, 900, 1).source).not.toContain('拖住這一批')
+})
+
+test('字元圖：相鄰車道一列連接、隔車道兩列連接走底線、失敗停止不接回、孫代理合回父分支', () => {
+  const lines = (v: View) => gitLines(buildGraph(v), { cap: 9, folded: [] }).map(gitText)
+  expect(lines(view([agent('a', 1_000, 5_000)]))).toEqual(['*', '|\\', '| *', '|/', '*'])
+  expect(lines(view([agent('b', 1_000), agent('c', 2_000, 3_000)]))).toEqual(['| █', '* |', '|\\|', '| |\\', '| | *', '|_|/', '|/|', '| *', '|/', '*'])
+  expect(lines(view([agent('b', 1_000, 2_000), agent('c', 1_500, 3_000)]))).toContain('|\\_')
+  expect(lines(view([agent('f', 1_000, 2_000, 'failed')]))).toEqual(['| !', '| *', '|/', '*'])
+  const nest = lines(view([agent('p', 1_000, 9_000), agent('k', 2_000, 5_000, 'completed', 'p')]))
+  expect(nest.slice(0, 5)).toEqual(['*', '|\\', '| *', '| |\\', '| | *'])
+  const late = lines(view([agent('p', 1_000, 3_000), agent('k', 2_000, 5_000, 'completed', 'p')]))
+  expect(late[0]).toBe('*')
+  const many = view(['a', 'b', 'c', 'd'].map((id, i) => agent(id, 1_000 + i)))
+  expect(Math.max(...gitLines(buildGraph(many), { cap: 2, folded: [] }).flatMap(l => l.cells.map((c, i) => (c.ch === ' ' ? 0 : i))))).toBeLessThanOrEqual(4)
+})
+
+test('字元圖：分支是一格一格的字元、每條車道一色、失敗反白或紅字、空狀態仍有起點', () => {
+  const v = { ...view([agent('b', 1_000), agent('c', 2_000, 3_000), agent('d', 2_500, 4_000, 'failed')]), theme: 'gitlog' as const }
+  const s = fitDashboard(v, 1200, 900, 1).source
+  const graph = s.slice(s.indexOf('data-part="graph"'), s.indexOf('data-part="graph-end"'))
+  expect(graph).toMatch(/class="f-l1"[^>]*>\|<\/text>/)
+  expect(graph).toMatch(/>\\<\/text>/)
+  expect(graph).toContain('class="run-tail"')
+  expect(graph).toContain('f-failbg')
+  expect(s).toContain(`font-family="Menlo`)
+  expect(s).toContain('# 分支')
+  const withTask = { ...v, tasks: [{ id: '1', subject: '讀', status: 'in_progress', source: 'plan', startedAt: 0 } as Task] }
+  expect(fitDashboard(withTask, 1200, 900, 1).source).toContain('[&gt;]')
+  const empty = fitDashboard({ ...view([]), theme: 'gitlog' }, 1200, 900, 1).source
+  expect(empty).toMatch(/>\*<\/text>/)
+  // 併欄：併進最右一欄的車道用淡墨，字元不畫出分支圖的寬度
+  const many = { ...view(Array.from({ length: 16 }, (_, i) => agent(`m${i}`, 1_000 + i))), theme: 'gitlog' as const }
+  const narrow = fitDashboard(many, 480, 900, 1).source
+  const ng = narrow.slice(narrow.indexOf('data-part="graph"'), narrow.indexOf('data-part="graph-end"'))
+  expect(ng).toContain('最右一條分支併了')
+  expect(ng).toMatch(/class="f-mute"[^>]*>[^<]*\|[^<]*<\/text>/)
+})
+
+test('新外觀的分支色：字元圖每條車道一色，要徑圖與電路板的分支同色（靠位置與線型分）', async ($, on) => {
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  for (const d of ['甲', '乙', '丙']) await $.agent.spawn(spawn(d))
+  for (const look of ['字元圖', '要徑圖', '電路板']) {
+    await $.command.run({ command: 'agent-flow-theme', args: look } as never)
+    const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    const source = String((await ui.find({ type: 'Svg' }))?.props.source)
+    for (const mode of [/:root \{ ([^}]*) \}/, /prefers-color-scheme: light\) \{ :root \{ ([^}]*) \}/]) {
+      const vars = source.match(mode)![1]!
+      const val = (k: string) => vars.match(new RegExp(`--${k}: (#[0-9a-f]{6})`))![1]!
+      const lanes = [1, 2, 3, 4].map(k => val(`l${k}`))
+      if (look === '字元圖') expect(new Set(lanes).size).toBe(4)
+      else expect(new Set(lanes).size).toBe(1)
+      if (look === '電路板') expect(lanes[0]).toBe(val('l0'))
+    }
+    // 字元圖：三個同時在跑的代理，游標方塊依派出先後是三種車道色
+    if (look === '字元圖') expect([...graphPart(source).matchAll(/class="run-tail"[^>]*><rect [^>]*class="f-(\w+)"/g)].map(m => m[1])).toEqual(['l1', 'l2', 'l3'])
+    await ui.unmount()
+  }
+})
+
+test('審查修正：要徑圖主幹上的節點用要徑色、整句描述優先、暫定的瓶頸寫明暫定', () => {
+  const list = [agent('x', 0, 10_000), agent('y', 500, 4_000), agent('p', 20_000), agent('q', 21_000, 25_000)]
+  list.forEach(a => (a.description = a.id))
+  list[2]!.description = '比對規則與實作並列出差異'
+  const v = { ...view(list), now: 30_000, theme: 'pert' as const }
+  const source = fitDashboard(v, 1200, 900, 1).source
+  const graph = source.slice(source.indexOf('data-part="graph"'), source.indexOf('data-part="graph-end"'))
+  // y 不在要徑上，但它的派出點在主幹（永遠是要徑）上：圈是要徑色
+  expect(graph).not.toMatch(/<circle cx="18" cy="[\d.]+" r="10\.5" class="f-bg s-ink"/)
+  // 描述完整，不為了「· 暫定要徑」註記被截掉
+  expect(graph).toContain('比對規則與實作並列出差異')
+  // 還在跑的那條是暫定的：瓶頸句寫明
+  expect(source).toContain('目前拖住這一批的是：比對規則與實作')
+  expect(source).toMatch(/（暫定）/)
+})
+
+test('審查修正：字元圖淺色的失敗不墊白塊、窄版圖例不在詞中間換行', () => {
+  const v = { ...view([agent('d', 2_500, 4_000, 'failed')]), theme: 'gitlog' as const }
+  const s = fitDashboard(v, 480, 900, 1).source
+  expect(s).toMatch(/prefers-color-scheme: light\) \{[^}]*\.f-failbg \{ fill-opacity: 0; \}/)
+  const legendLines = [...s.matchAll(/<text x="0" y="[\d.]+" class="f-ink2" font-size="12">(#?[^<]*)<\/text>/g)].map(m => m[1]!)
+  const legendText = legendLines.filter(l => /[█!x|*]/.test(l))
+  expect(legendText.length).toBeGreaterThan(1)
+  for (const l of legendText) expect(l).not.toMatch(/主幹＝主$|^session|每條$|^分支一色/)
+})
+
+test('小修：字元圖兩條都併進最右一欄的合併，摘要仍寫在合併下面', () => {
+  // 9 條一直在跑的分支把窄版的欄位佔滿，p 與它的子代理 k 都併進最右一欄（L 與 I 同一欄，沒有連接列）
+  const run = Array.from({ length: 9 }, (_, i) => agent(`a${i}`, 1_000 + i * 100))
+  const k = { ...agent('k', 3_000, 4_000, 'completed', 'p'), summary: '子代理的回報摘要' }
+  const v = { ...view([...run, agent('p', 2_000), k]), theme: 'gitlog' as const }
+  const s = fitDashboard(v, 480, 2000, 1).source
+  const graph = s.slice(s.indexOf('data-part="graph"'), s.indexOf('data-part="graph-end"'))
+  expect(graph).toContain('最右一條分支併了')
+  expect(graph).toContain('子代理的回報摘要')
+})
+
+test('小修：終端機的要徑圖只有主幹（要徑）是紅的，電路板失敗的走線仍是綠的', () => {
+  // 要徑圖：失敗跟畫布一樣是墨色，只加粗；停止變淡
+  expect(cellStyle('pert', { ch: '✗', lane: 1, mark: 'fail' })).toEqual({ bold: true })
+  expect(cellStyle('pert', { ch: '│', lane: 1, end: 'fail' })).not.toHaveProperty('color')
+  expect(toneStyle('pert', { tone: 'fail', lane: 1 })).toEqual({ bold: true })
+  expect(cellStyle('pert', { ch: '│', lane: 0 }).color).toBe('#d9534f')
+  // 電路板：只有 ✕ 是紅的，走線照樣是綠
+  expect(cellStyle('pcb', { ch: '✗', lane: 1, mark: 'fail' }).color).toBe('error')
+  expect(cellStyle('pcb', { ch: '│', lane: 1, end: 'fail' }).color).toBe('#4caf50')
+})
+
+test('小修：字元圖的回報欄依等寬字的寬度截斷，長英文描述不會碰到右邊的用時', () => {
+  // Menlo：英數 0.602 em、中文 1 em
+  const mono = (s: string, size: number) => [...s].reduce((w, ch) => w + (/[\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/.test(ch) ? 1 : 0.602), 0) * size
+  const long = { ...agent('d', 1_000, 61_000), description: 'analyze the dependency graph of every module in the repository and report cycles' }
+  const s = fitDashboard({ ...view([long]), theme: 'gitlog' as const }, 1200, 900, 1).source
+  const m = s.match(/<text x="([\d.]+)" y="([\d.]+)" class="f-ink" font-size="13"><tspan font-weight="700">([^<]*)<\/tspan><tspan class="f-ink2">([^<]*)<\/tspan>([^<]*)<\/text><text x="([\d.]+)"[^>]*text-anchor="end">([^<]*)<\/text>/)
+  expect(m).not.toBeNull()
+  const [, lx, , role, dot, desc, right, time] = m!
+  const end = Number(lx) + mono(`${role}${dot}${desc}`.replace(/&amp;/g, '&'), 13)
+  expect(desc).toContain('…')
+  expect(end).toBeLessThanOrEqual(Number(right) - mono(time!, 12) - 6)
+})
+
+test('小修：字元圖的現在列在代理執行時也寫出主 session 在處理（字元圖沒有主幹的流動亮光）', () => {
+  const v = { ...view([agent('b', 1_000)]), theme: 'gitlog' as const, main: { tool: '' } }
+  const s = fitDashboard(v, 1200, 900, 1).source
+  const graph = s.slice(s.indexOf('data-part="graph"'), s.indexOf('data-part="graph-end"'))
+  expect(graph).toMatch(/現在 · 1 個代理在跑 · 主 session [^<]+</)
+})
+
+test('小修：要徑看整條分支（含子代理）何時做完：父代理先回報、子代理還在跑時，那條才是暫定要徑', () => {
+  // x 0–10s、y 0–5s 已回報，但 y 派出的 k 到 30s 還在跑：拖住這一批的是 y → k，不是 x
+  const x = { ...agent('x', 0, 10_000), description: 'x' }
+  const y = { ...agent('y', 0, 5_000), description: 'y' }
+  const k = { ...agent('k', 1_000, undefined, 'running', 'y'), description: 'k' }
+  const cr = criticalOf([x, y, k], 30_000)
+  expect([...cr.crit]).toEqual(['y'])
+  expect([...cr.tentative]).toEqual(['k'])
+  expect(cr.slack.has('x')).toBe(false)
+  expect(cr.latest).toEqual(['y', 'k'])
+  // 全部結束後：浮時以整條分支做完的時間算（y 的分支做到 k 的 40s，x 浮時 30s）
+  const done = criticalOf([x, y, { ...k, status: 'completed' as const, endedAt: 40_000 }], 50_000)
+  expect([...done.crit].sort()).toEqual(['k', 'y'])
+  expect(done.slack.get('x')).toBe(30_000)
+})
+
+test('小修：電路板全部完成時只有走線通電，主幹上主 session 的流動亮光不跟著閃', () => {
+  const tasks = [{ id: '1', subject: '甲', status: 'completed', source: 'plan', startedAt: 500, doneAt: 9_000 } as Task]
+  const v = { ...view([agent('b', 1_000, 8_000)], tasks), now: 9_200, theme: 'pcb' as const, main: { tool: '' } }
+  const s = fitDashboard(v, 1200, 900, 1).source
+  const flow = s.match(/<path[^>]*main-flow[^>]*>/)?.[0] ?? ''
+  expect(flow).not.toBe('')
+  expect(flow).not.toContain('power')
+  expect(s).toMatch(/<path(?![^>]*main-flow)[^>]*animation: power/)
+})
+
+test('審查修正：長 session 沒有任務可收合時，六套外觀的 SVG 都在 Svg 的字數上限內（300 個代理）', () => {
+  // 一個一直在跑的代理，加上 300 個依序派出又回報的代理；沒有任務清單，所以沒有段可以收合
+  const named = (a: FlowAgent): FlowAgent => ({ ...a, description: `分析模組 ${a.id} 的相依關係與測試`, summary: '找到 3 個問題，已列出檔案與行號' })
+  const agents = [agent('long', 500), ...Array.from({ length: 300 }, (_, i) => agent(`s${i}`, 1_000 + i * 1_000, 1_000 + i * 1_000 + 800))].map(named)
+  const v = { ...view(agents), now: 310_000 }
+  for (const theme of THEME_LIST) {
+    const s = fitDashboard({ ...v, theme }, 1200, 900, 1).source
+    expect([theme, s.length < 120_000]).toEqual([theme, true])
+  }
+})
+
+test('審查修正：電路板的區塊標題框是絲印色（ink），跟 LED 外框、通電同一色', () => {
+  const v = { ...view([agent('b', 1_000)]), theme: 'pcb' as const }
+  const s = fitDashboard(v, 1200, 900, 1).source
+  const boxes = [...s.matchAll(/<rect x="0\.6" y="0\.6"[^>]*>/g)].map(m => m[0])
+  expect(boxes.length).toBeGreaterThan(0)
+  for (const b of boxes) expect(b).toContain('class="s-ink"')
+})
+
+test('審查修正：字元圖的任務、分支、回報都對齊報表紙的 20px 列', () => {
+  for (const w of [500, 800, 1200]) {
+    const fit = fitDashboard(crowded('gitlog'), w, 420, 1)
+    for (const x of fit.crops) {
+      expect([w, x.key, x.y % 20]).toEqual([w, x.key, 0])
+      for (const r of x.rows) expect([w, x.key, r % 20]).toEqual([w, x.key, 0])
+    }
+  }
 })

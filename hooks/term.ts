@@ -13,6 +13,12 @@ export const TERM: Record<Theme, { frame: string; ink?: string; seal?: string; l
   blueprint: { frame: '#4a86d8', ink: '#4a86d8', lanes: ['#4a86d8', '#2fb3bd', '#a371f7', '#4caf50', '#8c9b30'] },
   // 標準：每條分支一色，不用紅、粉紅與琥珀系（終端機的失敗紅、停止黃會撞色）
   standard: { frame: 'subtle', lanes: ['#4a90e2', '#a371f7', '#2fb3bd', '#8c9b30', '#4caf50'] },
+  // 字元圖：跟標準一樣每條分支一色
+  gitlog: { frame: 'subtle', lanes: ['#4a90e2', '#a371f7', '#2fb3bd', '#8c9b30', '#4caf50'] },
+  // 要徑圖：主幹是要徑色，分支不上色（終端機字色）
+  pert: { frame: 'subtle', lanes: ['#d9534f', '', '', '', ''] },
+  // 電路板：走線一律綠
+  pcb: { frame: 'subtle', lanes: ['#4caf50', '#4caf50', '#4caf50', '#4caf50', '#4caf50'] },
 }
 /** 分支色：0 是主幹，其餘四色依分支所在的欄輪流（4 條以內同時開著時一定不同色）；公文的主幹用終端機字色（回傳 undefined） */
 export const laneColor = (lane: number, t: Theme = 'standard'): string | undefined => TERM[t].lanes[lane === 0 ? 0 : 1 + ((lane - 1) % 4)] || undefined
@@ -20,11 +26,14 @@ export const laneColor = (lane: number, t: Theme = 'standard'): string | undefin
 /** 一格線條的樣子 */
 export function cellStyle(t: Theme, c: Cell): Style {
   if (c.lane === undefined) return {}
-  if (c.mark === 'fail') return t === 'official' ? { bold: true } : { color: 'error', bold: true }
-  if (c.mark === 'stop') return t === 'official' ? { dimColor: true } : { color: 'warning' }
-  // 公文、藍晒圖：最後失敗或停止的分支，整條線都用狀態色，跟畫布一樣（標準的畫布也是分支色線，這裡跟著不變）
-  if (c.end && t !== 'standard') {
-    if (t === 'official') return c.end === 'stop' ? { dimColor: true } : {}
+  // 公文與要徑圖的失敗、停止在畫布上是墨色：終端機只加粗或變淡，紅色留給公文的朱印與要徑圖的主幹
+  const inkEnds = t === 'official' || t === 'pert'
+  if (c.mark === 'fail') return inkEnds ? { bold: true } : { color: 'error', bold: true }
+  if (c.mark === 'stop') return inkEnds ? { dimColor: true } : { color: 'warning' }
+  // 公文、藍晒圖、要徑圖：最後失敗或停止的分支，整條線都用狀態色（標準、字元圖是分支色線，電路板的走線一律同色，這裡跟著不變）
+  const perLane = t === 'standard' || t === 'gitlog' || t === 'pcb'
+  if (c.end && !perLane) {
+    if (inkEnds) return c.end === 'stop' ? { dimColor: true } : {}
     return c.end === 'fail' ? { color: 'error' } : { color: 'warning' }
   }
   if (t === 'official') {
@@ -36,27 +45,30 @@ export function cellStyle(t: Theme, c: Cell): Style {
     const color = laneColor(c.lane, t)
     return c.live || c.lane === 0 || c.mark ? { color, bold: c.live || c.mark === 'run' } : { color, dimColor: true }
   }
-  return { color: laneColor(c.lane), bold: c.live || c.mark === 'run' }
+  const color = laneColor(c.lane, t)
+  return { ...(color ? { color } : {}), bold: c.live || c.mark === 'run' }
 }
 
 /** 標籤的樣子 */
 export function toneStyle(t: Theme, row: Pick<TextRow, 'tone' | 'lane'>): Style {
   const off = t === 'official'
+  const inkEnds = off || t === 'pert'
+  const perLane = t === 'standard' || t === 'gitlog'
   switch (row.tone) {
     case 'run':
-      return t === 'blueprint' ? { color: TERM.blueprint.ink, bold: true } : t === 'standard' && row.lane ? { color: laneColor(row.lane), bold: true } : { bold: true }
+      return t === 'blueprint' ? { color: TERM.blueprint.ink, bold: true } : perLane && row.lane ? { color: laneColor(row.lane, t), bold: true } : { bold: true }
     case 'fail':
-      return off ? { bold: true } : { color: 'error' }
+      return inkEnds ? { bold: true } : { color: 'error' }
     case 'stop':
-      return off ? { dimColor: true } : { color: 'warning' }
+      return inkEnds ? { dimColor: true } : { color: 'warning' }
     case 'seal':
-      return off ? { color: TERM.official.seal, bold: true } : t === 'standard' && row.lane ? { color: laneColor(row.lane) } : {}
+      return off ? { color: TERM.official.seal, bold: true } : perLane && row.lane ? { color: laneColor(row.lane, t) } : {}
     case 'dim':
       return { dimColor: true }
     case 'bold':
       return { bold: true }
     default:
-      return t === 'standard' && row.lane ? { color: laneColor(row.lane) } : {}
+      return perLane && row.lane ? { color: laneColor(row.lane, t) } : {}
   }
 }
 
@@ -77,6 +89,9 @@ export const LEGEND: Record<Theme, string> = {
   official: '最新的在最上面  ╰● 主 session（起點）  ├● 完成的任務  ├◉ 進行中的任務  ├─╯ 派出代理（每條分支一種顏色）  ├─╮ 朱紅＝回報（合併）  ✗ 退件＝失敗  ■ 撤回＝已停止（都不合回）',
   blueprint: '最新的在最上面  ╰● 主 session（起點）  ├● 完成的任務  ├◉ 進行中的任務  ├─╯ 派出代理  ├─╮ 回報（合併）  每條分支一種顏色：亮線＝還在跑、淡線＝已結束  ✗ 失敗  ■ 已停止（不合回）',
   standard: '最新的在最上面  ╰● 主 session（起點）  ├● 完成的任務  ├◉ 進行中的任務  ├─╯ 派出代理  ├─╮ 回報（合併）  每條分支一種顏色  ✗ 失敗  ■ 已停止（不合回）',
+  gitlog: '最新的在最上面  ╰● 主 session（起點）  ├● 完成的任務  ├◉ 進行中的任務  ├─╯ 派出代理  ├─╮ 回報（合併）  每條分支一種顏色  ✗ 失敗  ■ 已停止（不合回）',
+  pert: '最新的在最上面  ╰● 主 session（起點，主幹是要徑）  ├● 完成的任務  ├◉ 進行中的任務  ├─╯ 派出代理  ├─╮ 交回（合併）  ✗ 中斷＝失敗  ■ 停止（不合回）',
+  pcb: '最新的在最上面  ╰● 主 session（U1）  ├● 完成的任務  ├◉ 進行中的任務  ├─╯ 派出代理（走線）  ├─╮ 回報（焊點）  ✗ 失敗（斷路）  ■ 已停止（空焊）',
 }
 
 /** 終端機裡一個字佔幾格：中日韓文字與全形符號佔兩格 */
