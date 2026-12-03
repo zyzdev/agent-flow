@@ -26,12 +26,14 @@ export const laneColor = (lane: number, t: Theme = 'standard'): string | undefin
 /** 一格線條的樣子 */
 export function cellStyle(t: Theme, c: Cell): Style {
   if (c.lane === undefined) return {}
-  if (c.mark === 'fail') return t === 'official' ? { bold: true } : { color: 'error', bold: true }
-  if (c.mark === 'stop') return t === 'official' ? { dimColor: true } : { color: 'warning' }
-  // 公文、藍晒圖、要徑圖、電路板：最後失敗或停止的分支，整條線都用狀態色（標準與字元圖的畫布是分支色線，這裡跟著不變）
-  const perLane = t === 'standard' || t === 'gitlog'
+  // 公文與要徑圖的失敗、停止在畫布上是墨色：終端機只加粗或變淡，紅色留給公文的朱印與要徑圖的主幹
+  const inkEnds = t === 'official' || t === 'pert'
+  if (c.mark === 'fail') return inkEnds ? { bold: true } : { color: 'error', bold: true }
+  if (c.mark === 'stop') return inkEnds ? { dimColor: true } : { color: 'warning' }
+  // 公文、藍晒圖、要徑圖：最後失敗或停止的分支，整條線都用狀態色（標準、字元圖是分支色線，電路板的走線一律同色，這裡跟著不變）
+  const perLane = t === 'standard' || t === 'gitlog' || t === 'pcb'
   if (c.end && !perLane) {
-    if (t === 'official') return c.end === 'stop' ? { dimColor: true } : {}
+    if (inkEnds) return c.end === 'stop' ? { dimColor: true } : {}
     return c.end === 'fail' ? { color: 'error' } : { color: 'warning' }
   }
   if (t === 'official') {
@@ -50,14 +52,15 @@ export function cellStyle(t: Theme, c: Cell): Style {
 /** 標籤的樣子 */
 export function toneStyle(t: Theme, row: Pick<TextRow, 'tone' | 'lane'>): Style {
   const off = t === 'official'
+  const inkEnds = off || t === 'pert'
   const perLane = t === 'standard' || t === 'gitlog'
   switch (row.tone) {
     case 'run':
       return t === 'blueprint' ? { color: TERM.blueprint.ink, bold: true } : perLane && row.lane ? { color: laneColor(row.lane, t), bold: true } : { bold: true }
     case 'fail':
-      return off ? { bold: true } : { color: 'error' }
+      return inkEnds ? { bold: true } : { color: 'error' }
     case 'stop':
-      return off ? { dimColor: true } : { color: 'warning' }
+      return inkEnds ? { dimColor: true } : { color: 'warning' }
     case 'seal':
       return off ? { color: TERM.official.seal, bold: true } : perLane && row.lane ? { color: laneColor(row.lane, t) } : {}
     case 'dim':

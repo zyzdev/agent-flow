@@ -4,7 +4,7 @@
 // 用負的 animation-delay 接上每 2 秒的重畫，過了時效就畫最終狀態，閒置時整張靜止。純向量。
 import type { AgentStatus, FlowAgent, Task, TaskStatus, Theme } from '../types'
 
-import { EMPTY_NOTE, STATUS_WORD, TASK_WORD, buildFlow, buildGraph, clip, elapsed, esc, foldNote, headline, mainLabel, roleLegend, roleName, textW, wrapLines } from './graph'
+import { EMPTY_NOTE, LATIN_EM, MONO_EM, STATUS_WORD, TASK_WORD, buildFlow, buildGraph, clip, elapsed, esc, foldNote, headline, mainLabel, roleLegend, roleName, textW, wrapLines } from './graph'
 import type { Branch, Flow, Graph, Headline, View } from './graph'
 import { gitLines } from './gitlog'
 import type { GitLine } from './gitlog'
@@ -142,7 +142,9 @@ const mono = `font-family="${MONO_FONT}"`
 /** 等寬字的寬度估計（拉丁字 0.602 em） */
 const monoW = (s: string, size: number) => [...s].length * 0.602 * size
 /** 等寬字混中文的寬度：中文 1 em、其他 0.602 em */
-const mixW = (s: string, size: number) => textW(s, size) + [...s].filter(ch => textW(ch, 1) < 1).length * (0.602 - 0.56) * size
+const mixW = (s: string, size: number) => textW(s, size, MONO_EM)
+/** 量字用的英數字寬：字元圖整張是等寬字 */
+const em = (t: Theme) => (t === 'gitlog' ? MONO_EM : LATIN_EM)
 /** 只跳脫 XML 必要字元：字元圖要畫出反斜線（esc 會把它換成空白） */
 const raw = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 /** 電路板的絲印編號：代理依派出先後 A1、A2…（同時間依陣列順序） */
@@ -360,7 +362,7 @@ function staggers(g: Graph, now: number): Map<number, number> {
 /** 字元圖的列距、字級與字寬（等寬字 0.602 em） */
 const GL = { row: 20, ch: 15, label: 14, cw: 0.602 * 15 }
 
-function gitBlock(g: Graph, f: Flow, v: View, w: number, o: GraphOpts): Part {
+function gitBlock(g: Graph, v: View, w: number, o: GraphOpts): Part {
   const t: Theme = 'gitlog'
   const folded = g.foldable.slice(0, o.fold)
   const hidden = new Set<number>()
@@ -375,20 +377,18 @@ function gitBlock(g: Graph, f: Flow, v: View, w: number, o: GraphOpts): Part {
   const LX = TX + (2 * cap + 2) * GL.cw + 16
   const right = w
   const lines = gitLines(g, { cap, folded })
-  const runCls = 'f-ink'
   const fresh = staggers(g, v.now)
   const out: string[] = []
-  const back: string[] = []
   const tops: number[] = []
   // 每一列 20px，從 0 開始：跟報表紙的綠條對齊
   let y = 0
   if (cap < visMax) {
     const merged = vis.filter(b => b.lane >= cap).map(b => roleName(b.agent.type))
-    out.push(txt(TX, y + 14, clip(`最右一條分支併了 ${visMax - cap + 1} 條：${merged.join('、')}`, right - TX, 12), 'f-ink2', 12))
+    out.push(txt(TX, y + 14, clip(`最右一條分支併了 ${visMax - cap + 1} 條：${merged.join('、')}`, right - TX, 12, MONO_EM), 'f-ink2', 12))
     y += GL.row
   }
   const room = right - LX
-  const label = (x: number, yy: number, s: string, cls: string, weight = 400, size: number = GL.label) => txt(x, yy, clip(s, (right - x) * 0.93, size), cls, size, weight)
+  const label = (x: number, yy: number, s: string, cls: string, weight = 400, size: number = GL.label) => txt(x, yy, clip(s, right - x - 4, size, MONO_EM), cls, size, weight)
   const timeAt = (yy: number, s: string, cls: string, weight = 400) => txt(right, yy, s, cls, 12, weight, 'text-anchor="end"')
   const empty = !g.rows.length
   // 一行字元：每個字一個 <text>，依車道上色；併欄的車道用淡墨；█ 畫成方塊，失敗的 ! 墊 failbg
@@ -439,8 +439,9 @@ function gitBlock(g: Graph, f: Flow, v: View, w: number, o: GraphOpts): Part {
       }
     } else carry = undefined
     if (l.kind === 'now') {
+      // 字元圖沒有主幹的流動亮光：主 session 在處理就一定寫出來（跟終端機文字版一樣）
       const run = g.branches.filter(b => b.endRow === undefined).length
-      const what = run > 1 ? `${run} 個代理同時在跑` : run === 1 ? '1 個代理在跑' : v.main ? `主 session ${mainLabel(v.main)}` : ''
+      const what = [run > 1 ? `${run} 個代理同時在跑` : run === 1 ? '1 個代理在跑' : '', v.main ? `主 session ${mainLabel(v.main)}` : ''].filter(Boolean).join(' · ')
       parts.push(label(LX, by, `現在${what ? ` · ${what}` : ''}`, 'f-ink', 700))
     } else if (l.kind === 'origin') {
       parts.push(label(LX, by, v.main ? `主 session · ${mainLabel(v.main)}` : '主 session', 'f-ink2', 700))
@@ -451,9 +452,9 @@ function gitBlock(g: Graph, f: Flow, v: View, w: number, o: GraphOpts): Part {
         const task = row.task
         const doing = task.status === 'in_progress'
         const time = task.startedAt ? elapsed(task.startedAt, task.doneAt ?? Math.max(v.now, task.startedAt)) : ''
-        const tw = time ? textW(doing ? `進行中 ${time}` : time, 12) + 14 : 0
-        parts.push(txt(LX, by, clip(`${row.num}、${task.subject}`, (room - tw) * 0.93, GL.label), doing ? 'f-ink' : 'f-ink2', GL.label, 700))
-        if (time) parts.push(timeAt(by, doing ? `進行中 ${time}` : time, doing ? runCls : 'f-ink2', doing ? 700 : 400))
+        const tw = time ? textW(doing ? `進行中 ${time}` : time, 12, MONO_EM) + 14 : 0
+        parts.push(txt(LX, by, clip(`${row.num}、${task.subject}`, room - tw, GL.label, MONO_EM), doing ? 'f-ink' : 'f-ink2', GL.label, 700))
+        if (time) parts.push(timeAt(by, doing ? `進行中 ${time}` : time, doing ? 'f-ink' : 'f-ink2', doing ? 700 : 400))
       } else {
         const a = row.agent
         const b = g.byId.get(a.id)
@@ -461,11 +462,11 @@ function gitBlock(g: Graph, f: Flow, v: View, w: number, o: GraphOpts): Part {
         const x = LX + indent
         const who = `${roleName(a.type)} · ${a.description}`
         const time = a.status === 'running' ? `執行中 ${agentTime(a, v.now)}` : agentTime(a, v.now)
-        const tw = textW(time, 12) + 14
-        const fit = (s: string) => clip(s, (right - x - tw) * 0.93, GL.label)
+        const tw = textW(time, 12, MONO_EM) + 14
+        const fit = (s: string) => clip(s, right - x - tw, GL.label, MONO_EM)
         if (row.kind === 'spawn') {
           parts.push(txt(x, by, fit(who), 'f-ink', GL.label))
-          parts.push(timeAt(by, time, a.status === 'running' ? runCls : 'f-ink2', a.status === 'running' ? 700 : 400))
+          parts.push(timeAt(by, time, a.status === 'running' ? 'f-ink' : 'f-ink2', a.status === 'running' ? 700 : 400))
         } else if (a.status === 'completed') {
           parts.push(txt(x, by, fit(`合併 ${who}`), 'f-ink', GL.label, 700))
           parts.push(timeAt(by, time, 'f-ink2'))
@@ -484,11 +485,9 @@ function gitBlock(g: Graph, f: Flow, v: View, w: number, o: GraphOpts): Part {
   })
   let lastY = y + lines.length * GL.row
   if (empty) {
-    wrapLines(EMPTY_NOTE, right - TX - 4, 13, 3).forEach((l, k) => out.push(txt(TX, lastY + 16 + k * 19, l, 'f-ink2', 13)))
+    wrapLines(EMPTY_NOTE, right - TX - 4, 13, 3, MONO_EM).forEach((l, k) => out.push(txt(TX, lastY + 16 + k * 19, l, 'f-ink2', 13)))
     lastY += 16 + 2 * 19 + 8
   }
-  void f
-  void back
   return { body: `<g data-part="graph">${out.join('')}</g><g data-part="graph-end"/>`, h: lastY + 14, stops: [...new Set(tops)] }
 }
 
@@ -842,7 +841,8 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
     const power = `power ${ONE_SHOT}s ${EASE} ${n(-doneAge)}s both`
     for (let i = 0; i < lines.length; i++) {
       lines[i] = lines[i]!.replace(/<path ([^>]*?)\/>/g, (m, attrs: string) =>
-        attrs.includes('style="animation: ') ? `<path ${attrs.replace('style="animation: ', `style="animation: ${power}, `)}/>` : `<path ${attrs} style="animation: ${power}"/>`,
+        // 主幹上主 session 的流動亮光不是走線，不通電
+        attrs.includes('main-flow') ? m : attrs.includes('style="animation: ') ? `<path ${attrs.replace('style="animation: ', `style="animation: ${power}, `)}/>` : `<path ${attrs} style="animation: ${power}"/>`,
       )
     }
   }
@@ -851,19 +851,19 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
 }
 
 /** 分支圖區塊：字元圖畫字元，其他外觀畫幾何線 */
-const branchBlock = (g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpts): Part => (t === 'gitlog' ? gitBlock(g, f, v, w, o) : graphBlock(g, f, v, t, w, o))
+const branchBlock = (g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpts): Part => (t === 'gitlog' ? gitBlock(g, v, w, o) : graphBlock(g, f, v, t, w, o))
 
 // ---------- 現況 ----------
 
-function metaLines(meta: string, w: number): string[] {
+function metaLines(meta: string, w: number, latin = LATIN_EM): string[] {
   const parts = meta.split(' · ')
   const lines: string[] = []
   for (const p of parts) {
     const cur = lines[lines.length - 1]
-    if (cur !== undefined && textW(`${cur} · ${p}`, 13) <= w) lines[lines.length - 1] = `${cur} · ${p}`
+    if (cur !== undefined && textW(`${cur} · ${p}`, 13, latin) <= w) lines[lines.length - 1] = `${cur} · ${p}`
     else lines.push(p)
   }
-  return lines.length <= 2 && lines.every(l => textW(l, 13) <= w) ? lines : wrapLines(meta, w, 13, 2)
+  return lines.length <= 2 && lines.every(l => textW(l, 13, latin) <= w) ? lines : wrapLines(meta, w, 13, 2, latin)
 }
 
 function band(hl: Headline, f: Flow, v: View, t: Theme, w: number, narrow: boolean, wide = false): Part {
@@ -903,7 +903,7 @@ function band(hl: Headline, f: Flow, v: View, t: Theme, w: number, narrow: boole
   // 窄版只留 $ ，不讓路徑把標題擠成兩行
   const prompt = t === 'gitlog' ? (narrow ? '$ ' : `~/${v.place || 'agent-flow'} $ `) : ''
   const promptW = prompt ? mixW(prompt, size) : 0
-  const tl = wrapLines(title, w - sealW - promptW, size, 2)
+  const tl = wrapLines(title, w - sealW - promptW, size, 2, em(t))
   const titleBody =
     (prompt ? txt(0, y + size, prompt, 'f-ink2', size, 700) : '') +
     tl.map((l, k) => txt(promptW, y + size + k * size * 1.35, l, 'f-ink', size, 700, head(t))).join('')
@@ -912,7 +912,7 @@ function band(hl: Headline, f: Flow, v: View, t: Theme, w: number, narrow: boole
   // 公文：簽於哪個專案，靠右寫在第一行中繼資訊的同一行
   const field = t === 'official' && !finale && v.place ? `簽於 ${v.place}` : ''
   const fieldW = field ? textW(field, 12) + 24 : 0
-  metaLines(hl.meta, w - sealW - fieldW).forEach((l, k) => {
+  metaLines(hl.meta, w - sealW - fieldW, em(t)).forEach((l, k) => {
     out.push(txt(0, y + 15, l, 'f-ink2', 13))
     if (k === 0 && field) out.push(txt(w, y + 15, field, 'f-ink2', 12, 400, `text-anchor="end" ${head(t)}`))
     y += 20
@@ -921,7 +921,7 @@ function band(hl: Headline, f: Flow, v: View, t: Theme, w: number, narrow: boole
     y += 4
     const tone = hl.alert.tone
     const cls = tone === 'fail' ? 'f-fail' : 'f-stop'
-    const ls = wrapLines(hl.alert.text, w - 26, 13, narrow ? 2 : 1)
+    const ls = wrapLines(hl.alert.text, w - 26, 13, narrow ? 2 : 1, em(t))
     out.push(
       t === 'official'
         ? chip(0, y + 1, tone === 'fail' ? '退件' : '撤回', tone, t)
@@ -930,7 +930,7 @@ function band(hl: Headline, f: Flow, v: View, t: Theme, w: number, narrow: boole
     const lx = t === 'official' ? 40 : 24
     // 字元圖的失敗：墊 failbg（淺色紅字、深色反白）
     const rev = t === 'gitlog' && tone === 'fail'
-    wrapLines(hl.alert.text, w - lx, 13, narrow ? 2 : 1).forEach((l, k) =>
+    wrapLines(hl.alert.text, w - lx, 13, narrow ? 2 : 1, em(t)).forEach((l, k) =>
       out.push(rev ? `<rect x="${lx - 3}" y="${n(y + 1 + k * 19)}" width="${n(mixW(l, 13) + 6)}" height="18" class="f-failbg"/>${txt(lx, y + 15 + k * 19, l, 'f-failtx', 13, 700)}` : txt(lx, y + 15 + k * 19, l, cls, 13, 700)),
     )
     y += 20 + (ls.length - 1) * 19
@@ -974,7 +974,7 @@ function tasksBlock(v: View, t: Theme, w: number, cols: number): Part {
     stops.push(y0)
     const num = t === 'official' ? `${NUMERALS[i] ?? i + 1}、` : t === 'pcb' ? `TP${i + 1}` : `${i + 1}`
     const nw = t === 'official' ? textW(num, 14) : t === 'pcb' ? monoW(num, 12) + 8 : t === 'pert' ? 6 : t === 'gitlog' ? monoW(num, 14) + 34 + 8 - 22 : 20
-    const ls = wrapLines(task.subject, cw - 24 - nw, 14, 2)
+    const ls = wrapLines(task.subject, cw - 24 - nw, 14, 2, em(t))
     const cls = task.status === 'in_progress' ? 'f-ink' : 'f-ink2'
     const weight = task.status === 'in_progress' ? 700 : 400
     if (t === 'gitlog') {
@@ -1005,7 +1005,7 @@ function resultsBlock(f: Flow, v: View, t: Theme, w: number, maxItems: number): 
   const grid = t === 'gitlog'
   let y = st.h
   if (!ended.length) {
-    wrapLines('代理回報後，摘要與失敗原因會列在這裡。', w, 13, 3).forEach((l, k) => out.push(txt(0, y + 14 + k * 19, l, 'f-ink2', 13)))
+    wrapLines('代理回報後，摘要與失敗原因會列在這裡。', w, 13, 3, em(t)).forEach((l, k) => out.push(txt(0, y + 14 + k * 19, l, 'f-ink2', 13)))
     return { body: out.join(''), h: y + 50 }
   }
   for (const a of ended.slice(0, maxItems)) {
@@ -1023,10 +1023,10 @@ function resultsBlock(f: Flow, v: View, t: Theme, w: number, maxItems: number): 
     if (id) out.push(txt(24, y + 14, id, 'f-ink2', 12, 700, mono))
     const lx = t === 'official' ? 42 : t === 'pert' ? 0 : t === 'gitlog' ? 34 : 24 + (id ? monoW(id, 12) + 7 : 0)
     const time = agentTime(a, v.now)
-    const tw = textW(time, 12) + 10
+    const tw = textW(time, 12, em(t)) + 10
     const role = roleName(a.type)
-    const roleW = textW(`${role} · `, 13)
-    out.push(`<text x="${lx}" y="${n(y + 14)}" class="f-ink" font-size="13"><tspan font-weight="700">${esc(role)}</tspan><tspan class="f-ink2"> · </tspan>${esc(clip(a.description, w - lx - roleW - tw, 13))}</text>`)
+    const roleW = textW(`${role} · `, 13, em(t))
+    out.push(`<text x="${lx}" y="${n(y + 14)}" class="f-ink" font-size="13"><tspan font-weight="700">${esc(role)}</tspan><tspan class="f-ink2"> · </tspan>${esc(clip(a.description, w - lx - roleW - tw, 13, em(t)))}</text>`)
     const onPath = !!cr && (cr.crit.has(a.id) || cr.tentative.has(a.id))
     out.push(txt(w, y + 14, time, onPath ? 'f-mark' : 'f-ink2', 12, onPath ? 700 : 400, 'text-anchor="end"'))
     y += grid ? 20 : 22
@@ -1034,7 +1034,7 @@ function resultsBlock(f: Flow, v: View, t: Theme, w: number, maxItems: number): 
     const lead = t === 'pert' && a.status !== 'completed' ? (a.status === 'failed' ? '中斷：' : '停止：') : ''
     const why = a.summary || lead ? `${lead}${a.summary ?? ''}` : ''
     if (why) {
-      const ls = wrapLines(why, w - lx, 12, a.status === 'completed' ? 3 : 2)
+      const ls = wrapLines(why, w - lx, 12, a.status === 'completed' ? 3 : 2, em(t))
       const cls = a.status === 'failed' ? 'f-fail' : a.status === 'stopped' ? 'f-stop' : 'f-ink2'
       const body = ls.map((l, k) => txt(lx, y + (grid ? 14 + k * 20 : 12 + k * 17), l, cls, 12)).join('')
       const age = ageOf(v.now, a.endedAt)
@@ -1168,7 +1168,7 @@ function legend(v: View, t: Theme, w: number): Part {
     const lines: string[] = ['角色']
     for (const r of roles) {
       const cur = lines[lines.length - 1] ?? ''
-      if (textW(`${cur}　${r}`, 12) > w) lines.push(r)
+      if (textW(`${cur}　${r}`, 12, em(t)) > w) lines.push(r)
       else lines[lines.length - 1] = `${cur}　${r}`
     }
     for (const l of lines) {

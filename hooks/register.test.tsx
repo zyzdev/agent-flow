@@ -1083,6 +1083,74 @@ test('審查修正：字元圖淺色的失敗不墊白塊、窄版圖例不在�
   for (const l of legendText) expect(l).not.toMatch(/主幹＝主$|^session|每條$|^分支一色/)
 })
 
+test('小修：字元圖兩條都併進最右一欄的合併，摘要仍寫在合併下面', () => {
+  // 9 條一直在跑的分支把窄版的欄位佔滿，p 與它的子代理 k 都併進最右一欄（L 與 I 同一欄，沒有連接列）
+  const run = Array.from({ length: 9 }, (_, i) => agent(`a${i}`, 1_000 + i * 100))
+  const k = { ...agent('k', 3_000, 4_000, 'completed', 'p'), summary: '子代理的回報摘要' }
+  const v = { ...view([...run, agent('p', 2_000), k]), theme: 'gitlog' as const }
+  const s = fitDashboard(v, 480, 2000, 1).source
+  const graph = s.slice(s.indexOf('data-part="graph"'), s.indexOf('data-part="graph-end"'))
+  expect(graph).toContain('最右一條分支併了')
+  expect(graph).toContain('子代理的回報摘要')
+})
+
+test('小修：終端機的要徑圖只有主幹（要徑）是紅的，電路板失敗的走線仍是綠的', () => {
+  // 要徑圖：失敗跟畫布一樣是墨色，只加粗；停止變淡
+  expect(cellStyle('pert', { ch: '✗', lane: 1, mark: 'fail' })).toEqual({ bold: true })
+  expect(cellStyle('pert', { ch: '│', lane: 1, end: 'fail' })).not.toHaveProperty('color')
+  expect(toneStyle('pert', { tone: 'fail', lane: 1 })).toEqual({ bold: true })
+  expect(cellStyle('pert', { ch: '│', lane: 0 }).color).toBe('#d9534f')
+  // 電路板：只有 ✕ 是紅的，走線照樣是綠
+  expect(cellStyle('pcb', { ch: '✗', lane: 1, mark: 'fail' }).color).toBe('error')
+  expect(cellStyle('pcb', { ch: '│', lane: 1, end: 'fail' }).color).toBe('#4caf50')
+})
+
+test('小修：字元圖的回報欄依等寬字的寬度截斷，長英文描述不會碰到右邊的用時', () => {
+  // Menlo：英數 0.602 em、中文 1 em
+  const mono = (s: string, size: number) => [...s].reduce((w, ch) => w + (/[\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/.test(ch) ? 1 : 0.602), 0) * size
+  const long = { ...agent('d', 1_000, 61_000), description: 'analyze the dependency graph of every module in the repository and report cycles' }
+  const s = fitDashboard({ ...view([long]), theme: 'gitlog' as const }, 1200, 900, 1).source
+  const m = s.match(/<text x="([\d.]+)" y="([\d.]+)" class="f-ink" font-size="13"><tspan font-weight="700">([^<]*)<\/tspan><tspan class="f-ink2">([^<]*)<\/tspan>([^<]*)<\/text><text x="([\d.]+)"[^>]*text-anchor="end">([^<]*)<\/text>/)
+  expect(m).not.toBeNull()
+  const [, lx, , role, dot, desc, right, time] = m!
+  const end = Number(lx) + mono(`${role}${dot}${desc}`.replace(/&amp;/g, '&'), 13)
+  expect(desc).toContain('…')
+  expect(end).toBeLessThanOrEqual(Number(right) - mono(time!, 12) - 6)
+})
+
+test('小修：字元圖的現在列在代理執行時也寫出主 session 在處理（字元圖沒有主幹的流動亮光）', () => {
+  const v = { ...view([agent('b', 1_000)]), theme: 'gitlog' as const, main: { tool: '' } }
+  const s = fitDashboard(v, 1200, 900, 1).source
+  const graph = s.slice(s.indexOf('data-part="graph"'), s.indexOf('data-part="graph-end"'))
+  expect(graph).toMatch(/現在 · 1 個代理在跑 · 主 session [^<]+</)
+})
+
+test('小修：要徑看整條分支（含子代理）何時做完：父代理先回報、子代理還在跑時，那條才是暫定要徑', () => {
+  // x 0–10s、y 0–5s 已回報，但 y 派出的 k 到 30s 還在跑：拖住這一批的是 y → k，不是 x
+  const x = { ...agent('x', 0, 10_000), description: 'x' }
+  const y = { ...agent('y', 0, 5_000), description: 'y' }
+  const k = { ...agent('k', 1_000, undefined, 'running', 'y'), description: 'k' }
+  const cr = criticalOf([x, y, k], 30_000)
+  expect([...cr.crit]).toEqual(['y'])
+  expect([...cr.tentative]).toEqual(['k'])
+  expect(cr.slack.has('x')).toBe(false)
+  expect(cr.latest).toEqual(['y', 'k'])
+  // 全部結束後：浮時以整條分支做完的時間算（y 的分支做到 k 的 40s，x 浮時 30s）
+  const done = criticalOf([x, y, { ...k, status: 'completed' as const, endedAt: 40_000 }], 50_000)
+  expect([...done.crit].sort()).toEqual(['k', 'y'])
+  expect(done.slack.get('x')).toBe(30_000)
+})
+
+test('小修：電路板全部完成時只有走線通電，主幹上主 session 的流動亮光不跟著閃', () => {
+  const tasks = [{ id: '1', subject: '甲', status: 'completed', source: 'plan', startedAt: 500, doneAt: 9_000 } as Task]
+  const v = { ...view([agent('b', 1_000, 8_000)], tasks), now: 9_200, theme: 'pcb' as const, main: { tool: '' } }
+  const s = fitDashboard(v, 1200, 900, 1).source
+  const flow = s.match(/<path[^>]*main-flow[^>]*>/)?.[0] ?? ''
+  expect(flow).not.toBe('')
+  expect(flow).not.toContain('power')
+  expect(s).toMatch(/<path(?![^>]*main-flow)[^>]*animation: power/)
+})
+
 test('審查修正：長 session 沒有任務可收合時，六套外觀的 SVG 都在 Svg 的字數上限內（300 個代理）', () => {
   // 一個一直在跑的代理，加上 300 個依序派出又回報的代理；沒有任務清單，所以沒有段可以收合
   const named = (a: FlowAgent): FlowAgent => ({ ...a, description: `分析模組 ${a.id} 的相依關係與測試`, summary: '找到 3 個問題，已列出檔案與行號' })

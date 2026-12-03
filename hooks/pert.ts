@@ -1,4 +1,4 @@
-// 要徑圖的純邏輯：同一個派它的人底下，時間有重疊的子代理算一批；每批最晚交回的那條是要徑，
+// 要徑圖的純邏輯：同一個派它的人底下，時間有重疊的子代理算一批；每批整條分支（含子孫代理）最晚做完的那條是要徑，
 // 還在跑的那批最晚的是「暫定要徑」。已全部結束的批次，非要徑而已回報的代理標浮時（還能晚多久而不拖到整批）。
 import type { FlowAgent } from '../types'
 
@@ -20,7 +20,28 @@ export function criticalOf(agents: FlowAgent[], now: number): Critical {
     const p = a.parentId && ids.has(a.parentId) && a.parentId !== a.id ? a.parentId : undefined
     kids.set(p, [...(kids.get(p) ?? []), a])
   }
-  const endOf = (a: FlowAgent) => (a.status === 'running' ? Math.max(now, a.startedAt) : Math.max(a.endedAt ?? a.startedAt, a.startedAt))
+  const ownEnd = (a: FlowAgent) => (a.status === 'running' ? Math.max(now, a.startedAt) : Math.max(a.endedAt ?? a.startedAt, a.startedAt))
+  /** 整條分支做完的時間：自己和所有子孫代理裡最晚的那個（子代理可能比派它的人晚結束） */
+  const reach = new Map<string, number>()
+  /** 這條分支（含子孫）還有代理在跑 */
+  const busy = new Map<string, boolean>()
+  const visit = (a: FlowAgent, path: Set<string>): void => {
+    if (reach.has(a.id) || path.has(a.id)) return
+    path.add(a.id)
+    let end = ownEnd(a)
+    let live = a.status === 'running'
+    for (const c of kids.get(a.id) ?? []) {
+      visit(c, path)
+      end = Math.max(end, reach.get(c.id) ?? ownEnd(c))
+      live = live || (busy.get(c.id) ?? c.status === 'running')
+    }
+    path.delete(a.id)
+    reach.set(a.id, end)
+    busy.set(a.id, live)
+  }
+  for (const a of agents) visit(a, new Set())
+  const endOf = (a: FlowAgent) => reach.get(a.id) ?? ownEnd(a)
+  const liveOf = (a: FlowAgent) => busy.get(a.id) ?? a.status === 'running'
 
   /** 依開始時間排，區間有重疊（遞移）就是同一批 */
   const batchesOf = (list: FlowAgent[]): FlowAgent[][] => {
@@ -40,7 +61,7 @@ export function criticalOf(agents: FlowAgent[], now: number): Critical {
     return out
   }
 
-  /** 一批裡的要徑：已回報或還在跑的候選中，結束最晚的那條 */
+  /** 一批裡的要徑：已回報或還在跑的候選中，整條分支做完最晚的那條 */
   const pickOf = (batch: FlowAgent[]): FlowAgent | undefined =>
     batch.filter(a => a.status === 'completed' || a.status === 'running').reduce<FlowAgent | undefined>((best, a) => (!best || endOf(a) > endOf(best) ? a : best), undefined)
 
@@ -55,7 +76,7 @@ export function criticalOf(agents: FlowAgent[], now: number): Critical {
       const pick = pickOf(batch)
       if (!pick) continue
       ;(pick.status === 'running' ? tentative : crit).add(pick.id)
-      if (!batch.some(a => a.status === 'running')) {
+      if (!batch.some(liveOf)) {
         const end = endOf(pick)
         for (const a of batch) if (a !== pick && a.status === 'completed') slack.set(a.id, end - endOf(a))
       }

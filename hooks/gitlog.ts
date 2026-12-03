@@ -100,6 +100,9 @@ export function gitLines(g: Graph, opts: { cap: number; folded: Segment[] }): Gi
         put(near, 2 * I + 1, '\\', b.lane)
         under(near, 2 * I + 2, 2 * L - 2, b.lane)
         out.push({ kind: 'link', cells: far }, { kind: 'link', cells: near })
+      } else {
+        // 兩條都併進最右一欄：沒有斜線可畫，仍留一列直線，合併摘要才有地方寫
+        out.push({ kind: 'link', cells: fill(older(r, b)) })
       }
       const c = fill(through(r))
       put(c, 2 * I, '*', b.into, 'commit')
