@@ -2,6 +2,30 @@
 
 Claude Code 的 mod：在對話旁開一個面板，即時畫出主 session 的任務、派出的代理（子代理、孫代理）和它們的回報。畫面怎麼讀、有哪些指令，見 [demo/intro.md](demo/intro.md)。
 
+目前版本：**0.2.0**（六套外觀：公文、藍晒圖、標準、字元圖、要徑圖、電路板）。
+
+## 安裝
+
+把收到的 `agent-flow.zip` 解壓到固定的位置（之後不要搬動，Claude Code 從這個資料夾讀外掛），例如 `~/claude-mods/agent-flow`，再執行：
+
+```sh
+claude plugin marketplace add ~/claude-mods/agent-flow
+claude plugin install agent-flow@agent-flow
+```
+
+重開 Claude Code 後生效，輸入 `/agent-flow` 打開面板。
+
+## 更新
+
+收到新版時，把新的 zip 解壓、覆蓋原本的資料夾，再執行：
+
+```sh
+claude plugin marketplace update agent-flow
+claude plugin update agent-flow@agent-flow
+```
+
+重開 Claude Code 後生效。Claude Code 依 `.claude-plugin/plugin.json` 的版本號判斷有沒有新版，所以每次發新版都要升版本號。
+
 ## 終端機需求
 
 在 Claude 桌面 app 裡，面板固定開在對話旁邊。在終端機裡，面板要同時符合兩個條件，才會停靠在對話旁邊：

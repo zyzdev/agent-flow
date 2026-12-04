@@ -78,7 +78,7 @@ web
 尚未決定：
 
 - 「另外 n 條」合併車道在各版面的實際門檻（規則已定，見上）。
-- 是否放上 GitHub 讓別人安裝（目前只在本機 marketplace `claude-mods-local`）。
+- 是否放上 GitHub 讓別人安裝（目前用 `git archive` 打包成 zip 分享，對方解壓後當成本機資料夾 marketplace `agent-flow` 安裝，步驟寫在 README）。
 
 ## Brand Commitments
 
