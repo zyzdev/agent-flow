@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agent Flow 介紹簡報</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap">
+<style>
+/* 版面：左側常駐 git log --graph 式目錄（一節一個提交、有小節的章是一條分支），右側一張往下捲的長頁，
+   截圖和它的表格、說明放在同一節。外觀沿用面板的公文會簽深色；截圖本身就是深色，所以整頁只做一套深色。 */
+:root {
+  color-scheme: dark;
+  --bg: #1d1b18;        /* 墨色底 */
+  --ink: #ede6d6;       /* 米白墨：標題、內文 */
+  --ink2: #b5ac9b;      /* 次要墨：圖說、表頭、目錄 */
+  --mute: #7b7366;      /* 淡墨：只給線與捲軸，不給字 */
+  --rule: #d98a78;      /* 框線紅：分隔與章標題底線 */
+  --hair: #3a352d;      /* 表格列線 */
+  --band: #2c2924;      /* 目錄目前節的底色帶、行內程式碼底 */
+  --mark: #ec5a40;      /* 朱紅：只給「回報」 */
+  --note: #ffd84d;
+  --scrim: rgb(14 13 11 / 0.88);  /* 放大檢視的底幕 */      /* 截圖標註的黃：只給編號 */
+  --l1: #8fb0e6; --l2: #7fc4a3; --l3: #d9a86a; --l4: #c3a0dc;  /* 分支色：靛青、松綠、赭石、紫棠 */
+
+  --serif: 'Songti TC', 'Noto Serif TC', 'PMingLiU', serif;
+  --sans: 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif;
+  --mono: Menlo, 'SF Mono', ui-monospace, monospace;
+
+  /* 字級以 1440×900 為準約 16px，投影到 1920×1080 約 21px */
+  font-size: clamp(14px, calc(0.75vw + 0.6vh), 24px);
+  --t-display: 3.4rem;
+  --t-h2: 2.4rem;
+  --t-h3: 1.7rem;
+  --t-lead: 1.55rem;
+  --t-body: 1.25rem;
+  --t-table: 1.15rem;
+  --t-small: 1.05rem;
+  --rail-w: clamp(240px, 19vw, 340px);
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--t-body);
+  line-height: 1.6;
+}
+::selection { background: var(--rule); color: var(--bg); }
+[hidden] { display: none !important; }
+* { box-sizing: border-box; scrollbar-color: var(--mute) transparent; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+
+.deck {
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  align-items: start;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* ── 目錄 ─────────────────────────────── */
+.rail {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2em;
+  padding-block: 4.5vh 3vh;
+  padding-right: 1.25rem;
+  border-right: 1px solid var(--rule);
+  font-size: clamp(12px, 1.6vh, 17px);
+}
+.rail-name {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.45em;
+  line-height: 1.3;
+}
+.rail .rail-toggle { display: none; }
+.log {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.log li {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  line-height: 1.75;
+  white-space: nowrap;
+}
+.log li:not(.band) { z-index: 1; }
+.g {
+  font-family: var(--mono);
+  white-space: pre;
+  flex: 0 0 4.4ch;
+  padding-left: 0.6ch;
+  color: var(--ink);
+}
+.g b { font-weight: 700; }
+.c1 { color: var(--l1); } .c2 { color: var(--l2); } .c3 { color: var(--l3); } .c4 { color: var(--l4); }
+.log a {
+  color: var(--ink2);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 0.5em;
+}
+.log a:hover { color: var(--ink); }
+.log a[aria-current="true"] { color: var(--ink); font-weight: 700; }
+.log .band {
+  position: absolute;
+  z-index: 0;
+  display: block;
+  left: 0; right: 0; top: 0;
+  height: 1.75em;
+  background: var(--band);
+  transform: translateY(0);
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.hint { margin: auto 0 0; color: var(--ink2); font-size: 0.95em; line-height: 1.45; }
+.rail-toggle {
+  place-items: center;
+  height: 2.4em;
+  padding: 0 0.8em;
+  font: inherit;
+  background: none;
+  color: var(--ink);
+  border: 1px solid var(--ink2);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+/* ── 內文 ─────────────────────────────── */
+main {
+  min-width: 0;
+  padding-inline: 3.6vw 1vw;
+  padding-block: 4.5vh 20vh;
+  display: flex;
+  flex-direction: column;
+  gap: 16vh;
+}
+.chapter, .cover {
+  display: flex;
+  flex-direction: column;
+  gap: 3.2vh;
+  max-width: 78rem;
+}
+.sub {
+  display: flex;
+  flex-direction: column;
+  gap: 3vh;
+  margin-top: 8vh;
+}
+[id] { scroll-margin-top: 4vh; }
+h1, h2, h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+h1 { font-size: var(--t-display); max-width: 22em; word-break: keep-all; }
+h2 {
+  font-size: var(--t-h2);
+  align-self: flex-start;
+  padding-bottom: 0.18em;
+  border-bottom: 2px solid var(--rule);
+}
+h3 { font-size: var(--t-h3); }
+h4 { margin: 0; font-size: var(--t-body); font-weight: 700; }
+p { margin: 0; }
+.lead { max-width: 40em; }
+.lead.big { font-size: var(--t-lead); line-height: 1.6; max-width: 28em; }
+ul.big {
+  list-style: none;
+  margin: 0;
+  padding-left: 1.6em;
+  font-size: var(--t-lead);
+  line-height: 1.55;
+  max-width: 28em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7em;
+}
+ul.big li { position: relative; }
+ul.big li::before {
+  content: "*";
+  position: absolute;
+  left: -1.6em;
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--lane, var(--ink));
+}
+ul.notes {
+  margin: 0;
+  padding-left: 1.1em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  max-width: 44em;
+}
+ul.notes li::marker { color: var(--rule); }
+.quiet { color: var(--ink2); font-size: var(--t-small); max-width: 52em; }
+strong { font-weight: 700; color: var(--ink); }
+.nobr { white-space: nowrap; }
+code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  background: var(--band);
+  padding: 0.05em 0.35em;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+/* 截圖與並排 */
+figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  min-width: 0;
+}
+figure img {
+  display: block;
+  align-self: flex-start;  /* figure 是直向 flex，預設會把圖拉滿寬度；限高後會變形 */
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 82vh;
+  border-radius: 2px;
+}
+.cover figure img, figure.short img { align-self: center; }
+.cover figure figcaption, figure.short figcaption { text-align: center; }
+figure.short img { max-height: 92vh; }  /* 使用者要求：這兩張盡量放寬，撐滿內容欄 */
+/* 封面：扣掉上邊距、標題、間距和圖說後，剩下的高度都給圖，讓標題、圖、圖說同在第一個畫面 */
+.cover figure img { max-height: calc(100vh - 7.7vh - var(--t-display) * 1.25 - 3.6rem); }
+figcaption { color: var(--ink2); font-size: var(--t-small); line-height: 1.45; }
+.synthetic { color: var(--ink2); white-space: nowrap; }
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 2fr);
+  gap: 2.6vw;
+  align-items: start;
+}
+.pair.portrait { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.pair.even { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.pair.even td:nth-child(2) { width: 40%; }
+.pair.blocks { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.pair > * { min-width: 0; }
+.alias { display: block; color: var(--ink2); font-size: 0.92em; }
+
+/* 表格 */
+.table-wrap { min-width: 0; overflow-x: auto; }
+table {
+  border-collapse: collapse;
+  font-size: var(--t-table);
+  line-height: 1.45;
+  width: 100%;
+}
+table.dense { font-size: var(--t-small); }
+th {
+  text-align: left;
+  font-weight: 700;
+  color: var(--ink2);
+  border-bottom: 1.5px solid var(--rule);
+  padding: 0.35em 0.7em 0.45em 0;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+td {
+  padding: 0.55em 0.7em 0.55em 0;
+  border-bottom: 1px solid var(--hair);
+  vertical-align: top;
+}
+tr:last-child td { border-bottom: 0; }
+td.k { color: var(--ink2); white-space: nowrap; }
+td.k strong { color: var(--ink); }
+td.num { width: 1%; }
+.n {
+  display: inline-grid;
+  place-items: center;
+  width: 1.55em;
+  height: 1.55em;
+  border-radius: 50%;
+  background: var(--note);
+  color: var(--bg);
+  font-weight: 700;
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 公文會簽的印：朱紅只給回報 */
+.stamp {
+  display: inline-block;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 0.82em;
+  line-height: 1.25;
+  padding: 0.02em 0.28em;
+  border-radius: 2.5px;
+  transform: rotate(-3deg);
+  margin-inline: 0.1em;
+}
+.stamp.ok { background: var(--mark); color: var(--bg); }
+.stamp.rej { border: 1.5px solid var(--ink); color: var(--ink); }
+.stamp.wd { border: 1.5px solid var(--ink2); color: var(--ink2); }
+
+/* 指令與提示詞 */
+.demo-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+  gap: 2.6vw;
+  align-items: start;
+}
+.steps { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 1em; }
+.steps li::marker { color: var(--ink2); font-variant-numeric: tabular-nums; }
+.cmds { list-style: none; margin: 0.5em 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.45em; }
+.cmds li { display: flex; align-items: center; gap: 0.7em; flex-wrap: wrap; }
+.cmds code { font-size: 1em; padding: 0.15em 0.45em; }
+.copy {
+  font: inherit;
+  font-size: var(--t-small);
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--ink2);
+  border-radius: 2px;
+  padding: 0.15em 0.7em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.copy:hover { border-color: var(--ink); background: var(--band); }
+/* 外觀比較圖：點任一格放大 */
+.skins { position: relative; align-self: center; max-width: 100%; line-height: 0; }
+.skin {
+  position: absolute;
+  left: calc(var(--c) * 100% / 3);
+  top: calc(var(--r) * 50%);
+  width: calc(100% / 3);
+  height: 50%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+.skin span {
+  opacity: 0;
+  margin: 0.5em;
+  padding: 0.25em 0.6em;
+  font: inherit;
+  font-size: var(--t-small);
+  line-height: 1.3;
+  color: var(--bg);
+  background: var(--ink);
+  border-radius: 2px;
+  transition: opacity 0.15s;
+}
+.skin:hover, .skin:focus-visible { box-shadow: inset 0 0 0 3px var(--ink); outline: 0; }
+.skin:hover span, .skin:focus-visible span { opacity: 1; }
+.skin-view {
+  width: min(94vw, calc((94vh - 5.5rem) * 1.25));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+}
+.skin-view::backdrop { background: var(--scrim); }
+.skin-inner { padding: 0.9rem 1.1rem 1.1rem; }
+.skin-bar { display: flex; align-items: baseline; gap: 0.4em 1em; flex-wrap: wrap; margin-bottom: 0.8rem; }
+.skin-bar h3 { font-size: var(--t-h3); }
+.skin-count { color: var(--ink2); font-variant-numeric: tabular-nums; }
+.skin-nav { margin-left: auto; display: flex; gap: 0.5em; flex-wrap: wrap; }
+.skin-img {
+  width: 100%;
+  aspect-ratio: 1200 / 960;
+  background: url("screenshots/themes-compare.png") 0 0 / 300% 200% no-repeat;
+}
+.prompt { min-width: 0; display: flex; flex-direction: column; gap: 0.6em; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; flex-wrap: wrap; color: var(--ink2); font-size: var(--t-small); }
+pre {
+  margin: 0;
+  max-height: 78vh;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  background: var(--band);
+  border: 1px solid var(--hair);
+  border-radius: 2px;
+  padding: 1em 1.2em;
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .log .band { transition: none; }
+  .skin span { transition: none; }
+}
+
+/* ── 窄螢幕：目錄收成頂端的固定列 ─────── */
+@media (max-width: 760px) {
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    z-index: 10;
+    background: var(--bg);
+  }
+  body { font-size: var(--t-small); }
+  .deck { grid-template-columns: minmax(0, 1fr); }
+  .rail {
+    z-index: 6;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em 1em;
+    padding-block: 12px;
+    padding-right: 0;
+    background: var(--bg);
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+    font-size: 15px;
+  }
+  .rail-name { flex: 1 1 auto; font-size: 1.15em; }
+  .rail .rail-toggle { display: inline-grid; }
+  .hint { display: none; }
+  .log {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0; right: 0;
+    z-index: 5;
+    max-height: 70vh;
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    padding-block: 0.5em;
+  }
+  .rail.open .log { display: block; }
+  main { padding-inline: 4px; padding-block: 20px 30vh; gap: 72px; }
+  [id] { scroll-margin-top: 76px; }
+  .sub { margin-top: 40px; }
+  h1 { font-size: 2rem; }
+  h2 { font-size: 1.6rem; }
+  h3 { font-size: 1.3rem; }
+  .lead.big, ul.big { font-size: 1.15rem; }
+  .pair, .pair.portrait, .pair.even, .pair.blocks, .demo-cols { grid-template-columns: minmax(0, 1fr); }
+  figure img, .cover figure img, figure.short img { width: 100%; max-height: none; }
+  table.stack thead { display: none; }
+  table.stack tr { display: block; padding-block: 0.7em; border-bottom: 1px solid var(--line, var(--rule)); }
+  table.stack td { display: block; border: 0; padding: 0.15em 0; }
+  table.stack td.num { display: inline-block; }
+  table.stack code { white-space: normal; overflow-wrap: anywhere; }
+  table.stack td[data-label]:not(.num):not(.k)::before { content: attr(data-label) "："; color: var(--ink2); }
+  table, table.dense { font-size: 0.95rem; }
+  pre { max-height: 60vh; }
+}
+</style>
+</head>
+<body>
+
+<div class="deck">
+  <nav class="rail" id="rail" aria-label="目錄">
+    <p class="rail-name">Agent Flow 介紹</p>
+    <button class="rail-toggle" id="rail-toggle" type="button" aria-expanded="false" aria-controls="log">目錄</button>
+    <ol class="log" id="log">
+      <li class="band" id="band" aria-hidden="true"></li>
+      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#top" aria-current="true">封面</a></li>
+      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#what">一、是什麼</a></li>
+      <li aria-hidden="true"><span class="g">|<span class="c1">\</span></span></li>
+      <li><span class="g" aria-hidden="true">| <b class="c1">*</b></span><a href="#blocks">二、五個區塊與版面</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c1">*</b></span><a href="#layouts">版面依寬度切換</a></li>
+      <li aria-hidden="true"><span class="g">|<span class="c1">/</span></span></li>
+      <li aria-hidden="true"><span class="g">|<span class="c2">\</span></span></li>
+      <li><span class="g" aria-hidden="true">| <b class="c2">*</b></span><a href="#graph">三、怎麼看分支圖</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c2">*</b></span><a href="#reading">讀法</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c2">*</b></span><a href="#running">進行中的畫面</a></li>
+      <li aria-hidden="true"><span class="g">|<span class="c2">/</span></span></li>
+      <li aria-hidden="true"><span class="g">|<span class="c3">\</span></span></li>
+      <li><span class="g" aria-hidden="true">| <b class="c3">*</b></span><a href="#themes">四、外觀與圖例</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c3">*</b></span><a href="#legends">圖例對照</a></li>
+      <li aria-hidden="true"><span class="g">|<span class="c3">/</span></span></li>
+      <li aria-hidden="true"><span class="g">|<span class="c4">\</span></span></li>
+      <li><span class="g" aria-hidden="true">| <b class="c4">*</b></span><a href="#demo">五、演示</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c4">*</b></span><a href="#commands">指令與提示詞</a></li>
+      <li aria-hidden="true"><span class="g">|<span class="c4">/</span></span></li>
+      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#appendix">附錄：指令</a></li>
+      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#notes">講者備註</a></li>
+    </ol>
+    <p class="hint">點目錄或按 ← → 跳節</p>
+  </nav>
+
+  <main id="main">
+
+    <header class="cover" id="top">
+      <h1>Agent Flow：把多代理協作即時畫出來</h1>
+      <figure>
+        <img src="screenshots/theme-official.png" width="2400" height="1840" alt="Agent Flow 面板，預設的公文外觀，演示全部完成時：上方現況列寫全部完成並蓋結案大印，下方是辦理事項、會簽流程分支圖與會簽意見三欄">
+        <figcaption>公文外觀（預設），全部完成時<span class="synthetic">・模擬資料</span></figcaption>
+      </figure>
+    </header>
+
+    <section class="chapter" aria-labelledby="what">
+      <h2 id="what">一、Agent Flow 是什麼？</h2>
+      <ul class="big">
+        <li>Claude Code 的 mod，開在對話旁的面板</li>
+        <li>即時畫出主 session 派給子代理（subagent）的工作：派了哪些、哪些還在跑、各自回報什麼</li>
+      </ul>
+    </section>
+
+    <section class="chapter" style="--lane: var(--l1)" aria-labelledby="blocks">
+      <h2 id="blocks">二、五個區塊與版面</h2>
+
+      <h3>五個區塊</h3>
+      <p class="lead">用 git 來理解：主 session 是 main，派代理＝開分支，回報＝merge 回來。</p>
+      <div class="pair blocks">
+        <figure>
+          <img src="screenshots/blocks.png" width="2400" height="1840" alt="畫面的五個區塊，黃色標註：①現況列、②任務、③分支圖、④結果、⑤圖例">
+          <figcaption>公文外觀，寬版<span class="synthetic">・模擬資料</span></figcaption>
+        </figure>
+      <div class="table-wrap">
+        <table class="dense stack">
+          <thead><tr><th>編號</th><th>區塊<span class="alias">公文外觀的寫法</span></th><th>畫面上顯示什麼</th></tr></thead>
+          <tbody>
+            <tr><td class="num"><span class="n">1</span></td><td class="k"><strong>現況列</strong></td><td>目前任務、幾個代理在跑；完成時寫「全部完成」和總計（任務數、代理數、用時）</td></tr>
+            <tr><td class="num"><span class="n">2</span></td><td class="k"><strong>任務</strong><span class="alias">辦理事項</span></td><td>主 session 拆出的步驟</td></tr>
+            <tr><td class="num"><span class="n">3</span></td><td class="k"><strong>分支圖</strong><span class="alias">會簽流程</span></td><td>像 <code>git log --graph</code>：派工、平行、孫代理（巢狀）、回報、停止／失敗；讀法見第三章</td></tr>
+            <tr><td class="num"><span class="n">4</span></td><td class="k"><strong>結果</strong><span class="alias">會簽意見</span></td><td>各代理的回報摘要，最新在前</td></tr>
+            <tr><td class="num"><span class="n">5</span></td><td class="k"><strong>圖例</strong></td><td>線和記號的意思；代理類型對照（例：探索＝Explore）</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </div>
+
+      <div class="sub">
+        <h3 id="layouts">版面依寬度切換</h3>
+        <figure class="short">
+          <img src="screenshots/layouts-compare.png" width="2676" height="1560" alt="同一份資料的三種版面並排：寬版三欄、中版任務在上、窄版分支圖在上">
+          <figcaption>左到右：寬、中、窄<span class="synthetic">・模擬資料</span></figcaption>
+        </figure>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>面板寬度</th><th>排法</th><th>適用</th></tr></thead>
+            <tbody>
+              <tr><td class="k"><strong>寬</strong>（約 1000px 以上）</td><td>任務｜分支圖｜結果</td><td>投影、全螢幕</td></tr>
+              <tr><td class="k"><strong>中</strong>（約 620～1000px）</td><td>任務在上，下方分支圖｜結果</td><td>面板稍寬時</td></tr>
+              <tr><td class="k"><strong>窄</strong>（約 620px 以下）</td><td>分支圖在上、任務在下；回報摘要寫在分支旁</td><td>日常側欄</td></tr>
+              <tr><td class="k"><strong>縮成小視窗</strong></td><td>只剩一行摘要</td><td>不想被打擾</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="notes">
+          <li><strong>斷點（breakpoint）隨字級變大：</strong>上表是預設字級；「特大」時約 1400px 才變三欄。</li>
+          <li><strong>放不下時：</strong>不捲動、不縮字，只顯示最新一段。</li>
+          <li><strong>面板太矮：</strong>先拿掉圖例。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="chapter" style="--lane: var(--l2)" aria-labelledby="graph">
+      <h2 id="graph">三、怎麼看分支圖</h2>
+      <p class="lead big">最左邊的直線是主幹（主 session），往右分出的是<span class="nobr">代理的分支。</span></p>
+
+      <div class="sub">
+        <h3 id="reading">讀法</h3>
+        <div class="pair portrait">
+          <figure>
+            <img src="screenshots/how-to-read.png" width="1114" height="1404" alt="公文外觀的分支圖，黃色編號 1 到 7 標在主幹、分支、合併處、平行分支、孫代理與撤回印上">
+            <figcaption>公文外觀，編號對應右表<span class="synthetic">・模擬資料</span></figcaption>
+          </figure>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>編號</th><th>畫面上看到的</th><th>代表什麼</th></tr></thead>
+              <tbody>
+                <tr><td class="num"><span class="n">1</span></td><td>最下方圓點與主幹</td><td>主 session（main）</td></tr>
+                <tr><td class="num"><span class="n">2</span></td><td>從主幹分出的分支</td><td>派出一個子代理（盤點專案結構）</td></tr>
+                <tr><td class="num"><span class="n">3</span></td><td>合併回主幹，蓋<span class="stamp ok">回報</span>朱印</td><td>代理把結果交回主 session</td></tr>
+                <tr><td class="num"><span class="n">4</span></td><td>多條分支並排往上</td><td>3 個代理平行執行</td></tr>
+                <tr><td class="num"><span class="n">5</span></td><td>分支上再分出一條</td><td>子代理「協調測試盤點」再派出的孫代理</td></tr>
+                <tr><td class="num"><span class="n">6</span></td><td>合併回父分支</td><td>結果交給父代理，不回主 session</td></tr>
+                <tr><td class="num"><span class="n">7</span></td><td>分支斷在半路，蓋<span class="stamp wd">撤回</span></td><td>代理中途被停止，沒交回結果</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <h4>另外：</h4>
+        <ul class="big">
+          <li><strong>由下往上讀：</strong>下面是起點，越上越新。</li>
+          <li><strong>主幹上的節點是任務：</strong>公文外觀畫成方框，旁邊寫任務名稱和<span class="nobr">用時</span>。</li>
+        </ul>
+        <p class="lead">其他記號見畫面最下方的<strong>圖例</strong>。</p>
+      </div>
+
+      <div class="sub">
+        <h3 id="running">進行中的畫面</h3>
+        <div class="pair even">
+          <figure>
+            <img src="screenshots/running.png" width="2400" height="1840" alt="進行中的公文外觀畫面，黃色編號 1 到 4 標在現況列、現在列、執行中的虛線圈與主 session 狀態上">
+            <figcaption>3 個代理＋1 個孫代理同時在跑，編號對應右表<span class="synthetic">・模擬資料</span></figcaption>
+          </figure>
+          <div class="table-wrap">
+            <table class="dense">
+              <thead><tr><th>編號</th><th>畫面上看到的</th><th>代表什麼</th></tr></thead>
+              <tbody>
+                <tr><td class="num"><span class="n">1</span></td><td>現況列寫「現在：平行分析三個模組」</td><td>目前任務；下一行：第幾個任務、幾個代理在跑</td></tr>
+                <tr><td class="num"><span class="n">2</span></td><td>分支圖最上面一列「現在 · 4 個代理同時在跑」</td><td>執行中的分支都延伸到這一列</td></tr>
+                <tr><td class="num"><span class="n">3</span></td><td>分支尾端的虛線圈</td><td>代理執行中，持續播放「處理中」動畫</td></tr>
+                <tr><td class="num"><span class="n">4</span></td><td>主幹起點旁寫「主 session · 正在派出代理」</td><td>主 session 正在做的事；主幹上有往上流動的光點</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" style="--lane: var(--l3)" aria-labelledby="themes">
+      <h2 id="themes">四、外觀與圖例</h2>
+      <p class="lead"><code>/agent-flow-theme</code> 切換六套外觀：內容相同，畫法不同。</p>
+      <figure class="short themes">
+        <div class="skins">
+          <img src="screenshots/themes-compare.png" width="3600" height="1920" alt="六套外觀並排比較，上排公文、藍晒圖、標準，下排字元圖、要徑圖、電路板">
+          <button type="button" class="skin" data-skin="0" style="--c:0;--r:0" aria-label="放大檢視：公文"><span>公文・放大</span></button>
+          <button type="button" class="skin" data-skin="1" style="--c:1;--r:0" aria-label="放大檢視：藍晒圖"><span>藍晒圖・放大</span></button>
+          <button type="button" class="skin" data-skin="2" style="--c:2;--r:0" aria-label="放大檢視：標準"><span>標準・放大</span></button>
+          <button type="button" class="skin" data-skin="3" style="--c:0;--r:1" aria-label="放大檢視：字元圖"><span>字元圖・放大</span></button>
+          <button type="button" class="skin" data-skin="4" style="--c:1;--r:1" aria-label="放大檢視：要徑圖"><span>要徑圖・放大</span></button>
+          <button type="button" class="skin" data-skin="5" style="--c:2;--r:1" aria-label="放大檢視：電路板"><span>電路板・放大</span></button>
+        </div>
+        <figcaption>上排：公文、藍晒圖、標準；下排：字元圖、要徑圖、電路板<span class="synthetic">・模擬資料</span>・點選可放大</figcaption>
+      </figure>
+      <dialog class="skin-view" id="skin-view" aria-labelledby="skin-name">
+        <div class="skin-inner">
+          <div class="skin-bar">
+            <h3 id="skin-name">公文</h3>
+            <span class="skin-count" id="skin-count">1 / 6</span>
+            <span class="synthetic">模擬資料</span>
+            <span class="skin-nav">
+              <button type="button" class="copy" id="skin-prev">← 上一套</button>
+              <button type="button" class="copy" id="skin-next">下一套 →</button>
+              <button type="button" class="copy" id="skin-close">關閉（Esc）</button>
+            </span>
+          </div>
+          <div class="skin-img" id="skin-img" role="img" aria-label="公文外觀，模擬資料"></div>
+        </div>
+      </dialog>
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th>外觀</th><th>風格</th><th>區塊名稱</th><th>特色</th><th>全部完成時</th></tr></thead>
+          <tbody>
+            <tr><td class="k"><strong>公文</strong>（預設）</td><td>公文會簽</td><td>辦理事項／會簽流程／會簽意見</td><td>合併處蓋朱紅<span class="stamp ok">回報</span>印</td><td>蓋「結案」大印</td></tr>
+            <tr><td class="k"><strong>藍晒圖</strong></td><td>工程製圖</td><td>任務／分支圖／結果</td><td>工期尺寸線、標題欄</td><td>畫面反相一次</td></tr>
+            <tr><td class="k"><strong>標準</strong></td><td>一般 git 分支圖</td><td>任務／分支／結果</td><td>圓點，沒有裝飾</td><td>「全部完成」標題長出</td></tr>
+            <tr><td class="k"><strong>字元圖</strong></td><td><code>git log --graph --color</code> 字元＋連續報表紙</td><td># 任務／# 分支／# 回報</td><td>回報欄標 <code>ok</code>／<code>ERR</code>／<code>^C</code></td><td>多印一行提示符和不閃的游標</td></tr>
+            <tr><td class="k"><strong>要徑圖</strong></td><td>PERT 箭線圖</td><td>任務／網路圖／回報</td><td>標出要徑（critical path）和浮時</td><td>要徑重描一次</td></tr>
+            <tr><td class="k"><strong>電路板</strong></td><td>電路板走線</td><td>任務／線路／回報</td><td>45° 走線；代理依派出順序編號 A1、A2…</td><td>走線一起「通電」一次</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sub">
+        <h3 id="legends">圖例對照</h3>
+        <figure>
+          <img src="screenshots/legends-compare.png" width="2400" height="1356" alt="六套外觀的圖例由上到下排列：公文、藍晒圖、標準、字元圖、要徑圖、電路板">
+          <figcaption>上到下：公文、藍晒圖、標準、字元圖、要徑圖、電路板<span class="synthetic">・模擬資料</span></figcaption>
+        </figure>
+        <p class="quiet">以下是深色模式；淺色時公文主幹和印框變墨色，字元圖變綠條報表紙。</p>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>意思</th><th>公文</th><th>藍晒圖</th><th>標準</th></tr></thead>
+            <tbody>
+              <tr><td class="k"><strong>主 session</strong></td><td>米白粗線</td><td>白色粗線</td><td>藍色線</td></tr>
+              <tr><td class="k"><strong>派出的代理</strong></td><td>每條一色</td><td>每條一色</td><td>每條一色</td></tr>
+              <tr><td class="k"><strong>執行中</strong></td><td>尾端虛線圈</td><td>粗線，尾端圈加十字</td><td>尾端空心圈</td></tr>
+              <tr><td class="k"><strong>已回報</strong></td><td>朱紅<span class="stamp ok">回報</span>印</td><td>變細變淡，接小實心圓</td><td>實心合併點</td></tr>
+              <tr><td class="k"><strong>失敗</strong></td><td><span class="stamp rej">退件</span>印</td><td>紅線加 ✗</td><td>紅底白 ✗</td></tr>
+              <tr><td class="k"><strong>已停止</strong></td><td>灰框<span class="stamp wd">撤回</span>印</td><td>琥珀線加一橫</td><td>琥珀色方塊</td></tr>
+              <tr><td class="k"><strong>任務</strong></td><td>方框（辦理中粗框、已辦框內實心）</td><td>圓圈（完成時圈內實心點）</td><td>實心圓點</td></tr>
+              <tr><td class="k"><strong>這套外觀獨有</strong></td><td>—</td><td>工期尺寸線</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="lead">後三套差異較大：字元圖全用等寬字元；要徑圖、電路板的分支不分色，靠位置區分。</p>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>意思</th><th>字元圖</th><th>要徑圖</th><th>電路板</th></tr></thead>
+            <tbody>
+              <tr><td class="k"><strong>主 session</strong></td><td><code>|</code></td><td>粗要徑色線（主幹一定在要徑上）</td><td>最粗的走線，起點是「U1」方框</td></tr>
+              <tr><td class="k"><strong>派出的代理</strong></td><td><code>/</code> 分出，每條車道一色</td><td>細墨線；要徑上改成粗要徑色線</td><td>走線，同一色</td></tr>
+              <tr><td class="k"><strong>執行中</strong></td><td><code>█</code> 游標</td><td>尾端實心圓點；要徑上畫成虛線（暫定要徑）</td><td>尾端亮 LED</td></tr>
+              <tr><td class="k"><strong>已回報</strong></td><td><code>*</code> 合併</td><td>箭頭指向事件圈，寫「交回」</td><td>金色焊點</td></tr>
+              <tr><td class="k"><strong>失敗</strong></td><td><code>!</code> 加色塊</td><td>✕，寫「中斷」</td><td>紅 ✕，寫「斷路」</td></tr>
+              <tr><td class="k"><strong>已停止</strong></td><td><code>x</code>，標籤前寫 <code>^C</code></td><td>平頭橫槓，寫「停止」</td><td>空心焊墊，寫「空焊」</td></tr>
+              <tr><td class="k"><strong>任務</strong></td><td>主幹上是 <code>*</code>；清單用 <code>[x]</code>／<code>[&gt;]</code>／<code>[ ]</code></td><td>事件圈；清單用圈內國字編號</td><td>方形焊墊，編號 TP1、TP2…</td></tr>
+              <tr><td class="k"><strong>這套外觀獨有</strong></td><td>報表紙的送紙孔和撕線</td><td>浮時：還能晚多久而不拖到整批</td><td>底層走線：跨線處改虛線，兩端過孔</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" style="--lane: var(--l4)" aria-labelledby="demo">
+      <h2 id="demo">五、演示</h2>
+      <p class="lead">現場跑 <code>demo/showcase.md</code> 劇本：唯讀健檢，約 3～5 分鐘。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>步驟</th><th>畫面</th><th>重點</th></tr></thead>
+          <tbody>
+            <tr><td class="k"><strong>0</strong> 建清單</td><td>任務區出現 5 步，第 1 步亮起</td><td>先拆成 5 步</td></tr>
+            <tr><td class="k"><strong>1</strong> 單一派工</td><td>分出一條分支，回報後合併</td><td>派工＝開分支，回報＝合併</td></tr>
+            <tr><td class="k"><strong>2</strong> 平行派工</td><td>3 條分支並排，最上面一列寫「同時在跑」</td><td>3 個同時做，不用排隊</td></tr>
+            <tr><td class="k"><strong>2c</strong> 孫代理</td><td>「協調測試盤點」上再分一條，合併回它，不回主幹</td><td>結果交給父代理</td></tr>
+            <tr><td class="k"><strong>3</strong> 中途停止</td><td>分支在半路斷掉，沒有合併線</td><td>沒交回結果＝不畫合併</td></tr>
+            <tr><td class="k"><strong>4</strong> 主 session 彙整</td><td>沒有新分支，只有主幹在動</td><td>主 session 自己整合</td></tr>
+            <tr><td class="k"><strong>5</strong> 收尾</td><td>現況列寫「全部完成」；公文外觀蓋「結案」印</td><td>全程留在同一個畫面</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="quiet">「失敗」無法穩定重現；被問到就指圖例。</p>
+      <p class="lead">演示後：切換外觀 → 調大字級 → 縮成小視窗（只剩一行摘要）。</p>
+
+      <div class="sub">
+        <h3 id="commands">指令與提示詞</h3>
+        <div class="demo-cols">
+          <ol class="steps">
+            <li>在 agent-flow 資料夾開新的 Claude Code session（建議用桌面 app 的 Code 分頁）。</li>
+            <li>依序輸入：
+              <ul class="cmds">
+                <li><code id="cmd-reset">/agent-flow-reset</code><button class="copy" type="button" data-copy="cmd-reset">複製</button></li>
+                <li><code id="cmd-open">/agent-flow</code><button class="copy" type="button" data-copy="cmd-open">複製</button></li>
+                <li><code id="cmd-zoom">/agent-flow-zoom 大</code><button class="copy" type="button" data-copy="cmd-zoom">複製</button></li>
+                <li><code id="cmd-theme">/agent-flow-theme 公文</code><button class="copy" type="button" data-copy="cmd-theme">複製</button></li>
+              </ul>
+            </li>
+            <li>面板拉寬到三欄（字級「大」約需 1200px）。</li>
+            <li>貼上提示詞，送出。</li>
+          </ol>
+          <div class="prompt">
+            <div class="prompt-head"><span>提示詞（取自 <code>demo/showcase.md</code>）</span><button class="copy" type="button" data-copy="prompt-text">複製整段提示詞</button></div>
+            <pre id="prompt-text">這是一次 Agent Flow 面板的現場展示。請嚴格照下面的步驟做，每一步都是為了讓面板畫出一種效果，不要合併步驟、不要省略、也不要修改任何檔案（只讀）。
+
+【任務清單工具】有 mcp__ccd_turn__update_plan 就用它；沒有就用 TaskCreate／TaskUpdate；再沒有就用 TodoWrite。
+【代理模型】除非另外指定，派出的代理一律用 haiku，讓回報快一點。
+
+步驟 0：建立 5 步的任務清單，第 1 步設為進行中，其餘待辦：
+  1. 盤點專案結構
+  2. 平行分析三個模組
+  3. 限時深掃設計文件
+  4. 彙整健檢報告
+  5. 收尾
+
+步驟 1（單一派工 → 合併）：派 1 個 Explore 代理，描述寫「盤點專案結構」，請它列出 agent-flow 的檔案與每個檔案一句話的用途，回報 5 行以內。等它回報後，把第 1 步標完成、第 2 步標進行中。
+
+步驟 2（平行派工 + 孫代理）：在「同一則訊息」裡一次派出下面 3 個代理，讓它們同時在跑：
+  a. Explore 代理，描述「分析 graph.ts」：讀 hooks/graph.ts，用 3 行說明它怎麼把代理排成 git 分支。
+  b. Explore 代理，描述「分析 svg.ts」：讀 hooks/svg.ts，用 3 行說明有哪些動畫、各對應什麼事件。
+  c. general-purpose 代理（模型用 sonnet），描述「協調測試盤點」：它自己不要讀檔，而是再派 1 個 Explore 孫代理（描述「列出測試名稱」，模型 haiku）去讀 hooks/register.test.tsx 並列出所有 test 的名稱；等孫代理回報後，把結果濃縮成 3 行回報給你。
+等 3 個都回報後，把第 2 步標完成、第 3 步標進行中。
+
+步驟 3（中途停止）：派 1 個 Explore 代理，描述「深掃 DESIGN.md」，請它逐條檢查 DESIGN.md 的每一條規則是否都在 hooks/svg.ts 實作（這件事刻意做得很久）。派出後，你自己先讀一次 PRODUCT.md 的前 20 行，接著立刻用 TaskStop 把這個代理停掉（TaskStop 若是延遲載入的工具，先用 ToolSearch 載入）。不要等它回報。停掉後，把第 3 步標完成、第 4 步標進行中。
+
+步驟 4（主 session 自己做）：不派代理，由你自己根據前面的回報，在對話裡寫一份 8 行以內的健檢摘要。只寫回報裡真的有的內容，被停掉的那個代理就照實寫「已停止，未完成」。寫完把第 4 步標完成、第 5 步標進行中。
+
+步驟 5：把第 5 步標完成，最後用一句話說「展示結束」。</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" aria-labelledby="appendix">
+      <h2 id="appendix">附錄</h2>
+      <h3>指令</h3>
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th>指令</th><th>作用</th></tr></thead>
+          <tbody>
+            <tr><td class="k"><code>/agent-flow</code></td><td>打開面板（暫停中會一併恢復）</td></tr>
+            <tr><td class="k"><code>/agent-flow 關</code></td><td>暫停：收起面板、停止記錄，新 session 也維持暫停</td></tr>
+            <tr><td class="k"><code>/agent-flow-theme [公文|藍晒圖|標準|字元圖|要徑圖|電路板]</code></td><td>切換外觀；不帶參數就輪換</td></tr>
+            <tr><td class="k"><code>/agent-flow-zoom [小|中|大|特大|+|-]</code></td><td>調整字級（投影用「大」或「特大」）</td></tr>
+            <tr><td class="k"><code>/agent-flow-reset</code></td><td>清掉已記錄的任務和代理</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sub">
+        <h3 id="notes">講者備註</h3>
+        <ul class="big">
+          <li>截圖都是面板繪圖函式用模擬資料畫的（深色模式），黃色框和編號是後加的標註；回報與進度文字不是代理實際回報。</li>
+          <li>對外不要稱「實際演示畫面」；需要時換成現場截圖。</li>
+          <li>資料來源：Claude Code 自己的事件（代理派出／回報、TaskCreate／TodoWrite 等任務工具），不解析終端機輸出。</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+(() => {
+  // 窄螢幕把多欄表格改成逐列堆疊，每格前面帶欄名
+  document.querySelectorAll('table.stack').forEach((t) => {
+    const names = Array.from(t.querySelectorAll('thead th')).map((th) => th.textContent.trim());
+    t.querySelectorAll('tbody tr').forEach((tr) => {
+      Array.from(tr.children).forEach((td, i) => { if (names[i]) td.dataset.label = names[i]; });
+    });
+  });
+})();
+(() => {
+  const links = Array.from(document.querySelectorAll('.log a[href^="#"]'));
+  const targets = links.map((a) => document.getElementById(a.getAttribute('href').slice(1)));
+  const log = document.getElementById('log');
+  const band = document.getElementById('band');
+  const rail = document.getElementById('rail');
+  const toggle = document.getElementById('rail-toggle');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const last = links.length - 1;
+  let cur = -1;
+  let ticking = false;
+
+  function placeBand() {
+    const li = links[Math.max(cur, 0)].closest('li');
+    band.style.transform = 'translateY(' + li.offsetTop + 'px)';
+    band.style.height = li.offsetHeight + 'px';
+    const top = li.offsetTop, bottom = top + li.offsetHeight;
+    if (top < log.scrollTop) log.scrollTop = top - li.offsetHeight;
+    else if (bottom > log.scrollTop + log.clientHeight) log.scrollTop = bottom - log.clientHeight + li.offsetHeight;
+  }
+
+  function mark(i) {
+    if (i === cur) return;
+    const first = cur === -1;
+    cur = i;
+    links.forEach((a, k) => {
+      if (k === i) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    });
+    if (first) {
+      band.style.transition = 'none';
+      placeBand();
+      void band.offsetHeight;
+      band.style.transition = '';
+    } else {
+      placeBand();
+    }
+  }
+
+  // 目前這一節：最後一個標題已捲到畫面上方三成以內的那一節；捲到底時是最後一節
+  function current() {
+    const doc = document.documentElement;
+    if (window.scrollY + window.innerHeight >= doc.scrollHeight - 4) return last;
+    const line = window.innerHeight * 0.3;
+    let i = 0;
+    targets.forEach((t, k) => { if (t.getBoundingClientRect().top <= line) i = k; });
+    return i;
+  }
+
+  window.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { ticking = false; mark(current()); });
+  }, { passive: true });
+
+  function go(i) {
+    i = Math.max(0, Math.min(last, i));
+    targets[i].scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
+    mark(i);
+    try { history.replaceState(null, '', '#' + targets[i].id); } catch (e) { /* 檢視器不允許時略過 */ }
+  }
+
+  links.forEach((a, k) => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    rail.classList.remove('open');
+    toggle.setAttribute('aria-expanded', 'false');
+    go(k);
+  }));
+
+  toggle.addEventListener('click', () => {
+    const open = rail.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', String(open));
+    if (open) placeBand();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (document.querySelector('dialog[open]')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(current() + 1); }
+    else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const i = current();
+      // 已經捲過這一節的開頭時，先回到這一節的開頭
+      go(targets[i].getBoundingClientRect().top < -8 ? i : i - 1);
+    }
+  });
+
+  window.addEventListener('resize', placeBand);
+
+  document.querySelectorAll('[data-copy]').forEach((b) => {
+    const label = b.textContent;
+    b.addEventListener('click', () => {
+      const el = document.getElementById(b.dataset.copy);
+      const done = (text) => { b.textContent = text; setTimeout(() => { b.textContent = label; }, 2200); };
+      const select = () => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const s = window.getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+        done('已選取，請手動複製');
+      };
+      try {
+        navigator.clipboard.writeText(el.textContent).then(() => done('已複製'), select);
+      } catch (e) { select(); }
+    });
+  });
+
+  mark(current());
+})();
+(() => {
+  // 外觀放大檢視：從六格比較圖裁出單一格（每格 1200×960）
+  const dlg = document.getElementById('skin-view');
+  if (!dlg || typeof dlg.showModal !== 'function') return;
+  const names = ['公文', '藍晒圖', '標準', '字元圖', '要徑圖', '電路板'];
+  const view = document.getElementById('skin-img');
+  const nameEl = document.getElementById('skin-name');
+  const countEl = document.getElementById('skin-count');
+  let k = 0;
+  let opener = null;
+  function show(i) {
+    k = (i + names.length) % names.length;
+    view.style.backgroundPosition = `${(k % 3) * 50}% ${Math.floor(k / 3) * 100}%`;
+    nameEl.textContent = names[k];
+    countEl.textContent = `${k + 1} / ${names.length}`;
+    view.setAttribute('aria-label', `${names[k]}外觀，模擬資料`);
+  }
+  document.querySelectorAll('.skin').forEach((b) => {
+    b.addEventListener('click', () => { opener = b; show(Number(b.dataset.skin)); dlg.showModal(); });
+  });
+  document.getElementById('skin-prev').addEventListener('click', () => show(k - 1));
+  document.getElementById('skin-next').addEventListener('click', () => show(k + 1));
+  document.getElementById('skin-close').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); show(k + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); show(k - 1); }
+  });
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });  // 點底幕關閉
+  dlg.addEventListener('close', () => { if (opener) opener.focus({ preventScroll: true }); });
+})();
+</script>
+</body>
+</html>
