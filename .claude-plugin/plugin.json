@@ -1,6 +1,6 @@
 {
   "name": "agent-flow",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "三欄面板：左邊目前的 task、中間代理之間的工作流程、右邊進度與已完成工作簡介",
   "types": "./types/index.d.ts"
 }
