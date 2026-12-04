@@ -1,5 +1,5 @@
 {
   "name": "agent-flow",
-  "owner": { "name": "local" },
+  "owner": { "name": "zyzdev" },
   "plugins": [{ "name": "agent-flow", "source": "./" }]
 }

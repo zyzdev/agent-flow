@@ -6,18 +6,18 @@ Claude Code 的 mod：在對話旁開一個面板，即時畫出主 session 的�
 
 ## 安裝
 
-把收到的 `agent-flow.zip` 解壓到固定的位置（之後不要搬動，Claude Code 從這個資料夾讀外掛），例如 `~/claude-mods/agent-flow`，再執行：
+在終端機執行：
 
 ```sh
-claude plugin marketplace add ~/claude-mods/agent-flow
+claude plugin marketplace add zyzdev/agent-flow
 claude plugin install agent-flow@agent-flow
 ```
 
-重開 Claude Code 後生效，輸入 `/agent-flow` 打開面板。
+重開 Claude Code 後生效，輸入 `/agent-flow` 打開面板。終端機要符合下面的「終端機需求」，面板才會放在對話旁邊。
+
+只用桌面 app 的話：點輸入框旁的 + → Plugins → Add marketplace，貼上 `zyzdev/agent-flow`，再從清單裡加入 agent-flow。
 
 ## 更新
-
-收到新版時，把新的 zip 解壓、覆蓋原本的資料夾，再執行：
 
 ```sh
 claude plugin marketplace update agent-flow
