@@ -1,7 +1,7 @@
 {
   "name": "agent-flow",
   "displayName": "Agent Flow",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A panel beside the conversation that draws Claude Code's tasks and subagents as a live git branch graph, with report summaries and six switchable themes.",
   "author": { "name": "zyzdev", "url": "https://github.com/zyzdev" },
   "homepage": "https://github.com/zyzdev/agent-flow",
