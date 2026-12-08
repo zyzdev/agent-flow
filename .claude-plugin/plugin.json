@@ -1,6 +1,13 @@
 {
   "name": "agent-flow",
+  "displayName": "Agent Flow",
   "version": "0.2.0",
-  "description": "對話旁的面板：任務、代理之間的 git 分支圖、回報摘要，六套外觀可切換",
+  "description": "A panel beside the conversation that draws Claude Code's tasks and subagents as a live git branch graph, with report summaries and six switchable themes.",
+  "author": { "name": "zyzdev", "url": "https://github.com/zyzdev" },
+  "homepage": "https://github.com/zyzdev/agent-flow",
+  "repository": "https://github.com/zyzdev/agent-flow",
+  "license": "MIT",
+  "keywords": ["subagents", "multi-agent", "visualization", "git-graph", "panel", "mod"],
+  "icon": "./.claude-plugin/icon.png",
   "types": "./types/index.d.ts"
 }
