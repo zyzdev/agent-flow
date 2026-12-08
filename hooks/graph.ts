@@ -1,7 +1,9 @@
 // 分支圖的資料模型：主 session 是主幹，派出代理＝從派它的人分出一條分支，回報＝合併回派它的人。
 // 每個事件（任務開始、派出、回報、失敗或停止）佔一列，依發生先後由上往下排；
 // 分支所在的欄依事件順序配給，同一批資料每次都得到同一種分配。SVG 畫布與終端機文字版共用這一份。
-import type { AgentStatus, FlowAgent, Task, TaskStatus, Theme } from '../types'
+import type { AgentStatus, FlowAgent, Lang, Task, TaskStatus, Theme } from '../types'
+
+import { words } from './i18n'
 
 export type View = {
   tasks: Task[]
@@ -12,56 +14,34 @@ export type View = {
   theme?: Theme
   /** 專案資料夾名：藍晒圖標題欄、公文的「簽於」 */
   place?: string
+  /** 面板的語言；缺省是繁體中文 */
+  lang?: Lang
 }
 
 /** 超過這麼久沒有任何事件，就當主 session 已經結束（保險：漏了 turn.complete 也會回到靜止） */
 export const MAIN_STALE_MS = 120_000
 
-const TOOL_WORDS: Record<string, string> = {
-  Read: '讀檔',
-  Edit: '編輯檔案',
-  MultiEdit: '編輯檔案',
-  Write: '編輯檔案',
-  NotebookEdit: '編輯檔案',
-  Bash: '執行指令',
-  Agent: '派出代理',
-  Task: '派出代理',
-  Grep: '搜尋',
-  Glob: '搜尋',
-  WebFetch: '查網頁',
-  WebSearch: '查網頁',
-  TaskCreate: '更新任務',
-  TaskUpdate: '更新任務',
-  TodoWrite: '更新任務',
-  mcp__ccd_turn__update_plan: '更新任務',
-}
 /** 工具名翻成白話（動詞片語）；不認得的統一說「使用工具」 */
-export const toolWord = (tool: string) => TOOL_WORDS[tool] ?? '使用工具'
-export const mainLabel = (m: { tool: string }) => `正在${m.tool || '思考'}`
+export const toolWord = (tool: string, lang: Lang = 'zh-TW') => {
+  const w = words(lang)
+  return w.tools[tool] ?? w.toolOther
+}
+export const mainLabel = (m: { tool: string }, lang: Lang = 'zh-TW') => words(lang).mainLabel(m.tool)
 
 export const keyOf = (t: Task) => `${t.source}:${t.id}`
 
 // 角色友善名：畫面用友善名，原名放在圖例的角色對照；未知角色直接顯示原名
-const ROLES: Record<string, { name: string; note: string }> = {
-  Explore: { name: '探索', note: '查找資料' },
-  'general-purpose': { name: '通用', note: '什麼都能做' },
-  Plan: { name: '規劃', note: '擬定計畫' },
-}
-export const roleName = (type: string) => ROLES[type]?.name ?? type
-export function roleLegend(agents: FlowAgent[]): string[] {
+export const roleName = (type: string, lang: Lang = 'zh-TW') => words(lang).roles[type]?.name ?? type
+export function roleLegend(agents: FlowAgent[], lang: Lang = 'zh-TW'): string[] {
+  const w = words(lang)
   return [...new Set(agents.map(a => a.type))].flatMap(t => {
-    const r = ROLES[t]
-    return r ? [`${r.name}＝${t}（${r.note}）`] : []
+    const r = w.roles[t]
+    return r ? [w.roleEntry(r.name, t, r.note)] : []
   })
 }
 
-export const STATUS_WORD: Record<AgentStatus, string> = {
-  running: '執行中',
-  completed: '已回報',
-  failed: '失敗',
-  stopped: '已停止',
-}
-export const TASK_WORD: Record<TaskStatus, string> = { pending: '待辦', in_progress: '進行中', completed: '完成' }
+export const STATUS_WORD: Record<AgentStatus, string> = words('zh-TW').status
+export const TASK_WORD: Record<TaskStatus, string> = words('zh-TW').taskStatus
 
 // ---------- 文字工具 ----------
 
@@ -260,15 +240,16 @@ export function buildGraph(v: View): Graph {
 }
 
 /** 收成一列的任務段的說明 */
-export function foldNote(s: Segment, short = false): string {
+export function foldNote(s: Segment, short = false, lang: Lang = 'zh-TW'): string {
+  const w = words(lang).fold
   const n = s.agents.length
-  if (!n) return '沒有派出代理'
+  if (!n) return w.none
   const failed = s.agents.filter(a => a.status === 'failed').length
   const stopped = s.agents.filter(a => a.status === 'stopped').length
-  if (!failed && !stopped) return n === 1 ? '1 個代理已回報' : `${n} 個代理都已回報`
-  const bad = [failed ? `${failed} 個失敗` : '', stopped ? `${stopped} 個已停止` : ''].filter(Boolean).join('、')
+  if (!failed && !stopped) return w.allReported(n)
+  const bad = words(lang).list([failed ? w.failed(failed) : '', stopped ? w.stopped(stopped) : ''].filter(Boolean))
   // 短版：欄窄時，保住失敗與停止的數目，不截在括號中間
-  return short ? `${n} 個代理 · ${bad}` : `派出 ${n} 個代理（${bad}）`
+  return short ? w.short(n, bad) : w.long(n, bad)
 }
 
 // ---------- 整體狀態 ----------
@@ -321,15 +302,17 @@ export type Headline = {
   report?: { text: string; agentId: string }
 }
 
-export const EMPTY_NOTE = '主 session 是主幹；派出代理就分出一條分支，回報時合併回來。'
+export const EMPTY_NOTE = words('zh-TW').emptyNote
 
 export function headline(f: Flow, v: View): Headline {
+  const W = words(v.lang)
+  const h = W.headline
   const since = (at: number) => elapsed(at, Math.max(v.now, at))
   const runWord = (list: FlowAgent[]) => {
     const first = list[0]
     if (!first) return ''
-    if (list.length > 1) return `${list.length} 個代理同時在跑`
-    return `「${roleName(first.type)}」在跑 · ${since(first.startedAt)}`
+    if (list.length > 1) return h.parallel(list.length)
+    return h.oneRunning(roleName(first.type, v.lang), since(first.startedAt))
   }
   let alert: Headline['alert']
   let report: Headline['report']
@@ -339,39 +322,38 @@ export function headline(f: Flow, v: View): Headline {
     const newest = last.endedAt !== undefined && last.endedAt >= (f.latestAt ?? 0)
     if (newest && last.status === 'failed') {
       const count = v.agents.filter(a => a.status === 'failed').length
-      alert = { tone: 'fail', agentId: last.id, text: `有 ${count} 個代理失敗：${why}` }
+      alert = { tone: 'fail', agentId: last.id, text: h.failedAlert(count, why) }
     } else if (newest && last.status === 'stopped') {
       const count = v.agents.filter(a => a.status === 'stopped').length
-      alert = { tone: 'stop', agentId: last.id, text: `有 ${count} 個代理已停止：${why}` }
+      alert = { tone: 'stop', agentId: last.id, text: h.stoppedAlert(count, why) }
     }
-    report = { agentId: last.id, text: `${roleName(last.type)}${last.status === 'completed' ? '' : `（${STATUS_WORD[last.status]}）`}：${why}` }
+    report = { agentId: last.id, text: h.report(roleName(last.type, v.lang), last.status === 'completed' ? '' : W.status[last.status], why) }
   }
   if (f.allDone) {
     const failed = v.agents.filter(a => a.status === 'failed').length
-    const dur = f.startAt && f.endAt ? ` · 用時 ${elapsed(f.startAt, f.endAt)}` : ''
-    const sent = v.agents.length ? ` · 派出 ${v.agents.length} 個代理` : ''
-    return { live: false, title: '全部完成', meta: `${f.total} 個任務${sent}${dur}${failed ? `（其中 ${failed} 個失敗）` : ''}`, alert, report }
+    const dur = f.startAt && f.endAt ? elapsed(f.startAt, f.endAt) : ''
+    return { live: false, title: h.allDone, meta: h.doneMeta(f.total, v.agents.length, dur, failed), alert, report }
   }
-  const solo = (at?: number) => `主 session 正在處理${at ? ` · ${since(at)}` : ''}`
+  const solo = (at?: number) => h.mainBusy(at ? since(at) : '')
   if (f.active.length) {
     const first = f.active[0]
-    const head = f.active.length > 1 ? `並行 ${f.active.length} 個任務（共 ${f.total} 個）` : `任務 ${first?.num}／${f.total}`
+    const head = f.active.length > 1 ? h.parallelTasks(f.active.length, f.total) : h.taskOf(first?.num ?? 0, f.total)
     return {
       live: true,
-      title: f.active.length > 1 ? f.active.map(a => a.task.subject).join('、') : (first?.task.activeForm ?? first?.task.subject ?? ''),
+      title: f.active.length > 1 ? W.list(f.active.map(a => a.task.subject)) : (first?.task.activeForm ?? first?.task.subject ?? ''),
       meta: `${head} · ${f.running.length ? runWord(f.running) : solo(f.active.length === 1 ? first?.task.startedAt : undefined)}`,
       alert,
       report,
     }
   }
   if (f.running.length) {
-    const head = f.total ? `已完成 ${f.done}／${f.total} 個任務 · ` : ''
+    const head = f.total ? `${h.doneOf(f.done, f.total)} · ` : ''
     const one = f.running.length === 1 ? f.running[0] : undefined
-    return { live: true, title: one ? one.description : `${f.running.length} 個代理同時在跑`, meta: `${head}${runWord(f.running)}`, alert, report }
+    return { live: true, title: one ? one.description : h.parallel(f.running.length), meta: `${head}${runWord(f.running)}`, alert, report }
   }
-  if (v.main) return { live: true, title: mainLabel(v.main), meta: f.total ? `已完成 ${f.done}／${f.total} 個任務` : '主 session 自己在做，還沒派出代理', alert, report }
-  const meta = f.total ? `已完成 ${f.done}／${f.total} 個任務` : v.agents.length ? `派出的 ${v.agents.length} 個代理都已結束` : '還沒有任務，也還沒派出代理'
-  return { live: false, title: '待命', meta, alert, report }
+  if (v.main) return { live: true, title: mainLabel(v.main, v.lang), meta: f.total ? h.doneOf(f.done, f.total) : h.mainSolo, alert, report }
+  const meta = f.total ? h.doneOf(f.done, f.total) : v.agents.length ? h.allEnded(v.agents.length) : h.nothing
+  return { live: false, title: h.idle, meta, alert, report }
 }
 // ---------- 終端機：git log --graph 風格的文字線 ----------
 
@@ -398,16 +380,6 @@ export type TextRow = {
   sub?: { graph: string; cells: Cell[]; text: string }
 }
 
-/** 每套外觀結束時的用語：公文會簽用「回報／退件／撤回」 */
-const END_WORD: Record<Theme, Record<Exclude<AgentStatus, 'running'>, string>> = {
-  official: { completed: '回報', failed: '退件', stopped: '撤回' },
-  blueprint: { completed: '回報', failed: '失敗', stopped: '已停止' },
-  standard: { completed: '回報', failed: '失敗', stopped: '已停止' },
-  gitlog: { completed: '回報', failed: '失敗', stopped: '已停止' },
-  pert: { completed: '交回', failed: '中斷', stopped: '停止' },
-  pcb: { completed: '回報', failed: '失敗', stopped: '已停止' },
-}
-
 /** 某一列有哪些分支是直直穿過去的（不含這一列才分出或結束的那條） */
 function through(g: Graph, r: number, last: number): Set<number> {
   const s = new Set<number>([0])
@@ -422,6 +394,8 @@ export function textGraph(g: Graph, v: View): TextRow[] {
   const L = g.maxLane + 1
   const last = g.rows.length - 1 + (g.live ? 1 : 0)
   const look = v.theme ?? 'official'
+  const W = words(v.lang)
+  const main = v.main ? mainLabel(v.main, v.lang) : ''
   const blank = (): Cell[] => Array.from({ length: L * 2 }, () => ({ ch: ' ' }))
   const lanes = (r: number) => {
     const c = blank()
@@ -462,7 +436,7 @@ export function textGraph(g: Graph, v: View): TextRow[] {
   // 主幹那一格永遠是線，點畫在右邊一格：點只佔格子中間，放在主幹上會讓上下兩列的線斷開
   head[0] = { ch: '╰', lane: 0 }
   head[1] = { ch: '●', lane: 0, mark: 'task' }
-  const out: TextRow[] = [row(head, -1, { label: v.main ? `主 session · ${mainLabel(v.main)}` : '主 session', tone: v.main ? 'run' : 'dim' })]
+  const out: TextRow[] = [row(head, -1, { label: main ? `${W.mainName} · ${main}` : W.mainName, tone: v.main ? 'run' : 'dim' })]
   const time = (a: FlowAgent) => elapsed(a.startedAt, a.endedAt ?? Math.max(v.now, a.startedAt))
   g.rows.forEach((item, r) => {
     const c = lanes(r)
@@ -471,18 +445,18 @@ export function textGraph(g: Graph, v: View): TextRow[] {
       const doing = item.task.status === 'in_progress'
       c[0] = { ch: '├', lane: 0 }
       c[1] = { ch: doing ? '◉' : '●', lane: 0, mark: 'task' }
-      out.push(row(c, r, { label: `${item.num} ${item.task.subject}${doing ? '  ← 現在' : ''}`, tone: doing ? 'run' : 'bold' }))
+      out.push(row(c, r, { label: `${item.num} ${item.task.subject}${doing ? W.graph.nowMark : ''}`, tone: doing ? 'run' : 'bold' }))
       return
     }
     const b = g.byId.get(item.agent.id)
     if (!b) return
     const a = item.agent
-    const role = `${roleName(a.type)} · ${a.description}`
+    const role = `${roleName(a.type, v.lang)} · ${a.description}`
     if (item.kind === 'spawn') {
       c[b.from * 2] = { ch: '├', lane: b.from }
       span(c, b.from, b.lane, cross, b.lane)
       c[b.lane * 2] = { ch: '╯', lane: b.lane }
-      out.push(row(c, r, { label: `${role}  ${a.status === 'running' ? `執行中 ${time(a)}` : time(a)}`, tone: a.status === 'running' ? 'run' : undefined, lane: b.lane }))
+      out.push(row(c, r, { label: `${role}  ${a.status === 'running' ? W.graph.agentRunning(time(a)) : time(a)}`, tone: a.status === 'running' ? 'run' : undefined, lane: b.lane }))
       return
     }
     // 結束：完成的合回派它的人；失敗、停止不合回，尾端畫記號
@@ -497,14 +471,14 @@ export function textGraph(g: Graph, v: View): TextRow[] {
       c[b.lane * 2] = { ch: failed ? '✗' : '■', lane: b.lane, mark: failed ? 'fail' : 'stop' }
       tone = failed ? 'fail' : 'stop'
     }
-    const word = a.status === 'running' ? STATUS_WORD.running : END_WORD[look][a.status]
+    const word = a.status === 'running' ? W.status.running : W.end[look][a.status]
     // 摘要畫在這一列下面，也就是較舊那一側：這條分支在那裡還開著
     const below = blank()
     for (const k of older(r)) below[k * 2] = { ch: '│', lane: k }
     const next = finish(below, r - 1)
     out.push(
       row(c, r, {
-        label: `${roleName(a.type)} ${word}　${time(a)}`,
+        label: `${roleName(a.type, v.lang)} ${word}　${time(a)}`,
         tone,
         lane: b.lane,
         sub: a.summary ? { graph: join(next), cells: next, text: a.summary } : undefined,
@@ -515,8 +489,8 @@ export function textGraph(g: Graph, v: View): TextRow[] {
     const c = lanes(last)
     for (const b of g.branches) if (b.endRow === undefined) c[b.lane * 2] = { ch: '◉', lane: b.lane, mark: 'run' }
     const run = g.branches.filter(b => b.endRow === undefined).length
-    const what = [run > 1 ? `${run} 個代理同時在跑` : run === 1 ? '1 個代理在跑' : '', v.main ? `主 session ${mainLabel(v.main)}` : ''].filter(Boolean).join(' · ')
-    out.push(row(c, last, { label: `現在${what ? ` · ${what}` : ''}`, tone: 'run' }))
+    const what = [run > 1 ? W.headline.parallel(run) : run === 1 ? W.graph.oneRunning : '', main ? `${W.mainName} ${main}` : ''].filter(Boolean).join(' · ')
+    out.push(row(c, last, { label: `${W.now}${what ? ` · ${what}` : ''}`, tone: 'run' }))
   }
   return out.reverse()
 }

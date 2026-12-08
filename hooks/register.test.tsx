@@ -5,7 +5,7 @@ import type { FlowAgent, Task } from '../types'
 import { buildGraph, textGraph } from './graph'
 import { criticalOf } from './pert'
 import { gitLines, gitText } from './gitlog'
-import { PALETTES, fitDashboard } from './svg'
+import { PALETTES, THEMES, fitDashboard } from './svg'
 import { LEGEND, TERM, cellStyle, colsOf, laneColor, runsOf, toneStyle, wrapCols } from './term'
 import type { View } from './graph'
 
@@ -1177,5 +1177,15 @@ test('審查修正：字元圖的任務、分支、回報都對齊報表紙的 2
       expect([w, x.key, x.y % 20]).toEqual([w, x.key, 0])
       for (const r of x.rows) expect([w, x.key, r % 20]).toEqual([w, x.key, 0])
     }
+  }
+})
+
+test('語言預設 zh-TW：View 不帶 lang 與帶 zh-TW 的 SVG、終端機文字完全相同', () => {
+  const v = { ...view([agent('a', 1_000, 5_000), agent('b', 2_000)], [{ id: '1', subject: '讀', status: 'in_progress', source: 'plan', startedAt: 500 }]), now: 9_000 }
+  for (const theme of THEMES) {
+    for (const w of [400, 800, 1200]) {
+      expect(fitDashboard({ ...v, theme, lang: 'zh-TW' }, w, 900, 1).source).toBe(fitDashboard({ ...v, theme }, w, 900, 1).source)
+    }
+    expect(textGraph(buildGraph({ ...v, theme, lang: 'zh-TW' }), { ...v, theme, lang: 'zh-TW' })).toEqual(textGraph(buildGraph({ ...v, theme }), { ...v, theme }))
   }
 })
