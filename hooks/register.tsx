@@ -7,7 +7,7 @@ import { MAIN_STALE_MS, buildFlow, buildGraph, headline, keyOf, mainLabel, roleL
 import type { View } from './graph'
 import { TERM, runsOf, toneStyle, wrapCols } from './term'
 import { THEMES, altText, fitDashboard } from './svg'
-import { LANGS, LANG_NAME, argTable, langOfSetting, parseLang, words } from './i18n'
+import { LANGS, LANG_NAME, argTable, langOfLocale, langOfSetting, parseLang, words } from './i18n'
 
 const PANE = 'agent-flow'
 const TITLE = 'Agent Flow'
@@ -139,7 +139,7 @@ async function resume($: Pick<CoreEngineInterface, 'state' | 'clock' | 'agent' |
 
 // ---------- 語言 ----------
 
-type LangFrom = 'command' | 'setting' | 'default'
+type LangFrom = 'command' | 'setting' | 'system' | 'default'
 
 /** Claude Code 的 language 設定；讀不到（資料夾未受信任、讀取丟錯）就當沒設定 */
 async function settingLang($: Pick<CoreEngineInterface, 'settings'>): Promise<Lang | undefined> {
@@ -152,14 +152,33 @@ async function settingLang($: Pick<CoreEngineInterface, 'settings'>): Promise<La
   }
 }
 
-/** 決定語言：/agent-flow-lang 設定的 > Claude Code 的 language 設定 > 繁體中文。儲存區的值認不得時當作沒設定 */
-export async function resolveLang($: Pick<CoreEngineInterface, 'store' | 'settings'>): Promise<{ lang: Lang; from: LangFrom }> {
+/**
+ * 系統語言：只讀 macOS 的 AppleLanguages 第一個（偏好語言清單）。
+ * Intl 不用：外掛環境裡它不反映系統（實測系統語言 zh-Hant-TW 的 Mac 給 en-US）。
+ * 其他平台、讀取失敗或對應不到都當沒設定。
+ */
+async function systemLang($: Pick<CoreEngineInterface, 'session' | 'process'>): Promise<Lang | undefined> {
+  try {
+    const { platform } = await $.session.info()
+    if (platform !== 'macos') return undefined
+    const r = await $.process.run(['defaults', 'read', '-g', 'AppleLanguages'], { timeoutMs: 3000 })
+    if (r.exitCode !== 0) return undefined
+    return langOfLocale(/[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]+)*/.exec(r.stdout)?.[0])
+  } catch {
+    return undefined
+  }
+}
+
+/** 決定語言：/agent-flow-lang 設定的 > Claude Code 的 language 設定 > 系統語言 > 英文。儲存區的值認不得時當作沒設定 */
+export async function resolveLang($: Pick<CoreEngineInterface, 'store' | 'settings' | 'session' | 'process'>): Promise<{ lang: Lang; from: LangFrom }> {
   const stored = await $.store.get(LANG_KEY)
   const set = typeof stored === 'string' ? parseLang(stored) : undefined
   if (set && set !== 'auto') return { lang: set, from: 'command' }
   const follow = await settingLang($)
   if (follow) return { lang: follow, from: 'setting' }
-  return { lang: 'zh-TW', from: 'default' }
+  const system = await systemLang($)
+  if (system) return { lang: system, from: 'system' }
+  return { lang: 'en', from: 'default' }
 }
 
 // 已註冊的指令：換語言時拆掉、依新語言的說明再註冊（模組變數在重新載入時會重來）

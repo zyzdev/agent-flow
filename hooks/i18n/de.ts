@@ -199,7 +199,7 @@ export default {
     zoom: { description: 'Ändert die Schriftgröße von Agent Flow: s, m, l, xl oder + / -', argumentHint: '[+|-|s|m|l|xl]' },
     reset: { description: 'Löscht die vom Agent-Flow-Panel aufgezeichneten Aufgaben und Agenten' },
     theme: { description: 'Wechselt das Design von Agent Flow: official, blueprint, standard, gitlog, pert, pcb; ohne Argument zum nächsten', argumentHint: '[official|blueprint|standard|gitlog|pert|pcb]' },
-    lang: { description: 'Ändert die Sprache des Agent-Flow-Panels; auto folgt der Claude-Code-Einstellung language', argumentHint: '[zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]' },
+    lang: { description: 'Ändert die Sprache des Agent-Flow-Panels; auto folgt der Claude-Code-Einstellung language, sonst der Systemsprache', argumentHint: '[zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]' },
   },
 
   replies: {
@@ -212,8 +212,8 @@ export default {
     reset: 'Agent Flow geleert.',
     themeUnknown: (arg: string) => `Unbekannt: „${arg}“. Möglich sind official, blueprint, standard, gitlog, pert oder pcb.`,
     theme: (word: string) => `Agent-Flow-Design: ${word}`,
-    langFrom: { command: 'gesetzt mit /agent-flow-lang', setting: 'folgt der Claude-Code-Einstellung language', default: 'Standard' },
-    langNow: (name: string, from: string, codes: string) => `Agent-Flow-Sprache: ${name} (${from}). Verfügbar: ${codes}, auto (folgt der Claude-Code-Einstellung language).`,
+    langFrom: { command: 'gesetzt mit /agent-flow-lang', setting: 'folgt der Claude-Code-Einstellung language', system: 'folgt der Systemsprache', default: 'Standard' },
+    langNow: (name: string, from: string, codes: string) => `Agent-Flow-Sprache: ${name} (${from}). Verfügbar: ${codes}, auto (folgt der Claude-Code-Einstellung language, sonst der Systemsprache).`,
     langSet: (name: string) => `Agent-Flow-Sprache: ${name}.`,
     langAuto: (name: string, from: string) => `Agent-Flow-Sprache wieder automatisch: ${name} (${from}).`,
     langUnknown: (arg: string, codes: string) => `Unbekannt: „${arg}“. Möglich sind ${codes} oder auto.`,

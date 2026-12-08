@@ -199,7 +199,7 @@ export default {
     zoom: { description: "Change la taille de police d'Agent Flow : s, m, l, xl, ou + / -", argumentHint: '[+|-|s|m|l|xl]' },
     reset: { description: 'Efface les tâches et les agents enregistrés par le panneau Agent Flow' },
     theme: { description: "Change le thème d'Agent Flow : official, blueprint, standard, gitlog, pert, pcb ; sans argument, passe au suivant", argumentHint: '[official|blueprint|standard|gitlog|pert|pcb]' },
-    lang: { description: "Change la langue du panneau Agent Flow ; auto suit le réglage language de Claude Code", argumentHint: '[zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]' },
+    lang: { description: "Change la langue du panneau Agent Flow ; auto suit le réglage language de Claude Code, sinon la langue du système", argumentHint: '[zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]' },
   },
 
   replies: {
@@ -212,8 +212,8 @@ export default {
     reset: 'Agent Flow effacé.',
     themeUnknown: (arg: string) => `« ${arg} » inconnu. Utilisez official, blueprint, standard, gitlog, pert ou pcb.`,
     theme: (word: string) => `Thème d'Agent Flow : ${word}`,
-    langFrom: { command: 'défini avec /agent-flow-lang', setting: 'suit le réglage language de Claude Code', default: 'par défaut' },
-    langNow: (name: string, from: string, codes: string) => `Langue d'Agent Flow : ${name} (${from}). Disponibles : ${codes}, auto (suit le réglage language de Claude Code).`,
+    langFrom: { command: 'défini avec /agent-flow-lang', setting: 'suit le réglage language de Claude Code', system: 'suit la langue du système', default: 'par défaut' },
+    langNow: (name: string, from: string, codes: string) => `Langue d'Agent Flow : ${name} (${from}). Disponibles : ${codes}, auto (suit le réglage language de Claude Code, sinon la langue du système).`,
     langSet: (name: string) => `Langue d'Agent Flow : ${name}.`,
     langAuto: (name: string, from: string) => `Langue d'Agent Flow de nouveau automatique : ${name} (${from}).`,
     langUnknown: (arg: string, codes: string) => `« ${arg} » inconnu. Utilisez ${codes} ou auto.`,

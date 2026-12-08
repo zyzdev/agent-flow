@@ -199,7 +199,7 @@ export default {
     zoom: { description: 'Cambia el tamaño de letra de Agent Flow: s, m, l, xl, o + / -', argumentHint: '[+|-|s|m|l|xl]' },
     reset: { description: 'Borra las tareas y los agentes registrados por el panel de Agent Flow' },
     theme: { description: 'Cambia el tema de Agent Flow: official, blueprint, standard, gitlog, pert, pcb; sin argumento, pasa al siguiente', argumentHint: '[official|blueprint|standard|gitlog|pert|pcb]' },
-    lang: { description: 'Cambia el idioma del panel de Agent Flow; auto sigue el ajuste language de Claude Code', argumentHint: '[zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]' },
+    lang: { description: 'Cambia el idioma del panel de Agent Flow; auto sigue el ajuste language de Claude Code y, si no hay, el idioma del sistema', argumentHint: '[zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]' },
   },
 
   replies: {
@@ -212,8 +212,8 @@ export default {
     reset: 'Agent Flow borrado.',
     themeUnknown: (arg: string) => `No reconozco «${arg}». Usa official, blueprint, standard, gitlog, pert o pcb.`,
     theme: (word: string) => `Tema de Agent Flow: ${word}`,
-    langFrom: { command: 'elegido con /agent-flow-lang', setting: 'según el ajuste language de Claude Code', default: 'predeterminado' },
-    langNow: (name: string, from: string, codes: string) => `Idioma de Agent Flow: ${name} (${from}). Disponibles: ${codes}, auto (según el ajuste language de Claude Code).`,
+    langFrom: { command: 'elegido con /agent-flow-lang', setting: 'según el ajuste language de Claude Code', system: 'según el idioma del sistema', default: 'predeterminado' },
+    langNow: (name: string, from: string, codes: string) => `Idioma de Agent Flow: ${name} (${from}). Disponibles: ${codes}, auto (según el ajuste language de Claude Code o, si no hay, el idioma del sistema).`,
     langSet: (name: string) => `Idioma de Agent Flow: ${name}.`,
     langAuto: (name: string, from: string) => `Idioma de Agent Flow de vuelta en automático: ${name} (${from}).`,
     langUnknown: (arg: string, codes: string) => `No reconozco «${arg}». Usa ${codes} o auto.`,

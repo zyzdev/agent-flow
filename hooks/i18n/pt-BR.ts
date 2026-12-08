@@ -199,7 +199,7 @@ export default {
     zoom: { description: 'Muda o tamanho da fonte do Agent Flow: s, m, l, xl, ou + / -', argumentHint: '[+|-|s|m|l|xl]' },
     reset: { description: 'Limpa as tarefas e os agentes registrados pelo painel do Agent Flow' },
     theme: { description: 'Troca o tema do Agent Flow: official, blueprint, standard, gitlog, pert, pcb; sem argumento, passa para o próximo', argumentHint: '[official|blueprint|standard|gitlog|pert|pcb]' },
-    lang: { description: 'Muda o idioma do painel do Agent Flow; auto segue a configuração language do Claude Code', argumentHint: '[zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]' },
+    lang: { description: 'Muda o idioma do painel do Agent Flow; auto segue a configuração language do Claude Code ou, sem ela, o idioma do sistema', argumentHint: '[zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]' },
   },
 
   replies: {
@@ -212,8 +212,8 @@ export default {
     reset: 'Agent Flow limpo.',
     themeUnknown: (arg: string) => `"${arg}" não reconhecido. Use official, blueprint, standard, gitlog, pert ou pcb.`,
     theme: (word: string) => `Tema do Agent Flow: ${word}`,
-    langFrom: { command: 'definido com /agent-flow-lang', setting: 'seguindo a configuração language do Claude Code', default: 'padrão' },
-    langNow: (name: string, from: string, codes: string) => `Idioma do Agent Flow: ${name} (${from}). Disponíveis: ${codes}, auto (segue a configuração language do Claude Code).`,
+    langFrom: { command: 'definido com /agent-flow-lang', setting: 'seguindo a configuração language do Claude Code', system: 'seguindo o idioma do sistema', default: 'padrão' },
+    langNow: (name: string, from: string, codes: string) => `Idioma do Agent Flow: ${name} (${from}). Disponíveis: ${codes}, auto (segue a configuração language do Claude Code ou, sem ela, o idioma do sistema).`,
     langSet: (name: string) => `Idioma do Agent Flow: ${name}.`,
     langAuto: (name: string, from: string) => `Idioma do Agent Flow de volta ao automático: ${name} (${from}).`,
     langUnknown: (arg: string, codes: string) => `"${arg}" não reconhecido. Use ${codes} ou auto.`,

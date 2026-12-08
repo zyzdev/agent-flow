@@ -75,6 +75,14 @@ export function langOfSetting(value: unknown): Lang | undefined {
   return base === 'auto' ? undefined : base
 }
 
+/** 系統語言（BCP 47，例如 zh-Hant-TW、ja-JP、pt-PT）對應到 8 種之一：任何中文都是繁體中文，pt 是 pt-BR；其他語言回 undefined */
+export function langOfLocale(locale: unknown): Lang | undefined {
+  if (typeof locale !== 'string') return undefined
+  const base = locale.trim().toLowerCase().split(/[-_]/)[0] ?? ''
+  const map: Record<string, Lang> = { zh: 'zh-TW', en: 'en', es: 'es', fr: 'fr', de: 'de', pt: 'pt-BR', ja: 'ja', ko: 'ko' }
+  return map[base]
+}
+
 /**
  * 指令參數表：8 種語言的詞加上固定的英文別名，全部小寫。
  * 同一個詞指到不同目標時丟錯（翻譯時就要換詞）。

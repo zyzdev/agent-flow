@@ -8,7 +8,7 @@ import { gitLines, gitText } from './gitlog'
 import { PALETTES, THEMES, barBox, fitDashboard, fontsOf, stamp } from './svg'
 import { LEGEND, TERM, cellStyle, colsOf, laneColor, runsOf, toneStyle, wrapCols } from './term'
 import type { View } from './graph'
-import { LANGS, LANG_NAME, langOfSetting, words } from './i18n'
+import { LANGS, LANG_NAME, langOfLocale, langOfSetting, words } from './i18n'
 import { SWITCH_NAMES, THEME_NAMES, ZOOM_NAMES, nextTheme, nextZoom } from './register'
 
 const PANE = {
@@ -28,7 +28,7 @@ const PANE = {
 // 每個 hook 代表引擎本身。
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type On = Parameters<Extract<Parameters<typeof test>[1], (...args: any[]) => unknown>>[1]
-const engine = (on: On, clock: () => number, count?: { opened: number }, own: { register?: boolean } = {}) => {
+const engine = (on: On, clock: () => number, count?: { opened: number }, own: { register?: boolean; system?: boolean } = {}) => {
   let next = 0
   if (!own.register) on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('ui.open', () => {
@@ -36,6 +36,11 @@ const engine = (on: On, clock: () => number, count?: { opened: number }, own: { 
     return { value: { isPlaced: true } }
   })
   on('clock.now', () => ({ value: clock() }))
+  // 既有測試都以繁體中文畫面寫成：模擬系統語言是 zh-Hant-TW 的 Mac（own.system 為 false 時由測試自己掛）
+  if (own.system !== false) {
+    on('session.info', () => ({ value: { platform: 'macos' } }) as never)
+    on('process.run', () => ({ value: { exitCode: 0, stdout: '(\n    "zh-Hant-TW"\n)\n', stderr: '' } }) as never)
+  }
   // 外掛自己的儲存區（跨 session）：放在記憶體裡
   const store = new Map<string, unknown>()
   on('store.get', (_, e) => ({ value: store.get(e.key) }))
@@ -1256,6 +1261,42 @@ test('優先序：指令設定 > language 設定 > zh-TW', async ($, on) => {
   expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
 })
 
+test('什麼都讀不到時是英文', async ($, on) => {
+  on('settings.read', () => ({ value: {} }) as never)
+  engine(on, () => 1_000, undefined, { system: false })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
+  expect(await runCmd($, 'agent-flow-lang')).toContain(words('en').replies.langFrom.default)
+})
+
+const macJa = (on: On, out = '(\n    "ja-JP",\n    "zh-Hant-TW"\n)\n') => {
+  on('session.info', () => ({ value: { platform: 'macos' } }) as never)
+  on('process.run', (_, e) => ({ value: (e as { argv: string[] }).argv.join(' ') === 'defaults read -g AppleLanguages' ? { exitCode: 0, stdout: out, stderr: '' } : { exitCode: 1, stdout: '', stderr: '' } }) as never)
+}
+
+test('沒有 language 設定時跟系統語言：macOS 的 AppleLanguages 第一個是 ja-JP 就是日文', async ($, on) => {
+  on('settings.read', () => ({ value: {} }) as never)
+  macJa(on)
+  engine(on, () => 1_000, undefined, { system: false })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await mountSvg($)).toContain(words('ja').blocks.official.tasks)
+  expect(await runCmd($, 'agent-flow-lang')).toContain(words('ja').replies.langFrom.system)
+})
+
+test('language 設定優先於系統語言', async ($, on) => {
+  on('settings.read', () => ({ value: { language: 'korean' } }) as never)
+  macJa(on)
+  engine(on, () => 1_000, undefined, { system: false })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await mountSvg($)).toContain(words('ko').blocks.official.tasks)
+})
+
+test('系統語言對應：中文都是繁體中文、pt 是 pt-BR、其他語言當沒設定', () => {
+  expect(['zh-Hant-TW', 'zh-HK', 'zh-Hans-CN', 'zh_CN', 'ja-JP', 'ko', 'es-419', 'fr-CA', 'de-AT', 'pt-PT', 'pt-BR', 'en-GB'].map(langOfLocale))
+    .toEqual(['zh-TW', 'zh-TW', 'zh-TW', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de', 'pt-BR', 'pt-BR', 'en'])
+  expect(['it-IT', 'ru', '', undefined, 42].map(langOfLocale)).toEqual([undefined, undefined, undefined, undefined, undefined])
+})
+
 test('新 session 讀回儲存區的語言', async ($, on) => {
   const store = engine(on, () => 1_000)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
@@ -1273,7 +1314,7 @@ test('儲存區的值認不得時當作沒設定', async ($, on) => {
   expect(await mountSvg($)).toContain(words('zh-TW').blocks.official.tasks)
   const now = await runCmd($, 'agent-flow-lang')
   expect(now).toContain(LANG_NAME['zh-TW'])
-  expect(now).toContain(words('zh-TW').replies.langFrom.default)
+  expect(now).toContain(words('zh-TW').replies.langFrom.system)
 })
 
 test('讀設定丟錯時用預設', async ($, on) => {
@@ -1329,7 +1370,7 @@ test('不帶參數的 /agent-flow-lang 回覆目前語言與來源', async ($, o
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const now = await runCmd($, 'agent-flow-lang')
   expect(now).toContain(LANG_NAME['zh-TW'])
-  expect(now).toContain(words('zh-TW').replies.langFrom.default)
+  expect(now).toContain(words('zh-TW').replies.langFrom.system)
   for (const code of LANGS) expect(now).toContain(code)
 })
 

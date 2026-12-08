@@ -30,14 +30,13 @@
 | 非目標 | 翻譯使用者自己的資料：任務名稱、代理描述、回報摘要照原樣顯示 |
 | 非目標 | 簡體中文、其他語言；右到左文字 |
 | 非目標 | 改變版面斷點、外觀配色或動畫 |
-| 反目標 | 預設語言改變，讓現有使用者打開後看到不是繁中的面板 |
 | 反目標 | 某語言的字串比中文長，擠爆窄版（< 620px）或被切到看不懂 |
 | 反目標 | 日文用到繁中字形（同一個漢字用中文字型畫出來），或韓文、歐洲語言畫面上殘留中文 |
 | 反目標 | 截圖只能在作者這台電腦、靠手動步驟才產生得出來 |
 
 ## 3. 限制
 
-- 預設語言 `zh-TW`；現有 50 個測試不改也要通過（`claude plugin test .`、`claude plugin validate .`）。
+- 沒有任何語言設定時是 `en`（2026-12-08 使用者改定，見 5.1）；`words()` 與繪圖函式的預設參數仍是 `zh-TW`。現有 50 個測試不改也要通過（`claude plugin test .`、`claude plugin validate .`）。
 - `themes-compare.png` 維持 3×2 格、每格 1200×960，總尺寸 3600×1920（`demo/intro*.html` 的放大檢視依此裁切）；其他截圖維持交接檔列的尺寸。
 - 截圖腳本不加 npm 依賴：repo 沒有 `package.json`，外掛本身也沒有。
 - 公開 repo：腳本與文件不放任何公司或個人資訊、本機絕對路徑。
@@ -59,15 +58,17 @@
 
 | 選項 | 內容 | 好處與代價 | 建議 |
 |---|---|---|---|
-| a. 指令 + 跟 Claude Code 的 `language` | 新指令 `/agent-flow-lang <code>` 存外掛儲存區（跨 session，同 `paused`）；沒設定時讀 `settings.language` 對應到 8 種之一；都沒有就 `zh-TW` | 設了 Claude Code 回覆語言的人打開就是自己的語言；沒設的人（包括現有使用者）維持繁中。代價：要維護一張「自由文字 → 語言代碼」對照表 | ✓ |
+| a. 指令 + 跟 Claude Code 的 `language` + 系統語言 | 新指令 `/agent-flow-lang <code>` 存外掛儲存區（跨 session，同 `paused`）；沒設定時讀 `settings.language` 對應到 8 種之一；再沒有就看系統語言；都沒有就 `en` | 設了 Claude Code 回覆語言或系統語言的人打開就是自己的語言；都讀不到的人看英文。代價：要維護一張「自由文字 → 語言代碼」對照表 | ✓ |
 | b. 只有指令 | 同上，但不讀 `settings.language` | 最單純；但每個非中文使用者都要先找到這個指令才看得懂面板 | |
 | c. `userConfig` 選項 | 在 `/config` 選單選語言 | 桌面 app 拿不到這個選單；改值會重新載入模組 | |
 | d. 系統語系 | 讀 `LANG` | 桌面 app 的 session 讀不到，不可靠 | |
 
 選 a 時的細節（實作照做）：
 
-- 優先序：`/agent-flow-lang` 設定的語言 > `settings.language` 對應到的語言 > `zh-TW`。
-- `/agent-flow-lang`（不帶參數）：回覆目前語言、它是怎麼來的（指令設定／跟隨 Claude Code 設定／預設），並列出可用代碼。`/agent-flow-lang auto`：清掉指令設定，回到跟隨。認不得的參數：回覆可用代碼，不改設定。
+- 優先序（2026-12-08 使用者改定：「照新說法，預設英文」）：`/agent-flow-lang` 設定的語言 > `settings.language` 對應到的語言 > 系統語言 > `en`。任何一步讀取出錯都當作沒設定，往下一步。
+- 系統語言怎麼讀（實測）：`Intl.DateTimeFormat().resolvedOptions().locale` 不能用——外掛測試環境與 shell 裡的 Node 在系統語言為 `zh-Hant-TW` 的 Mac 上都回 `en-US`，等於固定值。改成只在 macOS（`$.session.info()` 的 `platform` 為 `macos`）用 `$.process.run(['defaults', 'read', '-g', 'AppleLanguages'])`，取清單第一個；逾時 3 秒，結束碼非 0、讀不到或對應不到都當沒設定。其他平台不讀系統語言。`$.process.run` 是外掛自己的 API，不經過 Bash 工具的權限詢問（API 文件沒有提到詢問）；但面板實際載入時是否有提示尚未在 app 裡實測，`claude plugin validate` 會在 calls 列出 `$.process.run (via systemLang)`。
+- 系統語言對照（取 BCP 47 第一段）：`zh`（`zh-Hant`、`zh-TW`、`zh-HK`、`zh-Hans`、`zh-CN` 都算）→ `zh-TW`；`ja` → `ja`；`ko` → `ko`；`es`、`fr`、`de` → 同名；`pt` → `pt-BR`；`en` → `en`；其他 → 沒設定。
+- `/agent-flow-lang`（不帶參數）：回覆目前語言、它是怎麼來的（指令設定／跟隨 Claude Code 設定／跟隨系統語言／預設），並列出可用代碼。`/agent-flow-lang auto`：清掉指令設定，回到跟隨。認不得的參數：回覆可用代碼，不改設定。
 - 參數接受語言代碼（大小寫不拘，`pt-br`、`zh-tw` 也算）和該語言自己的名稱（`English`、`Español`、`Français`、`Deutsch`、`Português`、`日本語`、`한국어`、`繁體中文`）。
 - `settings.language` 對照：去頭尾空白、轉小寫後比對代碼、英文名、該語言自稱（如 `japanese`、`ja-jp`、`日本語`；`portuguese`、`português`、`pt` → `pt-BR`）。中文的任何寫法（含 `chinese`、`简体中文`、`zh-cn`）都對應 `zh-TW`（8 種裡最接近的）；其他對應不到的值當作沒設定。
 - 語言存在 atom `lang`（session 副本，畫面讀它）與外掛儲存區 `lang`（只存指令設定的值）；`session.start` 時決定。`/agent-flow-reset` 不清它。
@@ -199,7 +200,7 @@ repo 大小：一套 9 張約 4.4 MB，8 套約 35 MB（舊的中文圖留在 gi
 - 「中文 + 翻譯」的引用（例如「回報 (Reported) 印」）改成該語言面板上的實際文字（例如「REPORTED stamp」、「報告の印」）。文字從該語言的字典取，不能自己另翻。
 - 圖片路徑改成 `demo/screenshots/<lang>/…`（`README*.md` 在 repo 根目錄，路徑是 `demo/screenshots/<lang>/…`；`demo/` 底下的檔案是 `screenshots/<lang>/…`），`demo/intro*.html` 的 CSS `url(...)` 一樣。
 - 圖片的 `alt` 文字改成描述該語言截圖上的內容。
-- 文件加一段說明怎麼換語言（`/agent-flow-lang`、跟隨 Claude Code 的 `language` 設定），放在設定或指令那一節。
+- 文件加一段說明怎麼換語言（`/agent-flow-lang`；沒設定時跟 Claude Code 的 `language` 設定或系統語言，兩者都讀不到就是英文），放在設定或指令那一節。
 - 術語表：規則 1 改成「畫面文字已在地化，引用時照該語言面板上的字」；「On-screen Chinese labels」那張表改成 8 種語言對照（從字典產生或手抄，二擇一由實作者決定）。
 
 ## 6. 留給實作者的部分
@@ -235,7 +236,7 @@ repo 大小：一套 9 張約 4.4 MB，8 套約 35 MB（舊的中文圖留在 gi
 
 | # | 問題 | 選項 | 建議 |
 |---|---|---|---|
-| 1 | 語言怎麼選（5.1） | a 指令 + 跟 Claude Code 的 `language`；b 只有指令 | a |
+| 1 | 語言怎麼選（5.1） | a 指令 + 跟 Claude Code 的 `language`；b 只有指令 | a（2026-12-08 改定：加上系統語言，最後預設 `en`） |
 | 2 | 歐洲語言公文外觀的印章形狀（5.5） | a 橫式橡皮章；b 方印放縮寫；c 不用印 | a |
 | 3 | 截圖路徑（5.10） | a 每語言一個資料夾；b 檔名加語言代碼 | a |
 | 4 | 執行方式（第 0 節） | 照表：計畫在本 session，實作開新 session、Opus high、語言檔派子代理、最後一次審查 | 照表 |

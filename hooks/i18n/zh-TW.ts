@@ -5,7 +5,7 @@ import type { AgentStatus, TaskStatus, Theme, Zoom } from '../../types'
 type Ends = Record<Exclude<AgentStatus, 'running'>, string>
 type Cmd = { description: string; argumentHint?: string }
 type CmdKey = 'agentFlow' | 'zoom' | 'reset' | 'theme' | 'lang'
-type From = 'command' | 'setting' | 'default'
+type From = 'command' | 'setting' | 'system' | 'default'
 
 const NUMERALS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
 
@@ -228,7 +228,7 @@ const zhTW = {
     zoom: { description: '調整 Agent Flow 的字級：大、中、小、特大，或 + / -', argumentHint: '[+|-|小|中|大|特大]' },
     reset: { description: '清空 Agent Flow 面板記錄的任務與代理' },
     theme: { description: '切換 Agent Flow 的外觀：公文、藍晒圖、標準、字元圖、要徑圖、電路板；不帶參數就依序換', argumentHint: '[公文|藍晒圖|標準|字元圖|要徑圖|電路板]' },
-    lang: { description: '切換 Agent Flow 面板的語言；auto＝跟隨 Claude Code 的 language 設定', argumentHint: '[zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]' },
+    lang: { description: '切換 Agent Flow 面板的語言；auto＝跟隨 Claude Code 的 language 設定，沒有再跟系統語言', argumentHint: '[zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]' },
   } as Record<CmdKey, Cmd>,
 
   replies: {
@@ -242,8 +242,8 @@ const zhTW = {
     themeUnknown: (arg: string) => `認不得「${arg}」。可以用：公文、藍晒圖、標準、字元圖、要徑圖、電路板（或 official、blueprint、standard、gitlog、pert、pcb）。`,
     theme: (word: string) => `Agent Flow 外觀：${word}`,
     /** 語言從哪裡來 */
-    langFrom: { command: '用 /agent-flow-lang 設定', setting: '跟隨 Claude Code 的 language 設定', default: '預設' } as Record<From, string>,
-    langNow: (name: string, from: string, codes: string) => `Agent Flow 語言：${name}（${from}）。可用：${codes}、auto（跟隨 Claude Code 的 language 設定）。`,
+    langFrom: { command: '用 /agent-flow-lang 設定', setting: '跟隨 Claude Code 的 language 設定', system: '跟隨系統語言', default: '預設' } as Record<From, string>,
+    langNow: (name: string, from: string, codes: string) => `Agent Flow 語言：${name}（${from}）。可用：${codes}、auto（跟隨 Claude Code 的 language 設定，沒有再跟系統語言）。`,
     langSet: (name: string) => `Agent Flow 語言：${name}。`,
     langAuto: (name: string, from: string) => `Agent Flow 語言改回自動：${name}（${from}）。`,
     langUnknown: (arg: string, codes: string) => `認不得「${arg}」。可以用：${codes}、auto。`,

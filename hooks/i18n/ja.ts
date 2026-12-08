@@ -198,7 +198,7 @@ export default {
     zoom: { description: 'Agent Flow の文字サイズを変えます：s、m、l、xl、または + / -', argumentHint: '[+|-|s|m|l|xl]' },
     reset: { description: 'Agent Flow パネルが記録したタスクとエージェントを消去します' },
     theme: { description: 'Agent Flow のテーマを切り替えます：official、blueprint、standard、gitlog、pert、pcb。引数なしなら順番に切り替わります', argumentHint: '[official|blueprint|standard|gitlog|pert|pcb]' },
-    lang: { description: 'Agent Flow パネルの言語を切り替えます。auto＝Claude Code の language 設定に従う', argumentHint: '[zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]' },
+    lang: { description: 'Agent Flow パネルの言語を切り替えます。auto＝Claude Code の language 設定、なければシステムの言語に従う', argumentHint: '[zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]' },
   },
 
   replies: {
@@ -211,8 +211,8 @@ export default {
     reset: 'Agent Flow を消去しました。',
     themeUnknown: (arg: string) => `「${arg}」は認識できません。公文、青焼き、標準、git log 風、クリティカルパス、回路基板（または official、blueprint、standard、gitlog、pert、pcb）が使えます。`,
     theme: (word: string) => `Agent Flow のテーマ：${word}`,
-    langFrom: { command: '/agent-flow-lang で設定', setting: 'Claude Code の language 設定に従う', default: 'デフォルト' },
-    langNow: (name: string, from: string, codes: string) => `Agent Flow の言語：${name}（${from}）。使用可能：${codes}、auto（Claude Code の language 設定に従う）。`,
+    langFrom: { command: '/agent-flow-lang で設定', setting: 'Claude Code の language 設定に従う', system: 'システムの言語に従う', default: 'デフォルト' },
+    langNow: (name: string, from: string, codes: string) => `Agent Flow の言語：${name}（${from}）。使用可能：${codes}、auto（Claude Code の language 設定、なければシステムの言語に従う）。`,
     langSet: (name: string) => `Agent Flow の言語：${name}。`,
     langAuto: (name: string, from: string) => `Agent Flow の言語を自動に戻しました：${name}（${from}）。`,
     langUnknown: (arg: string, codes: string) => `「${arg}」は認識できません。${codes}、auto が使えます。`,

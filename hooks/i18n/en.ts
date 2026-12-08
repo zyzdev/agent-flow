@@ -199,7 +199,7 @@ export default {
     zoom: { description: 'Change the Agent Flow font size: s, m, l, xl, or + / -', argumentHint: '[+|-|s|m|l|xl]' },
     reset: { description: 'Clear the tasks and agents recorded by the Agent Flow panel' },
     theme: { description: 'Switch the Agent Flow theme: official, blueprint, standard, gitlog, pert, pcb; with no argument, cycle through them', argumentHint: '[official|blueprint|standard|gitlog|pert|pcb]' },
-    lang: { description: 'Change the Agent Flow panel language; auto follows Claude Code’s language setting', argumentHint: '[zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]' },
+    lang: { description: 'Change the Agent Flow panel language; auto follows Claude Code’s language setting, then the system language', argumentHint: '[zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]' },
   },
 
   replies: {
@@ -212,8 +212,8 @@ export default {
     reset: 'Agent Flow cleared.',
     themeUnknown: (arg: string) => `Unknown "${arg}". Use official, blueprint, standard, gitlog, pert or pcb.`,
     theme: (word: string) => `Agent Flow theme: ${word}`,
-    langFrom: { command: 'set with /agent-flow-lang', setting: 'following Claude Code’s language setting', default: 'default' },
-    langNow: (name: string, from: string, codes: string) => `Agent Flow language: ${name} (${from}). Available: ${codes}, auto (follow Claude Code’s language setting).`,
+    langFrom: { command: 'set with /agent-flow-lang', setting: 'following Claude Code’s language setting', system: 'following the system language', default: 'default' },
+    langNow: (name: string, from: string, codes: string) => `Agent Flow language: ${name} (${from}). Available: ${codes}, auto (follow Claude Code’s language setting, then the system language).`,
     langSet: (name: string) => `Agent Flow language: ${name}.`,
     langAuto: (name: string, from: string) => `Agent Flow language back to automatic: ${name} (${from}).`,
     langUnknown: (arg: string, codes: string) => `Unknown "${arg}". Use ${codes} or auto.`,
