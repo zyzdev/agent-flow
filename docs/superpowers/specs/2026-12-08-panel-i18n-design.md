@@ -1,6 +1,6 @@
 # Agent Flow 面板多國語言化與多語截圖：規格
 
-狀態：草稿，等使用者決定第 9 節的待定問題。決定之後再寫計畫（`docs/superpowers/plans/`）與實作。
+狀態：已定稿（2026-12-08）。第 9 節四個問題使用者都選建議選項：語言用指令 + 跟 Claude Code 的 `language`、歐洲語言用橫式橡皮章、截圖每語言一個資料夾、執行方式照第 0 節。
 
 前情與已確認的決定見交接檔 `docs/superpowers/plans/2026-12-08-panel-i18n-handoff.md`，本規格不重複，也不重新討論那裡已定的事。
 
@@ -51,11 +51,11 @@
 | B. 平面鍵值表 `t('status.running')` | 一張 `Record<string, string>` 表，參數用 `{n}` 置換 | 改動較機械；但鍵打錯、缺字只在執行時才發現，語序、複數這類差異要靠置換字串硬湊 | |
 | C. 繪圖後對輸出做字串替換 | 中文照畫，輸出時換成目標語言 | 版面寬度是照中文算的，換字後一定擠或空；已否決 | |
 
-## 5. 決定（✓ 為建議；⚠ 為待使用者決定，見第 9 節）
+## 5. 決定
 
-### 5.1 語言怎麼選 ⚠
+### 5.1 語言怎麼選（已定：a）
 
-查到的事實（來源：這一版 Claude Code 的外掛 API 型別檔；引擎載入外掛後會產生在 `.claude-plugin/types/claude-code/index.d.ts`，該資料夾不進 git）：外掛 runtime 有 `$.settings.get({ key })` 可讀 Claude Code 合併後的設定（含 `language`，那是自由文字，例如 `japanese`、`日本語`）；`$.command.register` 回傳 `{ command, dispose }`；`$.env.get('LANG')` 在桌面 app 啟動的 session 裡是空的；外掛的 `userConfig` 會出現在 `/config` 選單，但桌面 app 的 `/config` 打開的是 app 自己的設定頁，改值還會重新載入模組。
+查到的事實（來源：這一版 Claude Code 的外掛 API 型別檔；引擎載入外掛後會產生在 `.claude-plugin/types/claude-code/index.d.ts`，該資料夾不進 git）：外掛 runtime 有 `$.settings.read({ key })` 可讀 Claude Code 合併後的設定（含 `language`，那是自由文字，例如 `japanese`、`日本語`）；`$.command.register` 回傳 `{ command, dispose }`；`$.env.get('LANG')` 在桌面 app 啟動的 session 裡是空的；外掛的 `userConfig` 會出現在 `/config` 選單，但桌面 app 的 `/config` 打開的是 app 自己的設定頁，改值還會重新載入模組。
 
 | 選項 | 內容 | 好處與代價 | 建議 |
 |---|---|---|---|
@@ -100,7 +100,7 @@
 
 其餘字串（狀態、工具動詞、圖例、角色名、各外觀的區塊名稱與結束用語）照術語表與已翻好的文件翻；文件裡已用過的譯法優先，避免文件和面板說法不同。
 
-### 5.5 公文外觀的比喻 ⚠（印章的形狀）
+### 5.5 公文外觀的比喻（印章形狀已定：a 橫式橡皮章）
 
 公文外觀的區塊名稱與印章字，沿用已翻好文件裡的譯法：
 
@@ -183,7 +183,7 @@
 
 驗證指令：`claude plugin test .`、`claude plugin validate .`。`satisfies Words` 的型別檢查要靠 `tsc -p .`，它需要引擎產生的 `.claude-plugin/types/`（載入過外掛才有）；沒有時，字典完整由上表的執行時測試把關。
 
-### 5.10 截圖路徑與 repo 大小 ⚠
+### 5.10 截圖路徑與 repo 大小（已定：a）
 
 | 選項 | 內容 | 好處與代價 | 建議 |
 |---|---|---|---|
@@ -230,7 +230,7 @@ repo 大小：一套 9 張約 4.4 MB，8 套約 35 MB（舊的中文圖留在 gi
 | 截圖依本機字型 | 在沒有 Hiragino、Apple SD Gothic Neo 的電腦上產生的圖不同 | `demo/scripts/README.md` 寫明在 macOS 上產生 |
 | repo 多 35 MB | clone 變慢 | 5.10 |
 
-## 9. 待使用者決定
+## 9. 使用者的決定（2026-12-08：全部照建議）
 
 | # | 問題 | 選項 | 建議 |
 |---|---|---|---|
