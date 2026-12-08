@@ -4,7 +4,7 @@
 
 **Claude Code のマルチエージェント協調を、git のブランチグラフとしてリアルタイムに描きます。**
 
-> パネルの表示と、`demo/`・`docs/` のガイドは繁体字中国語です。
+> パネルの表示は繁体字中国語です。
 
 ![実行中の Agent Flow パネル：左にタスク一覧、中央に 4 つのエージェントが同時に動くブランチグラフ、右に報告の要約](demo/screenshots/running.png)
 
@@ -20,13 +20,13 @@
 
 ## デモと紹介資料
 
-初めての方は、まず [demo/intro.md](demo/intro.md) をご覧ください。
+初めての方は、まず [demo/intro.ja.md](demo/intro.ja.md) をご覧ください。
 
 | 資料 | 内容 | 見方 |
 |---|---|---|
-| [demo/intro.md](demo/intro.md) | 詳しい紹介：5 つのエリア、ブランチグラフの読み方、6 種類のテーマと凡例、デモの流れ | GitHub 上でそのまま開けます。画像も表示されます |
-| [demo/intro.html](demo/intro.html) | 同じ紹介の Web 版。サイドに目次があり、投影や勉強会向き | GitHub ではソースしか表示されません。リポジトリを clone（または `demo/` フォルダごとダウンロード）して、ブラウザで `demo/intro.html` を開いてください |
-| [demo/showcase.md](demo/showcase.md) | ライブデモの台本：プロンプトを 1 つ貼るだけで、派遣・並列・孫エージェント・停止の順にパネルが動きます | GitHub 上でそのまま開けます |
+| [demo/intro.ja.md](demo/intro.ja.md) | 詳しい紹介：5 つのエリア、ブランチグラフの読み方、6 種類のテーマと凡例、デモの流れ | GitHub 上でそのまま開けます。画像も表示されます |
+| [demo/intro.ja.html](demo/intro.ja.html) | 同じ紹介の Web 版。サイドに目次があり、投影や勉強会向き | GitHub ではソースしか表示されません。リポジトリを clone（または `demo/` フォルダごとダウンロード）して、ブラウザで `demo/intro.ja.html` を開いてください |
+| [demo/showcase.ja.md](demo/showcase.ja.md) | ライブデモの台本：プロンプトを 1 つ貼るだけで、派遣・並列・孫エージェント・停止の順にパネルが動きます | GitHub 上でそのまま開けます |
 
 ## インストール
 
@@ -49,7 +49,7 @@ Claude Code を再起動すると有効になります。`/agent-flow` と入力
 - ターミナルの幅は 110 桁以上、できれば 144 桁以上
 - macOS 標準のターミナルは初期状態で 80 桁しかないので、先に広げておく
 
-詳細と確認方法は [docs/terminal.md](docs/terminal.md) を参照してください。
+詳細と確認方法は [docs/terminal.ja.md](docs/terminal.ja.md) を参照してください。
 
 ## アップデート
 

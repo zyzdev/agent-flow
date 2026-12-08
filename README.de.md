@@ -4,7 +4,7 @@
 
 **Die Multi-Agent-Arbeit von Claude Code live als git-Branch-Graph verfolgen.**
 
-> Die Beschriftungen im Panel sowie die Anleitungen in `demo/` und `docs/` sind auf traditionellem Chinesisch.
+> Die Beschriftungen im Panel sind auf traditionellem Chinesisch.
 
 ![Das Agent-Flow-Panel während der Arbeit: links die Aufgabenliste, in der Mitte ein Branch-Graph mit 4 gleichzeitig laufenden Agenten, rechts die Zusammenfassungen der Berichte](demo/screenshots/running.png)
 
@@ -20,13 +20,13 @@ Die Hauptsession ist der Stamm: Jeder gestartete Agent öffnet einen Branch, sei
 
 ## Demos und Anleitungen
 
-Zum ersten Mal hier? Am besten mit [demo/intro.md](demo/intro.md) beginnen.
+Zum ersten Mal hier? Am besten mit [demo/intro.de.md](demo/intro.de.md) beginnen.
 
 | Dokument | Inhalt | Ansehen |
 |---|---|---|
-| [demo/intro.md](demo/intro.md) | Vollständige Einführung: die fünf Bereiche, wie man den Branch-Graph liest, die sechs Designs mit Legenden, Ablauf einer Demo | Direkt auf GitHub öffnen, inklusive Bilder |
-| [demo/intro.html](demo/intro.html) | Webversion derselben Einführung mit Inhaltsverzeichnis in der Seitenleiste, gut für Präsentationen und Vorträge | GitHub zeigt nur den Quelltext. Repository klonen (oder den ganzen Ordner `demo/` herunterladen) und `demo/intro.html` im Browser öffnen |
-| [demo/showcase.md](demo/showcase.md) | Skript für eine Live-Demo: Einen Prompt einfügen, und das Panel zeigt nacheinander Starten, parallele Agenten, Enkel-Agenten und Stoppen | Direkt auf GitHub öffnen |
+| [demo/intro.de.md](demo/intro.de.md) | Vollständige Einführung: die fünf Bereiche, wie man den Branch-Graph liest, die sechs Designs mit Legenden, Ablauf einer Demo | Direkt auf GitHub öffnen, inklusive Bilder |
+| [demo/intro.de.html](demo/intro.de.html) | Webversion derselben Einführung mit Inhaltsverzeichnis in der Seitenleiste, gut für Präsentationen und Vorträge | GitHub zeigt nur den Quelltext. Repository klonen (oder den ganzen Ordner `demo/` herunterladen) und `demo/intro.de.html` im Browser öffnen |
+| [demo/showcase.de.md](demo/showcase.de.md) | Skript für eine Live-Demo: Einen Prompt einfügen, und das Panel zeigt nacheinander Starten, parallele Agenten, Enkel-Agenten und Stoppen | Direkt auf GitHub öffnen |
 
 ## Installation
 
@@ -49,7 +49,7 @@ Im Terminal steht das Panel nur dann neben der Unterhaltung, wenn die folgenden 
 - Das Terminal ist mindestens 110 Spalten breit; empfohlen sind 144 oder mehr
 - Das macOS-Terminal öffnet standardmäßig mit nur 80 Spalten, also zuerst breiter machen
 
-Details und Prüfung: [docs/terminal.md](docs/terminal.md).
+Details und Prüfung: [docs/terminal.de.md](docs/terminal.de.md).
 
 ## Aktualisierung
 

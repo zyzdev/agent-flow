@@ -4,7 +4,7 @@
 
 **Watch Claude Code's multi-agent work unfold as a live git branch graph.**
 
-> The panel's labels, and the guides in `demo/` and `docs/`, are in Traditional Chinese.
+> The panel's labels are in Traditional Chinese.
 
 ![The Agent Flow panel while running: task list on the left, a branch graph with 4 agents running at once in the middle, report summaries on the right](demo/screenshots/running.png)
 

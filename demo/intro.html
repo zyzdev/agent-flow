@@ -1,34 +1,34 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Agent Flow 介紹簡報</title>
+<title>Agent Flow introduction</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@700&display=swap">
 <style>
-/* 版面：左側常駐 git log --graph 式目錄（一節一個提交、有小節的章是一條分支），右側一張往下捲的長頁，
-   截圖和它的表格、說明放在同一節。外觀沿用面板的公文會簽深色；截圖本身就是深色，所以整頁只做一套深色。 */
+/* Layout: a fixed git log --graph style table of contents on the left (one commit per section; a chapter with subsections is a branch),
+   and one long scrolling page on the right, with each screenshot in the same section as its table and notes. The look follows the panel's dark Official theme; the screenshots are dark too, so the page has a dark mode only. */
 :root {
   color-scheme: dark;
-  --bg: #1d1b18;        /* 墨色底 */
-  --ink: #ede6d6;       /* 米白墨：標題、內文 */
-  --ink2: #b5ac9b;      /* 次要墨：圖說、表頭、目錄 */
-  --mute: #7b7366;      /* 淡墨：只給線與捲軸，不給字 */
-  --rule: #d98a78;      /* 框線紅：分隔與章標題底線 */
-  --hair: #3a352d;      /* 表格列線 */
-  --band: #2c2924;      /* 目錄目前節的底色帶、行內程式碼底 */
-  --mark: #ec5a40;      /* 朱紅：只給「回報」 */
+  --bg: #1d1b18;        /* ink background */
+  --ink: #ede6d6;       /* off-white ink: headings, body text */
+  --ink2: #b5ac9b;      /* secondary ink: captions, table headers, contents */
+  --mute: #7b7366;      /* faint ink: lines and scrollbars only, never text */
+  --rule: #d98a78;      /* frame red: dividers and chapter heading underlines */
+  --hair: #3a352d;      /* table row lines */
+  --band: #2c2924;      /* band behind the current contents entry, inline code background */
+  --mark: #ec5a40;      /* vermilion: only for the Reported seal */
   --note: #ffd84d;
-  --scrim: rgb(14 13 11 / 0.88);  /* 放大檢視的底幕 */      /* 截圖標註的黃：只給編號 */
-  --l1: #8fb0e6; --l2: #7fc4a3; --l3: #d9a86a; --l4: #c3a0dc;  /* 分支色：靛青、松綠、赭石、紫棠 */
+  --scrim: rgb(14 13 11 / 0.88);  /* backdrop of the enlarged view */      /* screenshot annotation yellow: only for the numbers */
+  --l1: #8fb0e6; --l2: #7fc4a3; --l3: #d9a86a; --l4: #c3a0dc;  /* branch colors: indigo, pine green, ochre, purple */
 
-  --serif: 'Songti TC', 'Noto Serif TC', 'PMingLiU', serif;
-  --sans: 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif;
+  --serif: 'Noto Serif', Georgia, 'Songti TC', serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', 'PingFang TC', sans-serif;
   --mono: Menlo, 'SF Mono', ui-monospace, monospace;
 
-  /* 字級以 1440×900 為準約 16px，投影到 1920×1080 約 21px */
+  /* about 16px at 1440×900, about 21px when projected at 1920×1080 */
   font-size: clamp(14px, calc(0.75vw + 0.6vh), 24px);
   --t-display: 3.4rem;
   --t-h2: 2.4rem;
@@ -60,7 +60,7 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 
-/* ── 目錄 ─────────────────────────────── */
+/* ── Contents ─────────────────────────── */
 .rail {
   position: sticky;
   top: env(safe-area-inset-top, 0px);
@@ -143,7 +143,7 @@ body {
   cursor: pointer;
 }
 
-/* ── 內文 ─────────────────────────────── */
+/* ── Body ─────────────────────────────── */
 main {
   min-width: 0;
   padding-inline: 3.6vw 1vw;
@@ -225,7 +225,7 @@ code {
   white-space: nowrap;
 }
 
-/* 截圖與並排 */
+/* Screenshots and side-by-side pairs */
 figure {
   margin: 0;
   display: flex;
@@ -235,7 +235,7 @@ figure {
 }
 figure img {
   display: block;
-  align-self: flex-start;  /* figure 是直向 flex，預設會把圖拉滿寬度；限高後會變形 */
+  align-self: flex-start;  /* figure is a vertical flex; by default it stretches the image to full width, which distorts it once the height is capped */
   width: auto;
   height: auto;
   max-width: 100%;
@@ -244,8 +244,8 @@ figure img {
 }
 .cover figure img, figure.short img { align-self: center; }
 .cover figure figcaption, figure.short figcaption { text-align: center; }
-figure.short img { max-height: 92vh; }  /* 使用者要求：這兩張盡量放寬，撐滿內容欄 */
-/* 封面：扣掉上邊距、標題、間距和圖說後，剩下的高度都給圖，讓標題、圖、圖說同在第一個畫面 */
+figure.short img { max-height: 92vh; }  /* requested: make these two as wide as possible, filling the content column */
+/* Cover: give the image all the height left after the top margin, title, gap and caption, so title, image and caption fit on the first screen */
 .cover figure img { max-height: calc(100vh - 7.7vh - var(--t-display) * 1.25 - 3.6rem); }
 figcaption { color: var(--ink2); font-size: var(--t-small); line-height: 1.45; }
 .synthetic { color: var(--ink2); white-space: nowrap; }
@@ -262,7 +262,7 @@ figcaption { color: var(--ink2); font-size: var(--t-small); line-height: 1.45; }
 .pair > * { min-width: 0; }
 .alias { display: block; color: var(--ink2); font-size: 0.92em; }
 
-/* 表格 */
+/* Tables */
 .table-wrap { min-width: 0; overflow-x: auto; }
 table {
   border-collapse: collapse;
@@ -302,7 +302,7 @@ td.num { width: 1%; }
   font-variant-numeric: tabular-nums;
 }
 
-/* 公文會簽的印：朱紅只給回報 */
+/* Official-theme seals: vermilion only for Reported */
 .stamp {
   display: inline-block;
   font-family: var(--serif);
@@ -318,7 +318,7 @@ td.num { width: 1%; }
 .stamp.rej { border: 1.5px solid var(--ink); color: var(--ink); }
 .stamp.wd { border: 1.5px solid var(--ink2); color: var(--ink2); }
 
-/* 指令與提示詞 */
+/* Commands and prompt */
 .demo-cols {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
@@ -342,7 +342,7 @@ td.num { width: 1%; }
   white-space: nowrap;
 }
 .copy:hover { border-color: var(--ink); background: var(--band); }
-/* 外觀比較圖：點任一格放大 */
+/* Theme comparison image: click any cell to enlarge */
 .skins { position: relative; align-self: center; max-width: 100%; line-height: 0; }
 .skin {
   position: absolute;
@@ -415,7 +415,7 @@ pre {
   .skin span { transition: none; }
 }
 
-/* ── 窄螢幕：目錄收成頂端的固定列 ─────── */
+/* ── Narrow screens: contents collapse into a fixed top bar ── */
 @media (max-width: 760px) {
   body::before {
     content: "";
@@ -470,7 +470,7 @@ pre {
   table.stack td { display: block; border: 0; padding: 0.15em 0; }
   table.stack td.num { display: inline-block; }
   table.stack code { white-space: normal; overflow-wrap: anywhere; }
-  table.stack td[data-label]:not(.num):not(.k)::before { content: attr(data-label) "："; color: var(--ink2); }
+  table.stack td[data-label]:not(.num):not(.k)::before { content: attr(data-label) ": "; color: var(--ink2); }
   table, table.dense { font-size: 0.95rem; }
   pre { max-height: 60vh; }
 }
@@ -479,152 +479,153 @@ pre {
 <body>
 
 <div class="deck">
-  <nav class="rail" id="rail" aria-label="目錄">
-    <p class="rail-name">Agent Flow 介紹</p>
-    <button class="rail-toggle" id="rail-toggle" type="button" aria-expanded="false" aria-controls="log">目錄</button>
+  <nav class="rail" id="rail" aria-label="Contents">
+    <p class="rail-name">Agent Flow intro</p>
+    <button class="rail-toggle" id="rail-toggle" type="button" aria-expanded="false" aria-controls="log">Contents</button>
     <ol class="log" id="log">
       <li class="band" id="band" aria-hidden="true"></li>
-      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#top" aria-current="true">封面</a></li>
-      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#what">一、是什麼</a></li>
+      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#top" aria-current="true">Cover</a></li>
+      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#what">1. What it is</a></li>
       <li aria-hidden="true"><span class="g">|<span class="c1">\</span></span></li>
-      <li><span class="g" aria-hidden="true">| <b class="c1">*</b></span><a href="#blocks">二、五個區塊與版面</a></li>
-      <li><span class="g" aria-hidden="true">| <b class="c1">*</b></span><a href="#layouts">版面依寬度切換</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c1">*</b></span><a href="#blocks">2. Five areas and layout</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c1">*</b></span><a href="#layouts">Layout by width</a></li>
       <li aria-hidden="true"><span class="g">|<span class="c1">/</span></span></li>
       <li aria-hidden="true"><span class="g">|<span class="c2">\</span></span></li>
-      <li><span class="g" aria-hidden="true">| <b class="c2">*</b></span><a href="#graph">三、怎麼看分支圖</a></li>
-      <li><span class="g" aria-hidden="true">| <b class="c2">*</b></span><a href="#reading">讀法</a></li>
-      <li><span class="g" aria-hidden="true">| <b class="c2">*</b></span><a href="#running">進行中的畫面</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c2">*</b></span><a href="#graph">3. Reading the branch graph</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c2">*</b></span><a href="#reading">How to read it</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c2">*</b></span><a href="#running">Work in progress</a></li>
       <li aria-hidden="true"><span class="g">|<span class="c2">/</span></span></li>
       <li aria-hidden="true"><span class="g">|<span class="c3">\</span></span></li>
-      <li><span class="g" aria-hidden="true">| <b class="c3">*</b></span><a href="#themes">四、外觀與圖例</a></li>
-      <li><span class="g" aria-hidden="true">| <b class="c3">*</b></span><a href="#legends">圖例對照</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c3">*</b></span><a href="#themes">4. Themes and legends</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c3">*</b></span><a href="#legends">Legends compared</a></li>
       <li aria-hidden="true"><span class="g">|<span class="c3">/</span></span></li>
       <li aria-hidden="true"><span class="g">|<span class="c4">\</span></span></li>
-      <li><span class="g" aria-hidden="true">| <b class="c4">*</b></span><a href="#demo">五、演示</a></li>
-      <li><span class="g" aria-hidden="true">| <b class="c4">*</b></span><a href="#commands">指令與提示詞</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c4">*</b></span><a href="#demo">5. Demo</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c4">*</b></span><a href="#commands">Commands and prompt</a></li>
       <li aria-hidden="true"><span class="g">|<span class="c4">/</span></span></li>
-      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#appendix">附錄：指令</a></li>
-      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#notes">講者備註</a></li>
+      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#appendix">Appendix: commands</a></li>
+      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#notes">Speaker notes</a></li>
     </ol>
-    <p class="hint">點目錄或按 ← → 跳節</p>
+    <p class="hint">Click the contents or press ← → to jump between sections</p>
   </nav>
 
   <main id="main">
 
     <header class="cover" id="top">
-      <h1>Agent Flow：把多代理協作即時畫出來</h1>
+      <h1>Agent Flow: multi-agent work, drawn live</h1>
       <figure>
-        <img src="screenshots/theme-official.png" width="2400" height="1840" alt="Agent Flow 面板，預設的公文外觀，演示全部完成時：上方現況列寫全部完成並蓋結案大印，下方是辦理事項、會簽流程分支圖與會簽意見三欄">
-        <figcaption>公文外觀（預設），全部完成時<span class="synthetic">・模擬資料</span></figcaption>
+        <img src="screenshots/theme-official.png" width="2400" height="1840" alt="The Agent Flow panel in the default Official theme at the end of a demo run: the status bar at the top reads All done with a Case closed seal; below are three columns: action items, the routing branch graph, and routing comments">
+        <figcaption>Official theme (default), when everything is done<span class="synthetic"> · Simulated data</span></figcaption>
       </figure>
     </header>
 
     <section class="chapter" aria-labelledby="what">
-      <h2 id="what">一、Agent Flow 是什麼？</h2>
+      <h2 id="what">1. What is Agent Flow?</h2>
       <ul class="big">
-        <li>Claude Code 的 mod，開在對話旁的面板</li>
-        <li>即時畫出主 session 派給子代理（subagent）的工作：派了哪些、哪些還在跑、各自回報什麼</li>
+        <li>A Claude Code mod: a panel that opens beside the conversation</li>
+        <li>Draws, live, the work the main session dispatches to subagents: which were dispatched, which are still running, and what each reported</li>
       </ul>
+      <p class="quiet">The panel's labels are in Traditional Chinese, so the screenshots show Chinese text. Where this page quotes on-screen text, it gives the Chinese followed by a translation.</p>
     </section>
 
     <section class="chapter" style="--lane: var(--l1)" aria-labelledby="blocks">
-      <h2 id="blocks">二、五個區塊與版面</h2>
+      <h2 id="blocks">2. The five areas and the layout</h2>
 
-      <h3>五個區塊</h3>
-      <p class="lead">用 git 來理解：主 session 是 main，派代理＝開分支，回報＝merge 回來。</p>
+      <h3>The five areas</h3>
+      <p class="lead">Think in git: the main session is main, dispatching an agent = opening a branch, a report = merging it back.</p>
       <div class="pair blocks">
         <figure>
-          <img src="screenshots/blocks.png" width="2400" height="1840" alt="畫面的五個區塊，黃色標註：①現況列、②任務、③分支圖、④結果、⑤圖例">
-          <figcaption>公文外觀，寬版<span class="synthetic">・模擬資料</span></figcaption>
+          <img src="screenshots/blocks.png" width="2400" height="1840" alt="The five areas of the panel, marked in yellow: 1 status bar, 2 tasks, 3 branch graph, 4 results, 5 legend">
+          <figcaption>Official theme, wide layout<span class="synthetic"> · Simulated data</span></figcaption>
         </figure>
       <div class="table-wrap">
         <table class="dense stack">
-          <thead><tr><th>編號</th><th>區塊<span class="alias">公文外觀的寫法</span></th><th>畫面上顯示什麼</th></tr></thead>
+          <thead><tr><th>No.</th><th>Area<span class="alias">As written in the Official theme</span></th><th>What it shows</th></tr></thead>
           <tbody>
-            <tr><td class="num"><span class="n">1</span></td><td class="k"><strong>現況列</strong></td><td>目前任務、幾個代理在跑；完成時寫「全部完成」和總計（任務數、代理數、用時）</td></tr>
-            <tr><td class="num"><span class="n">2</span></td><td class="k"><strong>任務</strong><span class="alias">辦理事項</span></td><td>主 session 拆出的步驟</td></tr>
-            <tr><td class="num"><span class="n">3</span></td><td class="k"><strong>分支圖</strong><span class="alias">會簽流程</span></td><td>像 <code>git log --graph</code>：派工、平行、孫代理（巢狀）、回報、停止／失敗；讀法見第三章</td></tr>
-            <tr><td class="num"><span class="n">4</span></td><td class="k"><strong>結果</strong><span class="alias">會簽意見</span></td><td>各代理的回報摘要，最新在前</td></tr>
-            <tr><td class="num"><span class="n">5</span></td><td class="k"><strong>圖例</strong></td><td>線和記號的意思；代理類型對照（例：探索＝Explore）</td></tr>
+            <tr><td class="num"><span class="n">1</span></td><td class="k"><strong>Status bar</strong></td><td>The current task and how many agents are running; when finished, 全部完成 (All done) and totals (tasks, agents, time)</td></tr>
+            <tr><td class="num"><span class="n">2</span></td><td class="k"><strong>Tasks</strong><span class="alias">辦理事項 (Action items)</span></td><td>The steps the main session split the work into</td></tr>
+            <tr><td class="num"><span class="n">3</span></td><td class="k"><strong>Branch graph</strong><span class="alias">會簽流程 (Routing)</span></td><td>Like <code>git log --graph</code>: dispatch, parallel, grandchild agents (nested), reports, stopped / failed; see chapter 3 for how to read it</td></tr>
+            <tr><td class="num"><span class="n">4</span></td><td class="k"><strong>Results</strong><span class="alias">會簽意見 (Routing comments)</span></td><td>A summary of each agent's report, newest first</td></tr>
+            <tr><td class="num"><span class="n">5</span></td><td class="k"><strong>Legend</strong></td><td>What the lines and marks mean; agent types (e.g. 探索 = Explore)</td></tr>
           </tbody>
         </table>
       </div>
       </div>
 
       <div class="sub">
-        <h3 id="layouts">版面依寬度切換</h3>
+        <h3 id="layouts">The layout adapts to the width</h3>
         <figure class="short">
-          <img src="screenshots/layouts-compare.png" width="2676" height="1560" alt="同一份資料的三種版面並排：寬版三欄、中版任務在上、窄版分支圖在上">
-          <figcaption>左到右：寬、中、窄<span class="synthetic">・模擬資料</span></figcaption>
+          <img src="screenshots/layouts-compare.png" width="2676" height="1560" alt="The same data in three layouts side by side: wide with three columns, medium with tasks on top, narrow with the branch graph on top">
+          <figcaption>Left to right: wide, medium, narrow<span class="synthetic"> · Simulated data</span></figcaption>
         </figure>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>面板寬度</th><th>排法</th><th>適用</th></tr></thead>
+            <thead><tr><th>Panel width</th><th>Arrangement</th><th>Good for</th></tr></thead>
             <tbody>
-              <tr><td class="k"><strong>寬</strong>（約 1000px 以上）</td><td>任務｜分支圖｜結果</td><td>投影、全螢幕</td></tr>
-              <tr><td class="k"><strong>中</strong>（約 620～1000px）</td><td>任務在上，下方分支圖｜結果</td><td>面板稍寬時</td></tr>
-              <tr><td class="k"><strong>窄</strong>（約 620px 以下）</td><td>分支圖在上、任務在下；回報摘要寫在分支旁</td><td>日常側欄</td></tr>
-              <tr><td class="k"><strong>縮成小視窗</strong></td><td>只剩一行摘要</td><td>不想被打擾</td></tr>
+              <tr><td class="k"><strong>Wide</strong> (about 1000px and up)</td><td>Tasks | Branch graph | Results</td><td>Projecting, full screen</td></tr>
+              <tr><td class="k"><strong>Medium</strong> (about 620–1000px)</td><td>Tasks on top; branch graph | results below</td><td>A somewhat wider panel</td></tr>
+              <tr><td class="k"><strong>Narrow</strong> (below about 620px)</td><td>Branch graph on top, tasks below; report summaries next to each branch</td><td>Everyday sidebar</td></tr>
+              <tr><td class="k"><strong>Collapsed into a mini window</strong></td><td>A single summary line</td><td>When you don't want to be distracted</td></tr>
             </tbody>
           </table>
         </div>
         <ul class="notes">
-          <li><strong>斷點（breakpoint）隨字級變大：</strong>上表是預設字級；「特大」時約 1400px 才變三欄。</li>
-          <li><strong>放不下時：</strong>不捲動、不縮字，只顯示最新一段。</li>
-          <li><strong>面板太矮：</strong>先拿掉圖例。</li>
+          <li><strong>Breakpoints grow with font size:</strong> the table above is at the default font size; at Extra large, three columns need about 1400px.</li>
+          <li><strong>When space runs out:</strong> no scrolling, no shrinking text; each area shows only its most recent part.</li>
+          <li><strong>Panel too short:</strong> the legend goes first.</li>
         </ul>
       </div>
     </section>
 
     <section class="chapter" style="--lane: var(--l2)" aria-labelledby="graph">
-      <h2 id="graph">三、怎麼看分支圖</h2>
-      <p class="lead big">最左邊的直線是主幹（主 session），往右分出的是<span class="nobr">代理的分支。</span></p>
+      <h2 id="graph">3. How to read the branch graph</h2>
+      <p class="lead big">The straight line on the far left is the trunk (the main session); the lines branching off to the right are <span class="nobr">the agents' branches.</span></p>
 
       <div class="sub">
-        <h3 id="reading">讀法</h3>
+        <h3 id="reading">Reading it</h3>
         <div class="pair portrait">
           <figure>
-            <img src="screenshots/how-to-read.png" width="1114" height="1404" alt="公文外觀的分支圖，黃色編號 1 到 7 標在主幹、分支、合併處、平行分支、孫代理與撤回印上">
-            <figcaption>公文外觀，編號對應右表<span class="synthetic">・模擬資料</span></figcaption>
+            <img src="screenshots/how-to-read.png" width="1114" height="1404" alt="The branch graph in the Official theme, with yellow numbers 1 to 7 on the trunk, a branch, a merge point, parallel branches, a grandchild agent and a Withdrawn stamp">
+            <figcaption>Official theme; numbers match the table<span class="synthetic"> · Simulated data</span></figcaption>
           </figure>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>編號</th><th>畫面上看到的</th><th>代表什麼</th></tr></thead>
+              <thead><tr><th>No.</th><th>What you see</th><th>What it means</th></tr></thead>
               <tbody>
-                <tr><td class="num"><span class="n">1</span></td><td>最下方圓點與主幹</td><td>主 session（main）</td></tr>
-                <tr><td class="num"><span class="n">2</span></td><td>從主幹分出的分支</td><td>派出一個子代理（盤點專案結構）</td></tr>
-                <tr><td class="num"><span class="n">3</span></td><td>合併回主幹，蓋<span class="stamp ok">回報</span>朱印</td><td>代理把結果交回主 session</td></tr>
-                <tr><td class="num"><span class="n">4</span></td><td>多條分支並排往上</td><td>3 個代理平行執行</td></tr>
-                <tr><td class="num"><span class="n">5</span></td><td>分支上再分出一條</td><td>子代理「協調測試盤點」再派出的孫代理</td></tr>
-                <tr><td class="num"><span class="n">6</span></td><td>合併回父分支</td><td>結果交給父代理，不回主 session</td></tr>
-                <tr><td class="num"><span class="n">7</span></td><td>分支斷在半路，蓋<span class="stamp wd">撤回</span></td><td>代理中途被停止，沒交回結果</td></tr>
+                <tr><td class="num"><span class="n">1</span></td><td>The dot at the bottom and the trunk</td><td>The main session (main)</td></tr>
+                <tr><td class="num"><span class="n">2</span></td><td>A branch splitting off the trunk</td><td>A subagent is dispatched (盤點專案結構, "Survey project structure")</td></tr>
+                <tr><td class="num"><span class="n">3</span></td><td>Merging back into the trunk with a red <span class="stamp ok">回報</span> (Reported) seal</td><td>The agent hands its result back to the main session</td></tr>
+                <tr><td class="num"><span class="n">4</span></td><td>Several branches rising side by side</td><td>3 agents running in parallel</td></tr>
+                <tr><td class="num"><span class="n">5</span></td><td>A branch splitting off a branch</td><td>A grandchild agent dispatched by the subagent 協調測試盤點 ("Coordinate test inventory")</td></tr>
+                <tr><td class="num"><span class="n">6</span></td><td>Merging back into its parent branch</td><td>The result goes to the parent agent, not the main session</td></tr>
+                <tr><td class="num"><span class="n">7</span></td><td>A branch cut off midway with a <span class="stamp wd">撤回</span> (Withdrawn) stamp</td><td>The agent was stopped midway and handed nothing back</td></tr>
               </tbody>
             </table>
           </div>
         </div>
-        <h4>另外：</h4>
+        <h4>Also:</h4>
         <ul class="big">
-          <li><strong>由下往上讀：</strong>下面是起點，越上越新。</li>
-          <li><strong>主幹上的節點是任務：</strong>公文外觀畫成方框，旁邊寫任務名稱和<span class="nobr">用時</span>。</li>
+          <li><strong>Read from bottom to top:</strong> the bottom is the start; the higher, the newer.</li>
+          <li><strong>Nodes on the trunk are tasks:</strong> drawn as square boxes in the Official theme, labeled with the task name and <span class="nobr">duration.</span></li>
         </ul>
-        <p class="lead">其他記號見畫面最下方的<strong>圖例</strong>。</p>
+        <p class="lead">For other marks, see the <strong>legend</strong> at the bottom of the panel.</p>
       </div>
 
       <div class="sub">
-        <h3 id="running">進行中的畫面</h3>
+        <h3 id="running">While work is in progress</h3>
         <div class="pair even">
           <figure>
-            <img src="screenshots/running.png" width="2400" height="1840" alt="進行中的公文外觀畫面，黃色編號 1 到 4 標在現況列、現在列、執行中的虛線圈與主 session 狀態上">
-            <figcaption>3 個代理＋1 個孫代理同時在跑，編號對應右表<span class="synthetic">・模擬資料</span></figcaption>
+            <img src="screenshots/running.png" width="2400" height="1840" alt="The Official theme in progress, with yellow numbers 1 to 4 on the status bar, the now row, a running agent's dashed circle and the main session status">
+            <figcaption>3 agents + 1 grandchild agent running at once; numbers match the table<span class="synthetic"> · Simulated data</span></figcaption>
           </figure>
           <div class="table-wrap">
             <table class="dense">
-              <thead><tr><th>編號</th><th>畫面上看到的</th><th>代表什麼</th></tr></thead>
+              <thead><tr><th>No.</th><th>What you see</th><th>What it means</th></tr></thead>
               <tbody>
-                <tr><td class="num"><span class="n">1</span></td><td>現況列寫「現在：平行分析三個模組」</td><td>目前任務；下一行：第幾個任務、幾個代理在跑</td></tr>
-                <tr><td class="num"><span class="n">2</span></td><td>分支圖最上面一列「現在 · 4 個代理同時在跑」</td><td>執行中的分支都延伸到這一列</td></tr>
-                <tr><td class="num"><span class="n">3</span></td><td>分支尾端的虛線圈</td><td>代理執行中，持續播放「處理中」動畫</td></tr>
-                <tr><td class="num"><span class="n">4</span></td><td>主幹起點旁寫「主 session · 正在派出代理」</td><td>主 session 正在做的事；主幹上有往上流動的光點</td></tr>
+                <tr><td class="num"><span class="n">1</span></td><td>The status bar reads 現在：平行分析三個模組 ("Now: analyze three modules in parallel")</td><td>The current task; next line: which task, how many agents running</td></tr>
+                <tr><td class="num"><span class="n">2</span></td><td>The top row of the branch graph: 現在 · 4 個代理同時在跑 ("Now · 4 agents running at once")</td><td>Every running branch extends up to this row</td></tr>
+                <tr><td class="num"><span class="n">3</span></td><td>A dashed circle at the end of a branch</td><td>The agent is running; the "working" animation keeps playing</td></tr>
+                <tr><td class="num"><span class="n">4</span></td><td>Next to the start of the trunk: 主 session · 正在派出代理 ("main session · dispatching agents")</td><td>What the main session is doing; a dot of light flows up the trunk</td></tr>
               </tbody>
             </table>
           </div>
@@ -633,84 +634,84 @@ pre {
     </section>
 
     <section class="chapter" style="--lane: var(--l3)" aria-labelledby="themes">
-      <h2 id="themes">四、外觀與圖例</h2>
-      <p class="lead"><code>/agent-flow-theme</code> 切換六套外觀：內容相同，畫法不同。</p>
+      <h2 id="themes">4. Themes and legends</h2>
+      <p class="lead"><code>/agent-flow-theme</code> switches between six themes: same content, different drawing style.</p>
       <figure class="short themes">
         <div class="skins">
-          <img src="screenshots/themes-compare.png" width="3600" height="1920" alt="六套外觀並排比較，上排公文、藍晒圖、標準，下排字元圖、要徑圖、電路板">
-          <button type="button" class="skin" data-skin="0" style="--c:0;--r:0" aria-label="放大檢視：公文"><span>公文・放大</span></button>
-          <button type="button" class="skin" data-skin="1" style="--c:1;--r:0" aria-label="放大檢視：藍晒圖"><span>藍晒圖・放大</span></button>
-          <button type="button" class="skin" data-skin="2" style="--c:2;--r:0" aria-label="放大檢視：標準"><span>標準・放大</span></button>
-          <button type="button" class="skin" data-skin="3" style="--c:0;--r:1" aria-label="放大檢視：字元圖"><span>字元圖・放大</span></button>
-          <button type="button" class="skin" data-skin="4" style="--c:1;--r:1" aria-label="放大檢視：要徑圖"><span>要徑圖・放大</span></button>
-          <button type="button" class="skin" data-skin="5" style="--c:2;--r:1" aria-label="放大檢視：電路板"><span>電路板・放大</span></button>
+          <img src="screenshots/themes-compare.png" width="3600" height="1920" alt="The six themes side by side: top row Official, Blueprint, Standard; bottom row Git log, Critical path, Circuit board">
+          <button type="button" class="skin" data-skin="0" style="--c:0;--r:0" aria-label="Enlarge: Official"><span>Official · Enlarge</span></button>
+          <button type="button" class="skin" data-skin="1" style="--c:1;--r:0" aria-label="Enlarge: Blueprint"><span>Blueprint · Enlarge</span></button>
+          <button type="button" class="skin" data-skin="2" style="--c:2;--r:0" aria-label="Enlarge: Standard"><span>Standard · Enlarge</span></button>
+          <button type="button" class="skin" data-skin="3" style="--c:0;--r:1" aria-label="Enlarge: Git log"><span>Git log · Enlarge</span></button>
+          <button type="button" class="skin" data-skin="4" style="--c:1;--r:1" aria-label="Enlarge: Critical path"><span>Critical path · Enlarge</span></button>
+          <button type="button" class="skin" data-skin="5" style="--c:2;--r:1" aria-label="Enlarge: Circuit board"><span>Circuit board · Enlarge</span></button>
         </div>
-        <figcaption>上排：公文、藍晒圖、標準；下排：字元圖、要徑圖、電路板<span class="synthetic">・模擬資料</span>・點選可放大</figcaption>
+        <figcaption>Top row: Official, Blueprint, Standard; bottom row: Git log, Critical path, Circuit board<span class="synthetic"> · Simulated data</span> · Click to enlarge</figcaption>
       </figure>
       <dialog class="skin-view" id="skin-view" aria-labelledby="skin-name">
         <div class="skin-inner">
           <div class="skin-bar">
-            <h3 id="skin-name">公文</h3>
+            <h3 id="skin-name">Official</h3>
             <span class="skin-count" id="skin-count">1 / 6</span>
-            <span class="synthetic">模擬資料</span>
+            <span class="synthetic">Simulated data</span>
             <span class="skin-nav">
-              <button type="button" class="copy" id="skin-prev">← 上一套</button>
-              <button type="button" class="copy" id="skin-next">下一套 →</button>
-              <button type="button" class="copy" id="skin-close">關閉（Esc）</button>
+              <button type="button" class="copy" id="skin-prev">← Previous</button>
+              <button type="button" class="copy" id="skin-next">Next →</button>
+              <button type="button" class="copy" id="skin-close">Close (Esc)</button>
             </span>
           </div>
-          <div class="skin-img" id="skin-img" role="img" aria-label="公文外觀，模擬資料"></div>
+          <div class="skin-img" id="skin-img" role="img" aria-label="Official theme, simulated data"></div>
         </div>
       </dialog>
       <div class="table-wrap">
         <table class="stack">
-          <thead><tr><th>外觀</th><th>風格</th><th>區塊名稱</th><th>特色</th><th>全部完成時</th></tr></thead>
+          <thead><tr><th>Theme</th><th>Style</th><th>Area names</th><th>Highlights</th><th>When all done</th></tr></thead>
           <tbody>
-            <tr><td class="k"><strong>公文</strong>（預設）</td><td>公文會簽</td><td>辦理事項／會簽流程／會簽意見</td><td>合併處蓋朱紅<span class="stamp ok">回報</span>印</td><td>蓋「結案」大印</td></tr>
-            <tr><td class="k"><strong>藍晒圖</strong></td><td>工程製圖</td><td>任務／分支圖／結果</td><td>工期尺寸線、標題欄</td><td>畫面反相一次</td></tr>
-            <tr><td class="k"><strong>標準</strong></td><td>一般 git 分支圖</td><td>任務／分支／結果</td><td>圓點，沒有裝飾</td><td>「全部完成」標題長出</td></tr>
-            <tr><td class="k"><strong>字元圖</strong></td><td><code>git log --graph --color</code> 字元＋連續報表紙</td><td># 任務／# 分支／# 回報</td><td>回報欄標 <code>ok</code>／<code>ERR</code>／<code>^C</code></td><td>多印一行提示符和不閃的游標</td></tr>
-            <tr><td class="k"><strong>要徑圖</strong></td><td>PERT 箭線圖</td><td>任務／網路圖／回報</td><td>標出要徑（critical path）和浮時</td><td>要徑重描一次</td></tr>
-            <tr><td class="k"><strong>電路板</strong></td><td>電路板走線</td><td>任務／線路／回報</td><td>45° 走線；代理依派出順序編號 A1、A2…</td><td>走線一起「通電」一次</td></tr>
+            <tr><td class="k"><strong>Official</strong> (default)<br><code>official</code></td><td>Official paperwork with sign-offs</td><td>辦理事項／會簽流程／會簽意見 (Action items / Routing / Routing comments)</td><td>A red <span class="stamp ok">回報</span> (Reported) seal where branches merge</td><td>A large 結案 (Case closed) seal</td></tr>
+            <tr><td class="k"><strong>Blueprint</strong><br><code>blueprint</code></td><td>Engineering drawing</td><td>任務／分支圖／結果 (Tasks / Branch graph / Results)</td><td>Duration dimension lines, a title block</td><td>The panel flashes into negative once</td></tr>
+            <tr><td class="k"><strong>Standard</strong><br><code>standard</code></td><td>A plain git branch graph</td><td>任務／分支／結果 (Tasks / Branches / Results)</td><td>Dots, no decoration</td><td>The 全部完成 (All done) title grows in</td></tr>
+            <tr><td class="k"><strong>Git log</strong><br><code>gitlog</code></td><td><code>git log --graph --color</code> characters + continuous-form paper</td><td># 任務／# 分支／# 回報 (# Tasks / # Branches / # Reports)</td><td>The Reports column marks <code>ok</code> / <code>ERR</code> / <code>^C</code></td><td>One more prompt line and a non-blinking cursor</td></tr>
+            <tr><td class="k"><strong>Critical path</strong><br><code>pert</code></td><td>PERT arrow diagram</td><td>任務／網路圖／回報 (Tasks / Network diagram / Reports)</td><td>Marks the critical path and float</td><td>The critical path is retraced once</td></tr>
+            <tr><td class="k"><strong>Circuit board</strong><br><code>pcb</code></td><td>Circuit board traces</td><td>任務／線路／回報 (Tasks / Traces / Reports)</td><td>45° traces; agents numbered A1, A2… in dispatch order</td><td>All traces "power up" together once</td></tr>
           </tbody>
         </table>
       </div>
 
       <div class="sub">
-        <h3 id="legends">圖例對照</h3>
+        <h3 id="legends">Legends compared</h3>
         <figure>
-          <img src="screenshots/legends-compare.png" width="2400" height="1356" alt="六套外觀的圖例由上到下排列：公文、藍晒圖、標準、字元圖、要徑圖、電路板">
-          <figcaption>上到下：公文、藍晒圖、標準、字元圖、要徑圖、電路板<span class="synthetic">・模擬資料</span></figcaption>
+          <img src="screenshots/legends-compare.png" width="2400" height="1356" alt="The legends of the six themes from top to bottom: Official, Blueprint, Standard, Git log, Critical path, Circuit board">
+          <figcaption>Top to bottom: Official, Blueprint, Standard, Git log, Critical path, Circuit board<span class="synthetic"> · Simulated data</span></figcaption>
         </figure>
-        <p class="quiet">以下是深色模式；淺色時公文主幹和印框變墨色，字元圖變綠條報表紙。</p>
+        <p class="quiet">The tables below describe dark mode; in light mode the Official trunk and seal frames turn ink-colored, and Git log switches to green-bar paper.</p>
         <div class="table-wrap">
           <table class="stack">
-            <thead><tr><th>意思</th><th>公文</th><th>藍晒圖</th><th>標準</th></tr></thead>
+            <thead><tr><th>Meaning</th><th>Official</th><th>Blueprint</th><th>Standard</th></tr></thead>
             <tbody>
-              <tr><td class="k"><strong>主 session</strong></td><td>米白粗線</td><td>白色粗線</td><td>藍色線</td></tr>
-              <tr><td class="k"><strong>派出的代理</strong></td><td>每條一色</td><td>每條一色</td><td>每條一色</td></tr>
-              <tr><td class="k"><strong>執行中</strong></td><td>尾端虛線圈</td><td>粗線，尾端圈加十字</td><td>尾端空心圈</td></tr>
-              <tr><td class="k"><strong>已回報</strong></td><td>朱紅<span class="stamp ok">回報</span>印</td><td>變細變淡，接小實心圓</td><td>實心合併點</td></tr>
-              <tr><td class="k"><strong>失敗</strong></td><td><span class="stamp rej">退件</span>印</td><td>紅線加 ✗</td><td>紅底白 ✗</td></tr>
-              <tr><td class="k"><strong>已停止</strong></td><td>灰框<span class="stamp wd">撤回</span>印</td><td>琥珀線加一橫</td><td>琥珀色方塊</td></tr>
-              <tr><td class="k"><strong>任務</strong></td><td>方框（辦理中粗框、已辦框內實心）</td><td>圓圈（完成時圈內實心點）</td><td>實心圓點</td></tr>
-              <tr><td class="k"><strong>這套外觀獨有</strong></td><td>—</td><td>工期尺寸線</td><td>—</td></tr>
+              <tr><td class="k"><strong>Main session</strong></td><td>Thick off-white line</td><td>Thick white line</td><td>Blue line</td></tr>
+              <tr><td class="k"><strong>Dispatched agent</strong></td><td>One color each</td><td>One color each</td><td>One color each</td></tr>
+              <tr><td class="k"><strong>Running</strong></td><td>Dashed circle at the end</td><td>Thick line, ending in a circle with a cross</td><td>Hollow circle at the end</td></tr>
+              <tr><td class="k"><strong>Reported</strong></td><td>Red <span class="stamp ok">回報</span> (Reported) seal</td><td>Thinner and fainter, ending in a small filled circle</td><td>Filled merge point</td></tr>
+              <tr><td class="k"><strong>Failed</strong></td><td><span class="stamp rej">退件</span> (Rejected) stamp</td><td>Red line with ✗</td><td>White ✗ on red</td></tr>
+              <tr><td class="k"><strong>Stopped</strong></td><td>Gray-framed <span class="stamp wd">撤回</span> (Withdrawn) stamp</td><td>Amber line with a crossbar</td><td>Amber square</td></tr>
+              <tr><td class="k"><strong>Task</strong></td><td>Square box (thick frame in progress, filled when done)</td><td>Circle (filled dot inside when done)</td><td>Filled dot</td></tr>
+              <tr><td class="k"><strong>Unique to this theme</strong></td><td>—</td><td>Duration dimension lines</td><td>—</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="lead">後三套差異較大：字元圖全用等寬字元；要徑圖、電路板的分支不分色，靠位置區分。</p>
+        <p class="lead">The last three differ more: Git log uses only monospaced characters; in Critical path and Circuit board, branches aren't color-coded and are told apart by position.</p>
         <div class="table-wrap">
           <table class="stack">
-            <thead><tr><th>意思</th><th>字元圖</th><th>要徑圖</th><th>電路板</th></tr></thead>
+            <thead><tr><th>Meaning</th><th>Git log</th><th>Critical path</th><th>Circuit board</th></tr></thead>
             <tbody>
-              <tr><td class="k"><strong>主 session</strong></td><td><code>|</code></td><td>粗要徑色線（主幹一定在要徑上）</td><td>最粗的走線，起點是「U1」方框</td></tr>
-              <tr><td class="k"><strong>派出的代理</strong></td><td><code>/</code> 分出，每條車道一色</td><td>細墨線；要徑上改成粗要徑色線</td><td>走線，同一色</td></tr>
-              <tr><td class="k"><strong>執行中</strong></td><td><code>█</code> 游標</td><td>尾端實心圓點；要徑上畫成虛線（暫定要徑）</td><td>尾端亮 LED</td></tr>
-              <tr><td class="k"><strong>已回報</strong></td><td><code>*</code> 合併</td><td>箭頭指向事件圈，寫「交回」</td><td>金色焊點</td></tr>
-              <tr><td class="k"><strong>失敗</strong></td><td><code>!</code> 加色塊</td><td>✕，寫「中斷」</td><td>紅 ✕，寫「斷路」</td></tr>
-              <tr><td class="k"><strong>已停止</strong></td><td><code>x</code>，標籤前寫 <code>^C</code></td><td>平頭橫槓，寫「停止」</td><td>空心焊墊，寫「空焊」</td></tr>
-              <tr><td class="k"><strong>任務</strong></td><td>主幹上是 <code>*</code>；清單用 <code>[x]</code>／<code>[&gt;]</code>／<code>[ ]</code></td><td>事件圈；清單用圈內國字編號</td><td>方形焊墊，編號 TP1、TP2…</td></tr>
-              <tr><td class="k"><strong>這套外觀獨有</strong></td><td>報表紙的送紙孔和撕線</td><td>浮時：還能晚多久而不拖到整批</td><td>底層走線：跨線處改虛線，兩端過孔</td></tr>
+              <tr><td class="k"><strong>Main session</strong></td><td><code>|</code></td><td>Thick critical-path-colored line (the trunk is always on the critical path)</td><td>The thickest trace, starting from a "U1" box</td></tr>
+              <tr><td class="k"><strong>Dispatched agent</strong></td><td>Branches off with <code>/</code>, one color per lane</td><td>Thin ink line; on the critical path, a thick critical-path-colored line</td><td>A trace, all one color</td></tr>
+              <tr><td class="k"><strong>Running</strong></td><td><code>█</code> cursor</td><td>Filled dot at the end; dashed on the critical path (tentative critical path)</td><td>An LED lights at the end</td></tr>
+              <tr><td class="k"><strong>Reported</strong></td><td><code>*</code> merge</td><td>Arrow into an event circle, labeled 交回 (Handed back)</td><td>Gold solder joint</td></tr>
+              <tr><td class="k"><strong>Failed</strong></td><td><code>!</code> on a colored block</td><td>✕, labeled 中斷 (Interrupted)</td><td>Red ✕, labeled 斷路 (Open circuit)</td></tr>
+              <tr><td class="k"><strong>Stopped</strong></td><td><code>x</code>, with <code>^C</code> before the label</td><td>Flat-ended bar, labeled 停止 (Stopped)</td><td>Hollow pad, labeled 空焊 (Cold joint)</td></tr>
+              <tr><td class="k"><strong>Task</strong></td><td><code>*</code> on the trunk; the list uses <code>[x]</code> / <code>[&gt;]</code> / <code>[ ]</code></td><td>Event circles; the list shows Chinese numerals in circles</td><td>Square pads, numbered TP1, TP2…</td></tr>
+              <tr><td class="k"><strong>Unique to this theme</strong></td><td>Tractor-feed holes and tear lines</td><td>Float: how much later an agent could finish without delaying the batch</td><td>Bottom-layer traces: dashed where they cross, with a via at each end</td></tr>
             </tbody>
           </table>
         </div>
@@ -718,95 +719,95 @@ pre {
     </section>
 
     <section class="chapter" style="--lane: var(--l4)" aria-labelledby="demo">
-      <h2 id="demo">五、演示</h2>
-      <p class="lead">現場跑 <code>demo/showcase.md</code> 劇本：唯讀健檢，約 3～5 分鐘。</p>
+      <h2 id="demo">5. Demo</h2>
+      <p class="lead">Run the <code>demo/showcase.md</code> script live: a read-only health check, about 3–5 minutes.</p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>步驟</th><th>畫面</th><th>重點</th></tr></thead>
+          <thead><tr><th>Step</th><th>On the panel</th><th>Key point</th></tr></thead>
           <tbody>
-            <tr><td class="k"><strong>0</strong> 建清單</td><td>任務區出現 5 步，第 1 步亮起</td><td>先拆成 5 步</td></tr>
-            <tr><td class="k"><strong>1</strong> 單一派工</td><td>分出一條分支，回報後合併</td><td>派工＝開分支，回報＝合併</td></tr>
-            <tr><td class="k"><strong>2</strong> 平行派工</td><td>3 條分支並排，最上面一列寫「同時在跑」</td><td>3 個同時做，不用排隊</td></tr>
-            <tr><td class="k"><strong>2c</strong> 孫代理</td><td>「協調測試盤點」上再分一條，合併回它，不回主幹</td><td>結果交給父代理</td></tr>
-            <tr><td class="k"><strong>3</strong> 中途停止</td><td>分支在半路斷掉，沒有合併線</td><td>沒交回結果＝不畫合併</td></tr>
-            <tr><td class="k"><strong>4</strong> 主 session 彙整</td><td>沒有新分支，只有主幹在動</td><td>主 session 自己整合</td></tr>
-            <tr><td class="k"><strong>5</strong> 收尾</td><td>現況列寫「全部完成」；公文外觀蓋「結案」印</td><td>全程留在同一個畫面</td></tr>
+            <tr><td class="k"><strong>0</strong> Build the list</td><td>5 steps appear in the Tasks area; step 1 lights up</td><td>Split into 5 steps first</td></tr>
+            <tr><td class="k"><strong>1</strong> Single dispatch</td><td>A branch splits off and merges back after reporting</td><td>Dispatch = branch, report = merge</td></tr>
+            <tr><td class="k"><strong>2</strong> Parallel dispatch</td><td>3 branches side by side; the top row says they are running at once</td><td>3 at the same time, no queuing</td></tr>
+            <tr><td class="k"><strong>2c</strong> Grandchild agent</td><td>Another branch off "Coordinate test inventory", merging back into it, not the trunk</td><td>The result goes to the parent agent</td></tr>
+            <tr><td class="k"><strong>3</strong> Stop midway</td><td>The branch is cut off midway, no merge line</td><td>Nothing handed back = no merge drawn</td></tr>
+            <tr><td class="k"><strong>4</strong> Main session wraps up</td><td>No new branches; only the trunk is active</td><td>The main session integrates the results itself</td></tr>
+            <tr><td class="k"><strong>5</strong> Finish</td><td>The status bar shows 全部完成 (All done); the Official theme stamps 結案 (Case closed)</td><td>Everything stays on one screen</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="quiet">「失敗」無法穩定重現；被問到就指圖例。</p>
-      <p class="lead">演示後：切換外觀 → 調大字級 → 縮成小視窗（只剩一行摘要）。</p>
+      <p class="quiet">"Failed" can't be reproduced reliably; if asked, point to the legend.</p>
+      <p class="lead">After the demo: switch themes → increase the font size → collapse into a mini window (a single summary line).</p>
 
       <div class="sub">
-        <h3 id="commands">指令與提示詞</h3>
+        <h3 id="commands">Commands and prompt</h3>
         <div class="demo-cols">
           <ol class="steps">
-            <li>在 agent-flow 資料夾開新的 Claude Code session（建議用桌面 app 的 Code 分頁）。</li>
-            <li>依序輸入：
+            <li>Open a new Claude Code session in the agent-flow folder (the Code tab of the desktop app is recommended).</li>
+            <li>Enter, in order:
               <ul class="cmds">
-                <li><code id="cmd-reset">/agent-flow-reset</code><button class="copy" type="button" data-copy="cmd-reset">複製</button></li>
-                <li><code id="cmd-open">/agent-flow</code><button class="copy" type="button" data-copy="cmd-open">複製</button></li>
-                <li><code id="cmd-zoom">/agent-flow-zoom 大</code><button class="copy" type="button" data-copy="cmd-zoom">複製</button></li>
-                <li><code id="cmd-theme">/agent-flow-theme 公文</code><button class="copy" type="button" data-copy="cmd-theme">複製</button></li>
+                <li><code id="cmd-reset">/agent-flow-reset</code><button class="copy" type="button" data-copy="cmd-reset">Copy</button></li>
+                <li><code id="cmd-open">/agent-flow</code><button class="copy" type="button" data-copy="cmd-open">Copy</button></li>
+                <li><code id="cmd-zoom">/agent-flow-zoom l</code><button class="copy" type="button" data-copy="cmd-zoom">Copy</button></li>
+                <li><code id="cmd-theme">/agent-flow-theme official</code><button class="copy" type="button" data-copy="cmd-theme">Copy</button></li>
               </ul>
             </li>
-            <li>面板拉寬到三欄（字級「大」約需 1200px）。</li>
-            <li>貼上提示詞，送出。</li>
+            <li>Widen the panel to three columns (about 1200px at the Large font size).</li>
+            <li>Paste the prompt and send it.</li>
           </ol>
           <div class="prompt">
-            <div class="prompt-head"><span>提示詞（取自 <code>demo/showcase.md</code>）</span><button class="copy" type="button" data-copy="prompt-text">複製整段提示詞</button></div>
-            <pre id="prompt-text">這是一次 Agent Flow 面板的現場展示。請嚴格照下面的步驟做，每一步都是為了讓面板畫出一種效果，不要合併步驟、不要省略、也不要修改任何檔案（只讀）。
+            <div class="prompt-head"><span>Prompt (from <code>demo/showcase.md</code>)</span><button class="copy" type="button" data-copy="prompt-text">Copy the whole prompt</button></div>
+            <pre id="prompt-text">This is a live demo of the Agent Flow panel. Follow the steps below exactly. Each step exists to make the panel draw one particular effect, so don't merge steps, don't skip any, and don't modify any files (read only).
 
-【任務清單工具】有 mcp__ccd_turn__update_plan 就用它；沒有就用 TaskCreate／TaskUpdate；再沒有就用 TodoWrite。
-【代理模型】除非另外指定，派出的代理一律用 haiku，讓回報快一點。
+[Task list tool] Use mcp__ccd_turn__update_plan if available; otherwise TaskCreate / TaskUpdate; otherwise TodoWrite.
+[Agent model] Unless stated otherwise, every agent you dispatch uses haiku, so the reports come back quickly.
 
-步驟 0：建立 5 步的任務清單，第 1 步設為進行中，其餘待辦：
-  1. 盤點專案結構
-  2. 平行分析三個模組
-  3. 限時深掃設計文件
-  4. 彙整健檢報告
-  5. 收尾
+Step 0: Create a 5-step task list, with step 1 in progress and the rest pending:
+  1. Survey project structure
+  2. Analyze three modules in parallel
+  3. Time-boxed deep scan of design docs
+  4. Compile health-check report
+  5. Wrap up
 
-步驟 1（單一派工 → 合併）：派 1 個 Explore 代理，描述寫「盤點專案結構」，請它列出 agent-flow 的檔案與每個檔案一句話的用途，回報 5 行以內。等它回報後，把第 1 步標完成、第 2 步標進行中。
+Step 1 (single dispatch → merge): Dispatch 1 Explore agent with the description "Survey project structure". Ask it to list agent-flow's files with a one-line purpose for each, in a report of no more than 5 lines. Once it reports, mark step 1 completed and step 2 in progress.
 
-步驟 2（平行派工 + 孫代理）：在「同一則訊息」裡一次派出下面 3 個代理，讓它們同時在跑：
-  a. Explore 代理，描述「分析 graph.ts」：讀 hooks/graph.ts，用 3 行說明它怎麼把代理排成 git 分支。
-  b. Explore 代理，描述「分析 svg.ts」：讀 hooks/svg.ts，用 3 行說明有哪些動畫、各對應什麼事件。
-  c. general-purpose 代理（模型用 sonnet），描述「協調測試盤點」：它自己不要讀檔，而是再派 1 個 Explore 孫代理（描述「列出測試名稱」，模型 haiku）去讀 hooks/register.test.tsx 並列出所有 test 的名稱；等孫代理回報後，把結果濃縮成 3 行回報給你。
-等 3 個都回報後，把第 2 步標完成、第 3 步標進行中。
+Step 2 (parallel dispatch + grandchild agent): In "one single message", dispatch the 3 agents below at once so they run at the same time:
+  a. An Explore agent, description "Analyze graph.ts": read hooks/graph.ts and explain in 3 lines how it lays out agents as git branches.
+  b. An Explore agent, description "Analyze svg.ts": read hooks/svg.ts and explain in 3 lines which animations exist and which event each one corresponds to.
+  c. A general-purpose agent (model: sonnet), description "Coordinate test inventory": it must not read files itself; instead it dispatches 1 Explore grandchild agent (description "List test names", model haiku) to read hooks/register.test.tsx and list the names of all tests. After the grandchild reports, it condenses the result into 3 lines and reports to you.
+Once all 3 have reported, mark step 2 completed and step 3 in progress.
 
-步驟 3（中途停止）：派 1 個 Explore 代理，描述「深掃 DESIGN.md」，請它逐條檢查 DESIGN.md 的每一條規則是否都在 hooks/svg.ts 實作（這件事刻意做得很久）。派出後，你自己先讀一次 PRODUCT.md 的前 20 行，接著立刻用 TaskStop 把這個代理停掉（TaskStop 若是延遲載入的工具，先用 ToolSearch 載入）。不要等它回報。停掉後，把第 3 步標完成、第 4 步標進行中。
+Step 3 (stop midway): Dispatch 1 Explore agent with the description "Deep scan DESIGN.md". Ask it to check, rule by rule, whether every rule in DESIGN.md is implemented in hooks/svg.ts (this is deliberately slow). After dispatching it, read the first 20 lines of PRODUCT.md yourself, then immediately stop this agent with TaskStop (if TaskStop is a deferred tool, load it with ToolSearch first). Don't wait for it to report. After stopping it, mark step 3 completed and step 4 in progress.
 
-步驟 4（主 session 自己做）：不派代理，由你自己根據前面的回報，在對話裡寫一份 8 行以內的健檢摘要。只寫回報裡真的有的內容，被停掉的那個代理就照實寫「已停止，未完成」。寫完把第 4 步標完成、第 5 步標進行中。
+Step 4 (done by the main session itself): Dispatch no agents. Based on the earlier reports, write a health-check summary of no more than 8 lines in the conversation yourself. Include only what the reports actually said; for the agent that was stopped, write exactly "Stopped, not finished". When done, mark step 4 completed and step 5 in progress.
 
-步驟 5：把第 5 步標完成，最後用一句話說「展示結束」。</pre>
+Step 5: Mark step 5 completed, and finish with a single sentence: "Demo complete".</pre>
           </div>
         </div>
       </div>
     </section>
 
     <section class="chapter" aria-labelledby="appendix">
-      <h2 id="appendix">附錄</h2>
-      <h3>指令</h3>
+      <h2 id="appendix">Appendix</h2>
+      <h3>Commands</h3>
       <div class="table-wrap">
         <table class="stack">
-          <thead><tr><th>指令</th><th>作用</th></tr></thead>
+          <thead><tr><th>Command</th><th>What it does</th></tr></thead>
           <tbody>
-            <tr><td class="k"><code>/agent-flow</code></td><td>打開面板（暫停中會一併恢復）</td></tr>
-            <tr><td class="k"><code>/agent-flow 關</code></td><td>暫停：收起面板、停止記錄，新 session 也維持暫停</td></tr>
-            <tr><td class="k"><code>/agent-flow-theme [公文|藍晒圖|標準|字元圖|要徑圖|電路板]</code></td><td>切換外觀；不帶參數就輪換</td></tr>
-            <tr><td class="k"><code>/agent-flow-zoom [小|中|大|特大|+|-]</code></td><td>調整字級（投影用「大」或「特大」）</td></tr>
-            <tr><td class="k"><code>/agent-flow-reset</code></td><td>清掉已記錄的任務和代理</td></tr>
+            <tr><td class="k"><code>/agent-flow</code></td><td>Opens the panel (also resumes it if paused)</td></tr>
+            <tr><td class="k"><code>/agent-flow off</code></td><td>Pauses: hides the panel, stops recording; new sessions stay paused too</td></tr>
+            <tr><td class="k"><code>/agent-flow-theme [official|blueprint|standard|gitlog|pert|pcb]</code></td><td>Switches the theme; with no argument, cycles to the next one</td></tr>
+            <tr><td class="k"><code>/agent-flow-zoom [s|m|l|xl|+|-]</code></td><td>Changes the font size (<code>l</code> or <code>xl</code> for projecting)</td></tr>
+            <tr><td class="k"><code>/agent-flow-reset</code></td><td>Clears the recorded tasks and agents</td></tr>
           </tbody>
         </table>
       </div>
 
       <div class="sub">
-        <h3 id="notes">講者備註</h3>
+        <h3 id="notes">Speaker notes</h3>
         <ul class="big">
-          <li>截圖都是面板繪圖函式用模擬資料畫的（深色模式），黃色框和編號是後加的標註；回報與進度文字不是代理實際回報。</li>
-          <li>對外不要稱「實際演示畫面」；需要時換成現場截圖。</li>
-          <li>資料來源：Claude Code 自己的事件（代理派出／回報、TaskCreate／TodoWrite 等任務工具），不解析終端機輸出。</li>
+          <li>All screenshots were drawn by the panel's rendering functions from simulated data (dark mode); the yellow boxes and numbers were added afterwards. The reports and progress text are not real agent reports.</li>
+          <li>Don't call them "real demo screens" in public; replace them with screenshots from a live run if needed.</li>
+          <li>Data source: Claude Code's own events (agent dispatches / reports, task tools such as TaskCreate / TodoWrite); terminal output is not parsed.</li>
         </ul>
       </div>
     </section>
@@ -816,7 +817,7 @@ pre {
 
 <script>
 (() => {
-  // 窄螢幕把多欄表格改成逐列堆疊，每格前面帶欄名
+  // On narrow screens, stack multi-column tables row by row, with the column name before each cell
   document.querySelectorAll('table.stack').forEach((t) => {
     const names = Array.from(t.querySelectorAll('thead th')).map((th) => th.textContent.trim());
     t.querySelectorAll('tbody tr').forEach((tr) => {
@@ -863,7 +864,7 @@ pre {
     }
   }
 
-  // 目前這一節：最後一個標題已捲到畫面上方三成以內的那一節；捲到底時是最後一節
+  // Current section: the last one whose heading has scrolled into the top 30% of the viewport; the last section once scrolled to the bottom
   function current() {
     const doc = document.documentElement;
     if (window.scrollY + window.innerHeight >= doc.scrollHeight - 4) return last;
@@ -883,7 +884,7 @@ pre {
     i = Math.max(0, Math.min(last, i));
     targets[i].scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
     mark(i);
-    try { history.replaceState(null, '', '#' + targets[i].id); } catch (e) { /* 檢視器不允許時略過 */ }
+    try { history.replaceState(null, '', '#' + targets[i].id); } catch (e) { /* skip when the viewer does not allow it */ }
   }
 
   links.forEach((a, k) => a.addEventListener('click', (e) => {
@@ -908,7 +909,7 @@ pre {
     else if (e.key === 'ArrowLeft') {
       e.preventDefault();
       const i = current();
-      // 已經捲過這一節的開頭時，先回到這一節的開頭
+      // If already past the start of this section, go back to its start first
       go(targets[i].getBoundingClientRect().top < -8 ? i : i - 1);
     }
   });
@@ -926,10 +927,10 @@ pre {
         const s = window.getSelection();
         s.removeAllRanges();
         s.addRange(r);
-        done('已選取，請手動複製');
+        done('Selected, copy it manually');
       };
       try {
-        navigator.clipboard.writeText(el.textContent).then(() => done('已複製'), select);
+        navigator.clipboard.writeText(el.textContent).then(() => done('Copied'), select);
       } catch (e) { select(); }
     });
   });
@@ -937,10 +938,10 @@ pre {
   mark(current());
 })();
 (() => {
-  // 外觀放大檢視：從六格比較圖裁出單一格（每格 1200×960）
+  // Enlarged theme view: crop one cell out of the six-cell comparison image (each cell 1200×960)
   const dlg = document.getElementById('skin-view');
   if (!dlg || typeof dlg.showModal !== 'function') return;
-  const names = ['公文', '藍晒圖', '標準', '字元圖', '要徑圖', '電路板'];
+  const names = ['Official', 'Blueprint', 'Standard', 'Git log', 'Critical path', 'Circuit board'];
   const view = document.getElementById('skin-img');
   const nameEl = document.getElementById('skin-name');
   const countEl = document.getElementById('skin-count');
@@ -951,7 +952,7 @@ pre {
     view.style.backgroundPosition = `${(k % 3) * 50}% ${Math.floor(k / 3) * 100}%`;
     nameEl.textContent = names[k];
     countEl.textContent = `${k + 1} / ${names.length}`;
-    view.setAttribute('aria-label', `${names[k]}外觀，模擬資料`);
+    view.setAttribute('aria-label', `${names[k]} theme, simulated data`);
   }
   document.querySelectorAll('.skin').forEach((b) => {
     b.addEventListener('click', () => { opener = b; show(Number(b.dataset.skin)); dlg.showModal(); });
@@ -963,7 +964,7 @@ pre {
     if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); show(k + 1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); show(k - 1); }
   });
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });  // 點底幕關閉
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });  // click the backdrop to close
   dlg.addEventListener('close', () => { if (opener) opener.focus({ preventScroll: true }); });
 })();
 </script>

@@ -18,13 +18,13 @@
 
 ## 展示與介紹
 
-第一次看，請先點 [demo/intro.md](demo/intro.md)。
+第一次看，請先點 [demo/intro.zh-TW.md](demo/intro.zh-TW.md)。
 
 | 文件 | 內容 | 怎麼看 |
 |---|---|---|
-| [demo/intro.md](demo/intro.md) | 完整介紹：五個區塊、分支圖讀法、六套外觀與圖例、演示流程 | 在 GitHub 上直接點開，圖文都看得到 |
-| [demo/intro.html](demo/intro.html) | 同一份介紹的網頁版，有側邊目錄，適合投影或分享會 | GitHub 只顯示原始碼。請 clone repo（或下載整個 `demo/` 資料夾）後，用瀏覽器打開 `demo/intro.html` |
-| [demo/showcase.md](demo/showcase.md) | 現場展示劇本：貼一段提示詞，讓面板依序演出派工、平行、孫代理、停止 | 在 GitHub 上直接點開 |
+| [demo/intro.zh-TW.md](demo/intro.zh-TW.md) | 完整介紹：五個區塊、分支圖讀法、六套外觀與圖例、演示流程 | 在 GitHub 上直接點開，圖文都看得到 |
+| [demo/intro.zh-TW.html](demo/intro.zh-TW.html) | 同一份介紹的網頁版，有側邊目錄，適合投影或分享會 | GitHub 只顯示原始碼。請 clone repo（或下載整個 `demo/` 資料夾）後，用瀏覽器打開 `demo/intro.zh-TW.html` |
+| [demo/showcase.zh-TW.md](demo/showcase.zh-TW.md) | 現場展示劇本：貼一段提示詞，讓面板依序演出派工、平行、孫代理、停止 | 在 GitHub 上直接點開 |
 
 ## 安裝
 
@@ -47,7 +47,7 @@ claude plugin install agent-flow@agent-flow
 - 終端機寬度至少 110 欄，建議 144 欄以上
 - macOS 內建終端機預設只有 80 欄，要先調寬
 
-細節與確認方式見 [docs/terminal.md](docs/terminal.md)。
+細節與確認方式見 [docs/terminal.zh-TW.md](docs/terminal.zh-TW.md)。
 
 ## 更新
 

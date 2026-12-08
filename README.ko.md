@@ -4,7 +4,7 @@
 
 **Claude Code의 멀티 에이전트 협업을 git 브랜치 그래프로 실시간으로 그려 줍니다.**
 
-> 패널의 표시 문구와 `demo/`, `docs/`의 안내 문서는 번체 중국어로 되어 있습니다.
+> 패널의 표시 문구는 번체 중국어로 되어 있습니다.
 
 ![실행 중인 Agent Flow 패널: 왼쪽은 작업 목록, 가운데는 에이전트 4개가 동시에 실행 중인 브랜치 그래프, 오른쪽은 보고 요약](demo/screenshots/running.png)
 
@@ -20,13 +20,13 @@
 
 ## 데모와 소개 자료
 
-처음이라면 [demo/intro.md](demo/intro.md)부터 보세요.
+처음이라면 [demo/intro.ko.md](demo/intro.ko.md)부터 보세요.
 
 | 문서 | 내용 | 보는 방법 |
 |---|---|---|
-| [demo/intro.md](demo/intro.md) | 전체 소개: 다섯 영역, 브랜치 그래프 읽는 법, 6가지 테마와 범례, 시연 흐름 | GitHub에서 바로 열면 그림까지 모두 보입니다 |
-| [demo/intro.html](demo/intro.html) | 같은 소개의 웹 버전. 옆에 목차가 있어 발표나 공유 세션에 적합합니다 | GitHub에서는 소스만 보입니다. 저장소를 clone하거나 `demo/` 폴더 전체를 내려받은 뒤 브라우저로 `demo/intro.html`을 여세요 |
-| [demo/showcase.md](demo/showcase.md) | 라이브 시연 대본: 프롬프트 하나를 붙여 넣으면 패널이 에이전트 파견, 병렬 실행, 손자 에이전트, 중단을 차례로 보여 줍니다 | GitHub에서 바로 열 수 있습니다 |
+| [demo/intro.ko.md](demo/intro.ko.md) | 전체 소개: 다섯 영역, 브랜치 그래프 읽는 법, 6가지 테마와 범례, 시연 흐름 | GitHub에서 바로 열면 그림까지 모두 보입니다 |
+| [demo/intro.ko.html](demo/intro.ko.html) | 같은 소개의 웹 버전. 옆에 목차가 있어 발표나 공유 세션에 적합합니다 | GitHub에서는 소스만 보입니다. 저장소를 clone하거나 `demo/` 폴더 전체를 내려받은 뒤 브라우저로 `demo/intro.ko.html`을 여세요 |
+| [demo/showcase.ko.md](demo/showcase.ko.md) | 라이브 시연 대본: 프롬프트 하나를 붙여 넣으면 패널이 에이전트 파견, 병렬 실행, 손자 에이전트, 중단을 차례로 보여 줍니다 | GitHub에서 바로 열 수 있습니다 |
 
 ## 설치
 
@@ -49,7 +49,7 @@ Claude Code를 다시 시작하면 적용됩니다. `/agent-flow`를 입력하�
 - 터미널 너비는 최소 110열, 144열 이상을 권장합니다
 - macOS 기본 터미널은 처음에 80열밖에 되지 않으므로 먼저 넓혀 주세요
 
-자세한 내용과 확인 방법은 [docs/terminal.md](docs/terminal.md)를 참고하세요.
+자세한 내용과 확인 방법은 [docs/terminal.ko.md](docs/terminal.ko.md)를 참고하세요.
 
 ## 업데이트
 

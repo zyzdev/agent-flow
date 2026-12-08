@@ -4,7 +4,7 @@
 
 **Acompanhe em tempo real o trabalho multiagente do Claude Code, desenhado como um grafo de branches do git.**
 
-> Os rótulos do painel e os guias em `demo/` e `docs/` estão em chinês tradicional.
+> Os rótulos do painel estão em chinês tradicional.
 
 ![O painel do Agent Flow em execução: lista de tarefas à esquerda, grafo de branches com 4 agentes rodando ao mesmo tempo no centro e resumos dos relatórios à direita](demo/screenshots/running.png)
 
@@ -20,13 +20,13 @@ A sessão principal é o tronco: ao disparar um agente, abre-se um branch, e o r
 
 ## Demos e guias
 
-Primeira vez aqui? Comece por [demo/intro.md](demo/intro.md).
+Primeira vez aqui? Comece por [demo/intro.pt-BR.md](demo/intro.pt-BR.md).
 
 | Documento | Conteúdo | Como ver |
 |---|---|---|
-| [demo/intro.md](demo/intro.md) | Apresentação completa: as cinco áreas, como ler o grafo de branches, os seis temas e suas legendas, o roteiro da demonstração | Abre direto no GitHub, com imagens |
-| [demo/intro.html](demo/intro.html) | Versão web da mesma apresentação, com sumário lateral; boa para projetar ou para palestras | O GitHub mostra só o código-fonte. Clone o repositório (ou baixe a pasta `demo/` inteira) e abra `demo/intro.html` no navegador |
-| [demo/showcase.md](demo/showcase.md) | Roteiro de demonstração ao vivo: cole um prompt e o painel mostra, em sequência, o disparo de agentes, o trabalho em paralelo, os agentes netos e a interrupção | Abre direto no GitHub |
+| [demo/intro.pt-BR.md](demo/intro.pt-BR.md) | Apresentação completa: as cinco áreas, como ler o grafo de branches, os seis temas e suas legendas, o roteiro da demonstração | Abre direto no GitHub, com imagens |
+| [demo/intro.pt-BR.html](demo/intro.pt-BR.html) | Versão web da mesma apresentação, com sumário lateral; boa para projetar ou para palestras | O GitHub mostra só o código-fonte. Clone o repositório (ou baixe a pasta `demo/` inteira) e abra `demo/intro.pt-BR.html` no navegador |
+| [demo/showcase.pt-BR.md](demo/showcase.pt-BR.md) | Roteiro de demonstração ao vivo: cole um prompt e o painel mostra, em sequência, o disparo de agentes, o trabalho em paralelo, os agentes netos e a interrupção | Abre direto no GitHub |
 
 ## Instalação
 
@@ -49,7 +49,7 @@ No terminal, o painel só fica ao lado da conversa quando os pontos abaixo são 
 - O terminal tem pelo menos 110 colunas de largura; o recomendado é 144 ou mais
 - O Terminal do macOS abre com apenas 80 colunas por padrão, então alargue-o primeiro
 
-Detalhes e como conferir: [docs/terminal.md](docs/terminal.md).
+Detalhes e como conferir: [docs/terminal.pt-BR.md](docs/terminal.pt-BR.md).
 
 ## Atualização
 

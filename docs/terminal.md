@@ -1,50 +1,50 @@
-# 終端機需求
+# Terminal requirements
 
-在 Claude 桌面 app 裡，面板固定開在對話旁邊。在終端機裡，面板要同時符合兩個條件，才會停靠在對話旁邊：
+In the Claude desktop app, the panel always opens beside the conversation. In a terminal, the panel docks beside the conversation only when both of these conditions hold:
 
-1. **Claude Code 使用全螢幕版面**（fullscreen layout）
-2. **終端機寬度 ≥ 110 欄**
+1. **Claude Code is using the fullscreen layout**
+2. **The terminal is at least 110 columns wide**
 
-| 終端機狀況 | 面板的位置 |
+| Terminal state | Where the panel goes |
 |---|---|
-| 全螢幕版面，寬度 ≥ 110 欄 | 停靠在對話旁邊（設計上的樣子） |
-| 全螢幕版面，寬度 < 110 欄 | 夾在歷史訊息和輸入框之間，預設高度只有三分之一，畫面會很矮 |
-| 一般畫面（沒開全螢幕版面） | 不論多寬，都夾在歷史訊息和輸入框之間 |
+| Fullscreen layout, width ≥ 110 columns | Docked beside the conversation (as designed) |
+| Fullscreen layout, width < 110 columns | Squeezed between the message history and the input box, at only a third of the height by default, so it ends up very short |
+| Normal view (fullscreen layout off) | Squeezed between the message history and the input box, however wide the terminal is |
 
-另外，session 一開始時面板是 agent-flow 自動打開的，這時終端機要 **≥ 144 欄**才會放上去；不到 144 欄時面板不會出現，輸入一次 `/agent-flow` 之後，門檻就降到 110 欄。
+Also, at the start of a session agent-flow opens the panel automatically, and at that moment the terminal must be **≥ 144 columns** for the panel to be placed. Below 144 columns the panel doesn't appear; after you type `/agent-flow` once, the threshold drops to 110 columns.
 
-## 全螢幕版面不一定預設開著
+## The fullscreen layout isn't always on by default
 
-有些環境裡 Claude Code 預設不是全螢幕版面：終端機 261 欄、沒在 tmux 裡，面板還是夾在訊息和輸入框之間，加上 `CLAUDE_CODE_NO_FLICKER=1` 才停靠到旁邊。在 tmux 裡跑，或設了 `CLAUDE_CODE_NO_FLICKER=0`，也會是一般畫面。
+In some environments Claude Code doesn't default to the fullscreen layout: with a 261-column terminal and no tmux, the panel was still squeezed between the messages and the input box, and only docked beside the conversation after adding `CLAUDE_CODE_NO_FLICKER=1`. Running inside tmux, or setting `CLAUDE_CODE_NO_FLICKER=0`, also gives you the normal view.
 
-把終端機視窗切成 macOS 的全螢幕（綠色按鈕、隱藏標題列）只會讓視窗變大，不是 Claude Code 的全螢幕版面，不會改變面板的位置。
+Switching the terminal window to macOS full screen (the green button, title bar hidden) only makes the window bigger; it isn't Claude Code's fullscreen layout and doesn't change where the panel goes.
 
-## 建議設定
+## Recommended settings
 
-把下面這行加進 `~/.zshrc`，重開終端機後再啟動 `claude`：
+Add this line to `~/.zshrc`, reopen the terminal, then start `claude`:
 
 ```sh
 export CLAUDE_CODE_NO_FLICKER=1
 ```
 
-只想先試一次，可以直接用 `CLAUDE_CODE_NO_FLICKER=1 claude` 啟動。全螢幕版面在 session 開始時就決定，啟動後改環境變數不會生效。
+To try it just once, start it directly with `CLAUDE_CODE_NO_FLICKER=1 claude`. The fullscreen layout is decided when the session starts; changing the environment variable afterwards has no effect.
 
-終端機寬度至少 110 欄，建議 **144 欄以上**，讓 session 一開始就能自動打開面板。
+Make the terminal at least 110 columns wide; **144 or more** is recommended, so the panel can open automatically when a session starts.
 
-## macOS 終端機預設只有 80 欄
+## macOS Terminal defaults to only 80 columns
 
-macOS 內建的終端機（Terminal.app）新視窗預設是 80 欄 × 24 列，比 110 欄窄。改法擇一：
+New windows in the built-in macOS Terminal (Terminal.app) default to 80 columns × 24 rows, narrower than 110 columns. Pick one of these fixes:
 
-| 做法 | 步驟 |
+| Approach | Steps |
 |---|---|
-| 改預設大小（建議） | 終端機 → 設定 → 描述檔 → 選目前用的描述檔 → 「視窗」分頁 → 視窗大小的「欄」改成 160 以上、「列」改成 45 以上，之後開的新視窗都會套用 |
-| 只改這一次 | 把視窗拉寬，再輸入 `/agent-flow` |
+| Change the default size (recommended) | Terminal → Settings → Profiles → select the profile you use → "Window" tab → set the window size to at least 160 columns and 45 rows; every new window will use it |
+| Just this once | Drag the window wider, then type `/agent-flow` |
 
-iTerm2 的預設寬度也差不多是 80 欄，在 Profiles → Window 調整。
+iTerm2's default width is also about 80 columns; adjust it under Profiles → Window.
 
-## 確認
+## Check
 
 ```sh
-tput cols                                          # 終端機寬度，應該 ≥ 110（建議 ≥ 144）
-echo "TMUX=$TMUX NO_FLICKER=$CLAUDE_CODE_NO_FLICKER"  # TMUX 應該是空的，NO_FLICKER 應該是 1
+tput cols                                          # terminal width; should be ≥ 110 (≥ 144 recommended)
+echo "TMUX=$TMUX NO_FLICKER=$CLAUDE_CODE_NO_FLICKER"  # TMUX should be empty, NO_FLICKER should be 1
 ```

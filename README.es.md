@@ -4,7 +4,7 @@
 
 **Mira el trabajo multiagente de Claude Code en tiempo real, dibujado como un grafo de ramas de git.**
 
-> Las etiquetas del panel y las guías de `demo/` y `docs/` están en chino tradicional.
+> Las etiquetas del panel están en chino tradicional.
 
 ![El panel de Agent Flow en ejecución: lista de tareas a la izquierda, grafo de ramas con 4 agentes trabajando a la vez en el centro y resúmenes de los informes a la derecha](demo/screenshots/running.png)
 
@@ -20,13 +20,13 @@ La sesión principal es el tronco: al lanzar un agente se abre una rama y, cuand
 
 ## Demos y guías
 
-Si es tu primera vez, empieza por [demo/intro.md](demo/intro.md).
+Si es tu primera vez, empieza por [demo/intro.es.md](demo/intro.es.md).
 
 | Documento | Contenido | Cómo verlo |
 |---|---|---|
-| [demo/intro.md](demo/intro.md) | Introducción completa: las cinco áreas, cómo leer el grafo de ramas, los seis temas y sus leyendas, y el guion de la demostración | Se abre directamente en GitHub, con imágenes |
-| [demo/intro.html](demo/intro.html) | Versión web de la misma introducción, con índice lateral; ideal para proyectar o dar una charla | GitHub solo muestra el código fuente. Clona el repositorio (o descarga la carpeta `demo/` completa) y abre `demo/intro.html` en el navegador |
-| [demo/showcase.md](demo/showcase.md) | Guion para una demostración en vivo: pega un prompt y el panel muestra en orden el lanzamiento de agentes, el trabajo en paralelo, los subagentes de segundo nivel y la detención | Se abre directamente en GitHub |
+| [demo/intro.es.md](demo/intro.es.md) | Introducción completa: las cinco áreas, cómo leer el grafo de ramas, los seis temas y sus leyendas, y el guion de la demostración | Se abre directamente en GitHub, con imágenes |
+| [demo/intro.es.html](demo/intro.es.html) | Versión web de la misma introducción, con índice lateral; ideal para proyectar o dar una charla | GitHub solo muestra el código fuente. Clona el repositorio (o descarga la carpeta `demo/` completa) y abre `demo/intro.es.html` en el navegador |
+| [demo/showcase.es.md](demo/showcase.es.md) | Guion para una demostración en vivo: pega un prompt y el panel muestra en orden el lanzamiento de agentes, el trabajo en paralelo, los subagentes de segundo nivel y la detención | Se abre directamente en GitHub |
 
 ## Instalación
 
@@ -49,7 +49,7 @@ En el terminal, el panel solo se coloca junto a la conversación si se cumplen l
 - El terminal tiene al menos 110 columnas de ancho; se recomiendan 144 o más
 - El Terminal de macOS abre con solo 80 columnas por defecto, así que primero hazlo más ancho
 
-Detalles y cómo comprobarlo: [docs/terminal.md](docs/terminal.md).
+Detalles y cómo comprobarlo: [docs/terminal.es.md](docs/terminal.es.md).
 
 ## Actualización
 

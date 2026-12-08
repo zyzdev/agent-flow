@@ -4,7 +4,7 @@
 
 **Suivez en direct le travail multi-agents de Claude Code, dessiné comme un graphe de branches git.**
 
-> Les libellés du panneau, ainsi que les guides de `demo/` et `docs/`, sont en chinois traditionnel.
+> Les libellés du panneau sont en chinois traditionnel.
 
 ![Le panneau Agent Flow en cours d'exécution : liste des tâches à gauche, graphe de branches avec 4 agents actifs en même temps au centre, résumés des rapports à droite](demo/screenshots/running.png)
 
@@ -20,13 +20,13 @@ La session principale forme le tronc : lancer un agent ouvre une branche, et son
 
 ## Démos et guides
 
-Première visite ? Commencez par [demo/intro.md](demo/intro.md).
+Première visite ? Commencez par [demo/intro.fr.md](demo/intro.fr.md).
 
 | Document | Contenu | Comment le lire |
 |---|---|---|
-| [demo/intro.md](demo/intro.md) | Présentation complète : les cinq zones, la lecture du graphe de branches, les six thèmes et leurs légendes, le déroulé d'une démo | S'ouvre directement sur GitHub, images comprises |
-| [demo/intro.html](demo/intro.html) | Version web de la même présentation, avec table des matières latérale ; idéale pour projeter ou pour une conférence | GitHub n'affiche que le code source. Clonez le dépôt (ou téléchargez tout le dossier `demo/`), puis ouvrez `demo/intro.html` dans un navigateur |
-| [demo/showcase.md](demo/showcase.md) | Script de démo en direct : collez un prompt et le panneau montre tour à tour le lancement d'agents, le travail en parallèle, les petits-enfants agents et l'arrêt | S'ouvre directement sur GitHub |
+| [demo/intro.fr.md](demo/intro.fr.md) | Présentation complète : les cinq zones, la lecture du graphe de branches, les six thèmes et leurs légendes, le déroulé d'une démo | S'ouvre directement sur GitHub, images comprises |
+| [demo/intro.fr.html](demo/intro.fr.html) | Version web de la même présentation, avec table des matières latérale ; idéale pour projeter ou pour une conférence | GitHub n'affiche que le code source. Clonez le dépôt (ou téléchargez tout le dossier `demo/`), puis ouvrez `demo/intro.fr.html` dans un navigateur |
+| [demo/showcase.fr.md](demo/showcase.fr.md) | Script de démo en direct : collez un prompt et le panneau montre tour à tour le lancement d'agents, le travail en parallèle, les petits-enfants agents et l'arrêt | S'ouvre directement sur GitHub |
 
 ## Installation
 
@@ -49,7 +49,7 @@ Dans un terminal, le panneau ne se place à côté de la conversation que si les
 - Le terminal fait au moins 110 colonnes de large ; 144 ou plus est recommandé
 - Le Terminal de macOS s'ouvre par défaut avec seulement 80 colonnes : élargissez-le d'abord
 
-Détails et vérification : [docs/terminal.md](docs/terminal.md).
+Détails et vérification : [docs/terminal.fr.md](docs/terminal.fr.md).
 
 ## Mise à jour
 
