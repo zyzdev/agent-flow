@@ -54,6 +54,8 @@ declare module 'claude-code' {
       main: { on: boolean; tool: string; at: number }
       /** /agent-flow 關 暫停中：不記錄、不開面板（外掛儲存區另存一份，跨 session 有效） */
       paused: boolean
+      /** 面板的語言（這個 session 用的；/agent-flow-lang 設定的另存在外掛儲存區） */
+      lang: Lang
     }
   }
 }

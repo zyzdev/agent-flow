@@ -75,6 +75,7 @@
 ### 5.2 指令說明、參數與回覆 ✓
 
 - 指令的 `description`、`argumentHint` 用目前語言。`session.start` 時就照語言註冊；換語言時用 `register` 回傳的 `dispose` 重新註冊，若 runtime 不允許，改成下次 session 生效並在回覆裡說明（實作者查證後擇一，寫進計畫）。
+  - 實作查證（2026-12-08）：hook 之間只傳純資料，`$.command.register` 實際回傳 `{ command }`，沒有可呼叫的 `dispose`（測試工具裡回傳函式會被拒：「not plain data」）。所以換語言後指令說明下次 session 生效，回覆加一句說明；程式保留「有 `dispose` 就拆掉重註冊」的路徑，日後 runtime 提供時自動生效。
 - 參數解析接受所有語言的名稱的聯集，加上英文別名與原本的中文名（舊用法不壞）。例如 `/agent-flow-theme blueprint`、`/agent-flow-theme 藍晒圖`、`/agent-flow-theme ブループリント` 都換到藍晒圖。同一個詞在不同語言指到同一個目標沒問題（日文、中文的「大」都是 L）；指到不同目標就是衝突，由測試擋下，翻譯時換一個詞。英文別名（`s`/`m`/`l`/`xl`、`+`/`-`、`on`/`off`、外觀英文名）固定不變，其他語言的詞不能占用它們。各語言的外觀、字級、開關用詞由翻譯時決定，列進字典。
 - 指令回覆（「Agent Flow 字級：中」這類）用目前語言。
 - 外觀名稱（`THEME_WORD`）、字級名稱（`ZOOM_WORD`）跟著語言。

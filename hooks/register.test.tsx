@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import type { FlowAgent, Task } from '../types'
+import type { FlowAgent, Lang, Task, Theme, Zoom } from '../types'
 
 import { buildGraph, textGraph } from './graph'
 import { criticalOf } from './pert'
@@ -8,6 +8,8 @@ import { gitLines, gitText } from './gitlog'
 import { PALETTES, THEMES, fitDashboard } from './svg'
 import { LEGEND, TERM, cellStyle, colsOf, laneColor, runsOf, toneStyle, wrapCols } from './term'
 import type { View } from './graph'
+import { LANGS, LANG_NAME, langOfSetting, words } from './i18n'
+import { SWITCH_NAMES, ZOOM_NAMES, nextTheme, nextZoom } from './register'
 
 const PANE = {
   plugin: 'agent-flow',
@@ -26,9 +28,9 @@ const PANE = {
 // 每個 hook 代表引擎本身。
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type On = Parameters<Extract<Parameters<typeof test>[1], (...args: any[]) => unknown>>[1]
-const engine = (on: On, clock: () => number, count?: { opened: number }) => {
+const engine = (on: On, clock: () => number, count?: { opened: number }, own: { register?: boolean } = {}) => {
   let next = 0
-  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  if (!own.register) on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('ui.open', () => {
     if (count) count.opened++
     return { value: { isPlaced: true } }
@@ -47,6 +49,7 @@ const engine = (on: On, clock: () => number, count?: { opened: number }) => {
   })
   on('agent.spawn', () => ({ model: 'claude-opus-5-5', agentId: `a${++next}` }))
   on('agent.report', (_, e) => ({ text: e.text }))
+  return store
 }
 
 const report = (agentId: string, status: 'completed' | 'failed' | 'stopped', text: string, parentAgentId?: string) =>
@@ -1188,4 +1191,157 @@ test('語言預設 zh-TW：View 不帶 lang 與帶 zh-TW 的 SVG、終端機文�
     }
     expect(textGraph(buildGraph({ ...v, theme, lang: 'zh-TW' }), { ...v, theme, lang: 'zh-TW' })).toEqual(textGraph(buildGraph({ ...v, theme }), { ...v, theme }))
   }
+})
+
+// ---------- 語言 ----------
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Dollar = Parameters<Extract<Parameters<typeof test>[1], (...args: any[]) => unknown>>[0]
+const runCmd = async ($: Dollar, command: string, args = '') =>
+  String(((await $.command.run({ command, args } as never)) as { text?: string }).text)
+const mountSvg = async ($: Dollar) => {
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const s = String((await ui.find({ type: 'Svg' }))?.props.source)
+  await ui.unmount()
+  return s
+}
+
+test('語言指令：/agent-flow-lang en 存進儲存區、面板改成英文；auto 清掉；認不得的參數不改設定', async ($, on) => {
+  const store = engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await mountSvg($)).toContain(words('zh-TW').blocks.official.tasks)
+  expect(await runCmd($, 'agent-flow-lang', 'en')).toMatch(/^Agent Flow language: English/)
+  expect(store.get('lang')).toBe('en')
+  const svg = await mountSvg($)
+  expect(svg).toContain(words('en').blocks.official.tasks)
+  expect(svg).not.toContain(words('zh-TW').blocks.official.tasks)
+  // 認不得：回覆列出 8 個代碼（用目前的語言），設定不變
+  const bad = await runCmd($, 'agent-flow-lang', 'xx')
+  for (const code of LANGS) expect(bad).toContain(code)
+  expect(store.get('lang')).toBe('en')
+  expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
+  // 名稱與大小寫：日本語、PT-BR、zh-tw 都認得
+  await runCmd($, 'agent-flow-lang', '日本語')
+  expect(store.get('lang')).toBe('ja')
+  await runCmd($, 'agent-flow-lang', 'PT-BR')
+  expect(store.get('lang')).toBe('pt-BR')
+  await runCmd($, 'agent-flow-lang', 'zh-tw')
+  expect(store.get('lang')).toBe('zh-TW')
+  // auto：清掉指令設定，回到跟隨（沒有設定時是繁體中文）
+  await runCmd($, 'agent-flow-lang', 'en')
+  expect(await runCmd($, 'agent-flow-lang', 'auto')).toMatch(/繁體中文/)
+  expect(store.has('lang')).toBe(false)
+  expect(await mountSvg($)).toContain(words('zh-TW').blocks.official.tasks)
+})
+
+test('跟隨設定：language 為 japanese、日本語、Korean、简体中文、klingon 時分別得到 ja、ja、ko、zh-TW、zh-TW', () => {
+  const pick = (v: unknown): Lang => langOfSetting(v) ?? 'zh-TW'
+  expect(['japanese', '日本語', 'Korean', '简体中文', 'klingon'].map(pick)).toEqual(['ja', 'ja', 'ko', 'zh-TW', 'zh-TW'])
+  expect(langOfSetting('klingon')).toBeUndefined()
+  expect(['ja-JP', ' English ', 'pt_br', 'portuguese', 'Português', 'chinese', 'zh-CN', '繁體中文', 'Deutsch', 'french', 'español'].map(langOfSetting)).toEqual(['ja', 'en', 'pt-BR', 'pt-BR', 'pt-BR', 'zh-TW', 'zh-TW', 'zh-TW', 'de', 'fr', 'es'])
+  expect([undefined, 42, '', { language: 'en' }].map(langOfSetting)).toEqual([undefined, undefined, undefined, undefined])
+})
+
+test('優先序：指令設定 > language 設定 > zh-TW', async ($, on) => {
+  on('settings.read', () => ({ value: { language: 'english' } }) as never)
+  const store = engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
+  expect(await runCmd($, 'agent-flow-lang')).toContain(words('en').replies.langFrom.setting)
+  await runCmd($, 'agent-flow-lang', 'de')
+  expect(store.get('lang')).toBe('de')
+  expect(await runCmd($, 'agent-flow-lang')).toContain('Deutsch')
+  expect(await runCmd($, 'agent-flow-lang', 'auto')).toMatch(/^Agent Flow language back to automatic: English/)
+  expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
+})
+
+test('新 session 讀回儲存區的語言', async ($, on) => {
+  const store = engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await runCmd($, 'agent-flow-lang', 'en')
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(store.get('lang')).toBe('en')
+  expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
+  expect(await runCmd($, 'agent-flow-lang')).toContain(words('en').replies.langFrom.command)
+})
+
+test('儲存區的值認不得時當作沒設定', async ($, on) => {
+  const store = engine(on, () => 1_000)
+  store.set('lang', 'xx')
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await mountSvg($)).toContain(words('zh-TW').blocks.official.tasks)
+  const now = await runCmd($, 'agent-flow-lang')
+  expect(now).toContain(LANG_NAME['zh-TW'])
+  expect(now).toContain(words('zh-TW').replies.langFrom.default)
+})
+
+test('讀設定丟錯時用預設', async ($, on) => {
+  on('settings.read', () => {
+    throw new Error('folder not trusted')
+  })
+  const count = { opened: 0 }
+  engine(on, () => 1_000, count)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(count.opened).toBe(1)
+  expect(await mountSvg($)).toContain(words('zh-TW').blocks.official.tasks)
+})
+
+test('換語言後畫面立刻換、資料不變', async ($, on) => {
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: '盤點專案結構', status: 'in_progress' }], scope: 'first_task' })
+  await $.agent.spawn(spawn('分析 graph.ts'))
+  await runCmd($, 'agent-flow-lang', 'en')
+  const svg = await mountSvg($)
+  expect(svg).toContain('Action items')
+  expect(svg).toContain('盤點專案結構')
+  expect(svg).toContain('分析 graph.ts')
+  const term = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await term.find({ type: 'Text', text: /Newest at the top/ }))?.text).toBe(words('en').termLegend.official)
+  expect(await term.find({ type: 'Text', text: /分析 graph\.ts/ })).toBeTruthy()
+  await term.unmount()
+  const widget = await $.ui.mount({ ...PANE, props: { ...PANE.props, placement: 'widget' }, surface: 'desktop' })
+  expect((await widget.find({ type: 'Text', text: /◆ Agent Flow/ }))?.text).toMatch(/working/)
+  expect((await widget.find({ type: 'Text', text: /^Now: / }))?.text).toBe('Now: 盤點專案結構')
+  await widget.unmount()
+})
+
+test('參數聯集：各語言的外觀、字級、開關詞都解析到同一個目標，英文別名永遠有效', () => {
+  for (const lang of LANGS) {
+    const w = words(lang)
+    for (const t of THEMES) for (const word of w.args.themes[t]) expect(nextTheme('official', word)).toBe(t)
+    for (const z of ['S', 'M', 'L', 'XL'] as Zoom[]) for (const word of w.args.zooms[z]) expect(nextZoom('M', word)).toBe(z)
+    for (const word of w.args.bigger) expect(nextZoom('M', word)).toBe('L')
+    for (const word of w.args.smaller) expect(nextZoom('M', word)).toBe('S')
+    for (const word of w.args.on) expect(SWITCH_NAMES.get(word.toLowerCase())).toBe('on')
+    for (const word of w.args.off) expect(SWITCH_NAMES.get(word.toLowerCase())).toBe('off')
+  }
+  const en: Record<string, Theme> = { official: 'official', blueprint: 'blueprint', standard: 'standard', gitlog: 'gitlog', pert: 'pert', pcb: 'pcb', OFFICIAL: 'official' }
+  for (const [word, t] of Object.entries(en)) expect(nextTheme('pcb', word)).toBe(t)
+  expect(['s', 'm', 'l', 'xl', 'XL'].map(z => nextZoom('M', z))).toEqual(['S', 'M', 'L', 'XL', 'XL'])
+  expect([nextZoom('M', '+'), nextZoom('M', '-')]).toEqual(['L', 'S'])
+  expect([ZOOM_NAMES.get('特大'), SWITCH_NAMES.get('關'), SWITCH_NAMES.get('on'), SWITCH_NAMES.get('off'), nextTheme('pcb', '公文')]).toEqual(['XL', 'off', 'on', 'off', 'official'])
+})
+
+test('不帶參數的 /agent-flow-lang 回覆目前語言與來源', async ($, on) => {
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const now = await runCmd($, 'agent-flow-lang')
+  expect(now).toContain(LANG_NAME['zh-TW'])
+  expect(now).toContain(words('zh-TW').replies.langFrom.default)
+  for (const code of LANGS) expect(now).toContain(code)
+})
+
+test('換語言時指令說明依新語言重新註冊；拆不掉舊的就說明下次 session 生效', async ($, on) => {
+  const seen: { name: string; description: string }[] = []
+  on('command.register', (_, e) => (seen.push({ name: e.name, description: e.description }), { value: { command: e.name } }))
+  engine(on, () => 1_000, undefined, { register: true })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(seen.map(c => c.name)).toEqual(['agent-flow', 'agent-flow-zoom', 'agent-flow-reset', 'agent-flow-theme', 'agent-flow-lang'])
+  expect(seen[0]?.description).toBe(words('zh-TW').commands.agentFlow.description)
+  const reply = await runCmd($, 'agent-flow-lang', 'en')
+  if (seen.length > 5) {
+    expect(seen.slice(5).map(c => c.description)).toEqual(['agentFlow', 'zoom', 'reset', 'theme', 'lang'].map(k => words('en').commands[k as 'lang'].description))
+    expect(reply).not.toContain(words('en').replies.langNextSession)
+  } else expect(reply).toContain(words('en').replies.langNextSession)
 })
