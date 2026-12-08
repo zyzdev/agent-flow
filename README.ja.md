@@ -1,6 +1,6 @@
 # Agent Flow
 
-[繁體中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · **日本語** · [한국어](README.ko.md)
+[English](README.md) · [繁體中文](README.zh-TW.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · **日本語** · [한국어](README.ko.md)
 
 **Claude Code のマルチエージェント協調を、git のブランチグラフとしてリアルタイムに描きます。**
 

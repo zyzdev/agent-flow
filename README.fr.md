@@ -1,6 +1,6 @@
 # Agent Flow
 
-[繁體中文](README.md) · [English](README.en.md) · [Español](README.es.md) · **Français** · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+[English](README.md) · [繁體中文](README.zh-TW.md) · [Español](README.es.md) · **Français** · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
 **Suivez en direct le travail multi-agents de Claude Code, dessiné comme un graphe de branches git.**
 

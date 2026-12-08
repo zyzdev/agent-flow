@@ -1,61 +1,63 @@
 # Agent Flow
 
-**繁體中文** · [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+**English** · [繁體中文](README.zh-TW.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-**把 Claude Code 的多代理協作，即時畫成一張 git 分支圖。**
+**Watch Claude Code's multi-agent work unfold as a live git branch graph.**
 
-![執行中的 Agent Flow 面板：左邊任務清單，中間 4 個代理同時在跑的分支圖，右邊回報摘要](demo/screenshots/running.png)
+> The panel's labels, and the guides in `demo/` and `docs/`, are in Traditional Chinese.
 
-① 現在正在做的任務與進度　② 同時在跑的代理數　③ 虛線圈＝這個代理還在執行　④ 主 session 自己正在做的事
+![The Agent Flow panel while running: task list on the left, a branch graph with 4 agents running at once in the middle, report summaries on the right](demo/screenshots/running.png)
 
-主 session 是主幹，派出代理就開一條分支，代理回報就合併回來。平行派工、子代理再派孫代理、中途停止，全部畫在對話旁邊的同一個面板上。
+① Current task and progress ② Number of agents running at once ③ Dashed circle = this agent is still running ④ What the main session itself is doing
 
-- **看得懂誰在做什麼**：任務、分支圖、回報三塊並排，最新的永遠在最上面。
-- **事件即時動畫**：派出時畫出分支，回報時蓋章合併，停止或失敗的分支不合回。
-- **六套外觀**：公文（預設）、藍晒圖、標準、字元圖、要徑圖、電路板，用 `/agent-flow-theme` 切換。
+The main session is the trunk: dispatching an agent opens a branch, and the agent's report merges it back. Parallel dispatches, subagents that dispatch their own agents, and agents stopped midway are all drawn in the same panel beside the conversation.
 
-![同一次工作（5 個任務、派出 6 個代理）換成六套外觀的對照](demo/screenshots/themes-compare.png)
+- **See who is doing what**: tasks, branch graph and reports sit side by side, newest always on top.
+- **Live animation**: a branch is drawn when an agent is dispatched and stamped as it merges back on report; stopped or failed branches don't merge back.
+- **Six themes**: Official (`official`, default), Blueprint (`blueprint`), Standard (`standard`), Git log (`gitlog`), Critical path (`pert`), Circuit board (`pcb`). Switch with `/agent-flow-theme`, e.g. `/agent-flow-theme blueprint`; with no argument it cycles to the next one.
 
-## 展示與介紹
+![The same run (5 tasks, 6 agents dispatched) in all six themes](demo/screenshots/themes-compare.png)
 
-第一次看，請先點 [demo/intro.md](demo/intro.md)。
+## Demos and guides
 
-| 文件 | 內容 | 怎麼看 |
+New here? Start with [demo/intro.md](demo/intro.md).
+
+| Document | Contents | How to view |
 |---|---|---|
-| [demo/intro.md](demo/intro.md) | 完整介紹：五個區塊、分支圖讀法、六套外觀與圖例、演示流程 | 在 GitHub 上直接點開，圖文都看得到 |
-| [demo/intro.html](demo/intro.html) | 同一份介紹的網頁版，有側邊目錄，適合投影或分享會 | GitHub 只顯示原始碼。請 clone repo（或下載整個 `demo/` 資料夾）後，用瀏覽器打開 `demo/intro.html` |
-| [demo/showcase.md](demo/showcase.md) | 現場展示劇本：貼一段提示詞，讓面板依序演出派工、平行、孫代理、停止 | 在 GitHub 上直接點開 |
+| [demo/intro.md](demo/intro.md) | Full introduction: the five areas, how to read the branch graph, the six themes and their legends, a demo walkthrough | Opens directly on GitHub, images included |
+| [demo/intro.html](demo/intro.html) | Web version of the same introduction with a sidebar table of contents, for presenting or talks | GitHub shows only the source. Clone the repo (or download the whole `demo/` folder) and open `demo/intro.html` in a browser |
+| [demo/showcase.md](demo/showcase.md) | Live demo script: paste one prompt and the panel plays out dispatching, parallel agents, grandchild agents and stopping | Opens directly on GitHub |
 
-## 安裝
+## Install
 
 ```sh
 claude plugin marketplace add zyzdev/agent-flow
 claude plugin install agent-flow@agent-flow
 ```
 
-重開 Claude Code 後生效，輸入 `/agent-flow` 打開面板。
+Restart Claude Code, then type `/agent-flow` to open the panel.
 
-### 桌面 app 安裝
+### Install in the desktop app
 
-點輸入框旁的 + → Plugins → Add marketplace，貼上 `zyzdev/agent-flow`，然後從清單裡加入 agent-flow。
+Click + next to the message box → Plugins → Add marketplace, paste `zyzdev/agent-flow`, then add agent-flow from the list.
 
-### 終端機需求
+### Terminal requirements
 
-在終端機裡，要符合下面三點，面板才會放在對話旁邊；不符合時面板會夾在歷史訊息和輸入框之間，畫面很矮：
+In a terminal, the panel sits beside the conversation only when the points below are met. Otherwise it is squeezed between the message history and the input box, and ends up very short:
 
-- Claude Code 用全螢幕版面：建議在 `~/.zshrc` 加上 `export CLAUDE_CODE_NO_FLICKER=1`，而且不要在 tmux 裡跑
-- 終端機寬度至少 110 欄，建議 144 欄以上
-- macOS 內建終端機預設只有 80 欄，要先調寬
+- Claude Code uses the fullscreen layout: add `export CLAUDE_CODE_NO_FLICKER=1` to `~/.zshrc`, and don't run it inside tmux
+- The terminal is at least 110 columns wide; 144 or more is recommended
+- macOS Terminal opens at only 80 columns by default, so widen it first
 
-細節與確認方式見 [docs/terminal.md](docs/terminal.md)。
+Details and how to check: [docs/terminal.md](docs/terminal.md).
 
-## 更新
+## Update
 
-目前版本：**0.2.0**
+Current version: **0.2.0**
 
 ```sh
 claude plugin marketplace update agent-flow
 claude plugin update agent-flow@agent-flow
 ```
 
-重開 Claude Code 後生效。Claude Code 依 `.claude-plugin/plugin.json` 的版本號判斷有沒有新版，所以每次發新版都要升版本號。
+Restart Claude Code for the update to take effect. Claude Code uses the version number in `.claude-plugin/plugin.json` to tell whether there is a new version, so bump it with every release.

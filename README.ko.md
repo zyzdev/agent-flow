@@ -1,6 +1,6 @@
 # Agent Flow
 
-[繁體中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [日本語](README.ja.md) · **한국어**
+[English](README.md) · [繁體中文](README.zh-TW.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [日本語](README.ja.md) · **한국어**
 
 **Claude Code의 멀티 에이전트 협업을 git 브랜치 그래프로 실시간으로 그려 줍니다.**
 
