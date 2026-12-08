@@ -4,9 +4,7 @@
 
 **Acompanhe em tempo real o trabalho multiagente do Claude Code, desenhado como um grafo de branches do git.**
 
-> Os rótulos do painel estão em chinês tradicional.
-
-![O painel do Agent Flow em execução: lista de tarefas à esquerda, grafo de branches com 4 agentes rodando ao mesmo tempo no centro e resumos dos relatórios à direita](demo/screenshots/running.png)
+![O painel do Agent Flow em execução no tema Ofício: a barra de status diz "Agora: Analisar três módulos em paralelo"; à esquerda os Itens a tratar, no centro a Tramitação com 4 agentes rodando ao mesmo tempo e um branch já com o selo RELATADO, à direita os Pareceres da tramitação](demo/screenshots/pt-BR/running.png)
 
 ① Tarefa atual e progresso ② Número de agentes rodando ao mesmo tempo ③ Círculo tracejado = este agente ainda está rodando ④ O que a sessão principal está fazendo
 
@@ -14,9 +12,9 @@ A sessão principal é o tronco: ao disparar um agente, abre-se um branch, e o r
 
 - **Veja quem está fazendo o quê**: tarefas, grafo de branches e relatórios lado a lado, com o mais recente sempre no topo.
 - **Animação em tempo real**: o branch é desenhado quando o agente é disparado e recebe um carimbo ao voltar com o relatório; branches interrompidos ou com falha não voltam para o tronco.
-- **Seis temas**: Ofício (`official`, padrão), Planta (`blueprint`), Padrão (`standard`), Git log (`gitlog`), Caminho crítico (`pert`) e Placa de circuito (`pcb`). Troque com `/agent-flow-theme`, por exemplo `/agent-flow-theme blueprint`; sem argumento, passa para o próximo.
+- **Seis temas**: Ofício (`official`, padrão), Planta (`blueprint`), Grafo Git padrão (`standard`), Git log (`gitlog`), Caminho crítico (`pert`) e Placa de circuito (`pcb`). Troque com `/agent-flow-theme`, por exemplo `/agent-flow-theme blueprint`; sem argumento, passa para o próximo.
 
-![A mesma execução (5 tarefas, 6 agentes disparados) nos seis temas](demo/screenshots/themes-compare.png)
+![A mesma execução, "Tudo concluído" com 5 tarefas e 6 agentes disparados, nos seis temas: em cima Ofício, Planta e Grafo Git padrão; embaixo Git log, Caminho crítico e Placa de circuito](demo/screenshots/pt-BR/themes-compare.png)
 
 ## Demos e guias
 
@@ -50,6 +48,10 @@ No terminal, o painel só fica ao lado da conversa quando os pontos abaixo são 
 - O Terminal do macOS abre com apenas 80 colunas por padrão, então alargue-o primeiro
 
 Detalhes e como conferir: [docs/terminal.pt-BR.md](docs/terminal.pt-BR.md).
+
+### Idioma do painel
+
+Para escolher o idioma do painel, use `/agent-flow-lang <código>` (códigos: `zh-TW`, `en`, `es`, `fr`, `de`, `pt-BR`, `ja`, `ko`), por exemplo `/agent-flow-lang pt-BR`. Sem isso, o painel segue a configuração `language` do Claude Code e, na falta dela, o idioma do sistema; se nada disso puder ser lido, fica em inglês. `/agent-flow-lang auto` volta ao automático (a configuração do Claude Code, depois o idioma do sistema).
 
 ## Atualização
 

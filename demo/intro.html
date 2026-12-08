@@ -391,7 +391,7 @@ td.num { width: 1%; }
 .skin-img {
   width: 100%;
   aspect-ratio: 1200 / 960;
-  background: url("screenshots/themes-compare.png") 0 0 / 300% 200% no-repeat;
+  background: url("screenshots/en/themes-compare.png") 0 0 / 300% 200% no-repeat;
 }
 .prompt { min-width: 0; display: flex; flex-direction: column; gap: 0.6em; }
 .prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; flex-wrap: wrap; color: var(--ink2); font-size: var(--t-small); }
@@ -514,7 +514,7 @@ pre {
     <header class="cover" id="top">
       <h1>Agent Flow: multi-agent work, drawn live</h1>
       <figure>
-        <img src="screenshots/theme-official.png" width="2400" height="1840" alt="The Agent Flow panel in the default Official theme at the end of a demo run: the status bar at the top reads All done with a Case closed seal; below are three columns: action items, the routing branch graph, and routing comments">
+        <img src="screenshots/en/theme-official.png" width="2400" height="1840" alt="The Agent Flow panel in the default Official theme at the end of a demo run: the status bar at the top reads All done with a CASE CLOSED stamp; below are three columns: Action items, the Routing branch graph, and Routing comments">
         <figcaption>Official theme (default), when everything is done<span class="synthetic"> · Simulated data</span></figcaption>
       </figure>
     </header>
@@ -525,7 +525,6 @@ pre {
         <li>A Claude Code mod: a panel that opens beside the conversation</li>
         <li>Draws, live, the work the main session dispatches to subagents: which were dispatched, which are still running, and what each reported</li>
       </ul>
-      <p class="quiet">The panel's labels are in Traditional Chinese, so the screenshots show Chinese text. Where this page quotes on-screen text, it gives the Chinese followed by a translation.</p>
     </section>
 
     <section class="chapter" style="--lane: var(--l1)" aria-labelledby="blocks">
@@ -535,18 +534,18 @@ pre {
       <p class="lead">Think in git: the main session is main, dispatching an agent = opening a branch, a report = merging it back.</p>
       <div class="pair blocks">
         <figure>
-          <img src="screenshots/blocks.png" width="2400" height="1840" alt="The five areas of the panel, marked in yellow: 1 status bar, 2 tasks, 3 branch graph, 4 results, 5 legend">
+          <img src="screenshots/en/blocks.png" width="2400" height="1840" alt="The five areas of the panel in the Official theme, marked in yellow: 1 Status bar, 2 Tasks, 3 Branch graph, 4 Results, 5 Legend">
           <figcaption>Official theme, wide layout<span class="synthetic"> · Simulated data</span></figcaption>
         </figure>
       <div class="table-wrap">
         <table class="dense stack">
           <thead><tr><th>No.</th><th>Area<span class="alias">As written in the Official theme</span></th><th>What it shows</th></tr></thead>
           <tbody>
-            <tr><td class="num"><span class="n">1</span></td><td class="k"><strong>Status bar</strong></td><td>The current task and how many agents are running; when finished, 全部完成 (All done) and totals (tasks, agents, time)</td></tr>
-            <tr><td class="num"><span class="n">2</span></td><td class="k"><strong>Tasks</strong><span class="alias">辦理事項 (Action items)</span></td><td>The steps the main session split the work into</td></tr>
-            <tr><td class="num"><span class="n">3</span></td><td class="k"><strong>Branch graph</strong><span class="alias">會簽流程 (Routing)</span></td><td>Like <code>git log --graph</code>: dispatch, parallel, grandchild agents (nested), reports, stopped / failed; see chapter 3 for how to read it</td></tr>
-            <tr><td class="num"><span class="n">4</span></td><td class="k"><strong>Results</strong><span class="alias">會簽意見 (Routing comments)</span></td><td>A summary of each agent's report, newest first</td></tr>
-            <tr><td class="num"><span class="n">5</span></td><td class="k"><strong>Legend</strong></td><td>What the lines and marks mean; agent types (e.g. 探索 = Explore)</td></tr>
+            <tr><td class="num"><span class="n">1</span></td><td class="k"><strong>Status bar</strong></td><td>The current task and how many agents are running; when finished, "All done" and totals (tasks, agents, time)</td></tr>
+            <tr><td class="num"><span class="n">2</span></td><td class="k"><strong>Tasks</strong><span class="alias">Action items</span></td><td>The steps the main session split the work into</td></tr>
+            <tr><td class="num"><span class="n">3</span></td><td class="k"><strong>Branch graph</strong><span class="alias">Routing</span></td><td>Like <code>git log --graph</code>: dispatch, parallel, grandchild agents (nested), reports, stopped / failed; see chapter 3 for how to read it</td></tr>
+            <tr><td class="num"><span class="n">4</span></td><td class="k"><strong>Results</strong><span class="alias">Routing comments</span></td><td>A summary of each agent's report, newest first</td></tr>
+            <tr><td class="num"><span class="n">5</span></td><td class="k"><strong>Legend</strong></td><td>What the lines and marks mean; agent types (e.g. Explorer = Explore)</td></tr>
           </tbody>
         </table>
       </div>
@@ -555,7 +554,7 @@ pre {
       <div class="sub">
         <h3 id="layouts">The layout adapts to the width</h3>
         <figure class="short">
-          <img src="screenshots/layouts-compare.png" width="2676" height="1560" alt="The same data in three layouts side by side: wide with three columns, medium with tasks on top, narrow with the branch graph on top">
+          <img src="screenshots/en/layouts-compare.png" width="2676" height="1560" alt="The same finished run in three layouts side by side: wide with three columns, medium with tasks on top, narrow with the branch graph on top">
           <figcaption>Left to right: wide, medium, narrow<span class="synthetic"> · Simulated data</span></figcaption>
         </figure>
         <div class="table-wrap">
@@ -585,7 +584,7 @@ pre {
         <h3 id="reading">Reading it</h3>
         <div class="pair portrait">
           <figure>
-            <img src="screenshots/how-to-read.png" width="1114" height="1404" alt="The branch graph in the Official theme, with yellow numbers 1 to 7 on the trunk, a branch, a merge point, parallel branches, a grandchild agent and a Withdrawn stamp">
+            <img src="screenshots/en/how-to-read.png" width="1114" height="1404" alt="The Routing branch graph in the Official theme, with yellow numbers 1 to 7 on the main session, a branch, a REPORTED stamp, parallel branches, a grandchild branch, its REPORTED stamp and a WITHDRAWN stamp">
             <figcaption>Official theme; numbers match the table<span class="synthetic"> · Simulated data</span></figcaption>
           </figure>
           <div class="table-wrap">
@@ -593,12 +592,12 @@ pre {
               <thead><tr><th>No.</th><th>What you see</th><th>What it means</th></tr></thead>
               <tbody>
                 <tr><td class="num"><span class="n">1</span></td><td>The dot at the bottom and the trunk</td><td>The main session (main)</td></tr>
-                <tr><td class="num"><span class="n">2</span></td><td>A branch splitting off the trunk</td><td>A subagent is dispatched (盤點專案結構, "Survey project structure")</td></tr>
-                <tr><td class="num"><span class="n">3</span></td><td>Merging back into the trunk with a red <span class="stamp ok">回報</span> (Reported) seal</td><td>The agent hands its result back to the main session</td></tr>
+                <tr><td class="num"><span class="n">2</span></td><td>A branch splitting off the trunk</td><td>A subagent is dispatched ("Survey project structure")</td></tr>
+                <tr><td class="num"><span class="n">3</span></td><td>Merging back into the trunk with a red <span class="stamp ok">REPORTED</span> stamp</td><td>The agent hands its result back to the main session</td></tr>
                 <tr><td class="num"><span class="n">4</span></td><td>Several branches rising side by side</td><td>3 agents running in parallel</td></tr>
-                <tr><td class="num"><span class="n">5</span></td><td>A branch splitting off a branch</td><td>A grandchild agent dispatched by the subagent 協調測試盤點 ("Coordinate test inventory")</td></tr>
+                <tr><td class="num"><span class="n">5</span></td><td>A branch splitting off a branch</td><td>A grandchild agent dispatched by the subagent "Coordinate test inventory"</td></tr>
                 <tr><td class="num"><span class="n">6</span></td><td>Merging back into its parent branch</td><td>The result goes to the parent agent, not the main session</td></tr>
-                <tr><td class="num"><span class="n">7</span></td><td>A branch cut off midway with a <span class="stamp wd">撤回</span> (Withdrawn) stamp</td><td>The agent was stopped midway and handed nothing back</td></tr>
+                <tr><td class="num"><span class="n">7</span></td><td>A branch cut off midway with a <span class="stamp wd">WITHDRAWN</span> stamp</td><td>The agent was stopped midway and handed nothing back</td></tr>
               </tbody>
             </table>
           </div>
@@ -615,17 +614,17 @@ pre {
         <h3 id="running">While work is in progress</h3>
         <div class="pair even">
           <figure>
-            <img src="screenshots/running.png" width="2400" height="1840" alt="The Official theme in progress, with yellow numbers 1 to 4 on the status bar, the now row, a running agent's dashed circle and the main session status">
+            <img src="screenshots/en/running.png" width="2400" height="1840" alt="The Official theme in progress, with yellow numbers 1 to 4 on the status bar (Now: Analyze three modules in parallel), the Now · 4 agents running at once row, a running agent's dashed circle and the main session · dispatching agents note">
             <figcaption>3 agents + 1 grandchild agent running at once; numbers match the table<span class="synthetic"> · Simulated data</span></figcaption>
           </figure>
           <div class="table-wrap">
             <table class="dense">
               <thead><tr><th>No.</th><th>What you see</th><th>What it means</th></tr></thead>
               <tbody>
-                <tr><td class="num"><span class="n">1</span></td><td>The status bar reads 現在：平行分析三個模組 ("Now: analyze three modules in parallel")</td><td>The current task; next line: which task, how many agents running</td></tr>
-                <tr><td class="num"><span class="n">2</span></td><td>The top row of the branch graph: 現在 · 4 個代理同時在跑 ("Now · 4 agents running at once")</td><td>Every running branch extends up to this row</td></tr>
+                <tr><td class="num"><span class="n">1</span></td><td>The status bar reads "Now: Analyze three modules in parallel"</td><td>The current task; next line: which task, how many agents running</td></tr>
+                <tr><td class="num"><span class="n">2</span></td><td>The top row of the branch graph: "Now · 4 agents running at once"</td><td>Every running branch extends up to this row</td></tr>
                 <tr><td class="num"><span class="n">3</span></td><td>A dashed circle at the end of a branch</td><td>The agent is running; the "working" animation keeps playing</td></tr>
-                <tr><td class="num"><span class="n">4</span></td><td>Next to the start of the trunk: 主 session · 正在派出代理 ("main session · dispatching agents")</td><td>What the main session is doing; a dot of light flows up the trunk</td></tr>
+                <tr><td class="num"><span class="n">4</span></td><td>Next to the start of the trunk: "main session · dispatching agents"</td><td>What the main session is doing; a dot of light flows up the trunk</td></tr>
               </tbody>
             </table>
           </div>
@@ -638,15 +637,15 @@ pre {
       <p class="lead"><code>/agent-flow-theme</code> switches between six themes: same content, different drawing style.</p>
       <figure class="short themes">
         <div class="skins">
-          <img src="screenshots/themes-compare.png" width="3600" height="1920" alt="The six themes side by side: top row Official, Blueprint, Standard; bottom row Git log, Critical path, Circuit board">
+          <img src="screenshots/en/themes-compare.png" width="3600" height="1920" alt="The same finished run in six themes side by side: top row Official, Blueprint, Standard Git graph; bottom row Git log, Critical path, Circuit board">
           <button type="button" class="skin" data-skin="0" style="--c:0;--r:0" aria-label="Enlarge: Official"><span>Official · Enlarge</span></button>
           <button type="button" class="skin" data-skin="1" style="--c:1;--r:0" aria-label="Enlarge: Blueprint"><span>Blueprint · Enlarge</span></button>
-          <button type="button" class="skin" data-skin="2" style="--c:2;--r:0" aria-label="Enlarge: Standard"><span>Standard · Enlarge</span></button>
+          <button type="button" class="skin" data-skin="2" style="--c:2;--r:0" aria-label="Enlarge: Standard Git graph"><span>Standard Git graph · Enlarge</span></button>
           <button type="button" class="skin" data-skin="3" style="--c:0;--r:1" aria-label="Enlarge: Git log"><span>Git log · Enlarge</span></button>
           <button type="button" class="skin" data-skin="4" style="--c:1;--r:1" aria-label="Enlarge: Critical path"><span>Critical path · Enlarge</span></button>
           <button type="button" class="skin" data-skin="5" style="--c:2;--r:1" aria-label="Enlarge: Circuit board"><span>Circuit board · Enlarge</span></button>
         </div>
-        <figcaption>Top row: Official, Blueprint, Standard; bottom row: Git log, Critical path, Circuit board<span class="synthetic"> · Simulated data</span> · Click to enlarge</figcaption>
+        <figcaption>Top row: Official, Blueprint, Standard Git graph; bottom row: Git log, Critical path, Circuit board<span class="synthetic"> · Simulated data</span> · Click to enlarge</figcaption>
       </figure>
       <dialog class="skin-view" id="skin-view" aria-labelledby="skin-name">
         <div class="skin-inner">
@@ -667,12 +666,12 @@ pre {
         <table class="stack">
           <thead><tr><th>Theme</th><th>Style</th><th>Area names</th><th>Highlights</th><th>When all done</th></tr></thead>
           <tbody>
-            <tr><td class="k"><strong>Official</strong> (default)<br><code>official</code></td><td>Official paperwork with sign-offs</td><td>辦理事項／會簽流程／會簽意見 (Action items / Routing / Routing comments)</td><td>A red <span class="stamp ok">回報</span> (Reported) seal where branches merge</td><td>A large 結案 (Case closed) seal</td></tr>
-            <tr><td class="k"><strong>Blueprint</strong><br><code>blueprint</code></td><td>Engineering drawing</td><td>任務／分支圖／結果 (Tasks / Branch graph / Results)</td><td>Duration dimension lines, a title block</td><td>The panel flashes into negative once</td></tr>
-            <tr><td class="k"><strong>Standard</strong><br><code>standard</code></td><td>A plain git branch graph</td><td>任務／分支／結果 (Tasks / Branches / Results)</td><td>Dots, no decoration</td><td>The 全部完成 (All done) title grows in</td></tr>
-            <tr><td class="k"><strong>Git log</strong><br><code>gitlog</code></td><td><code>git log --graph --color</code> characters + continuous-form paper</td><td># 任務／# 分支／# 回報 (# Tasks / # Branches / # Reports)</td><td>The Reports column marks <code>ok</code> / <code>ERR</code> / <code>^C</code></td><td>One more prompt line and a non-blinking cursor</td></tr>
-            <tr><td class="k"><strong>Critical path</strong><br><code>pert</code></td><td>PERT arrow diagram</td><td>任務／網路圖／回報 (Tasks / Network diagram / Reports)</td><td>Marks the critical path and float</td><td>The critical path is retraced once</td></tr>
-            <tr><td class="k"><strong>Circuit board</strong><br><code>pcb</code></td><td>Circuit board traces</td><td>任務／線路／回報 (Tasks / Traces / Reports)</td><td>45° traces; agents numbered A1, A2… in dispatch order</td><td>All traces "power up" together once</td></tr>
+            <tr><td class="k"><strong>Official</strong> (default)<br><code>official</code></td><td>Official paperwork with sign-offs</td><td>Action items / Routing / Routing comments</td><td>A red <span class="stamp ok">REPORTED</span> stamp where branches merge</td><td>A large CASE CLOSED stamp</td></tr>
+            <tr><td class="k"><strong>Blueprint</strong><br><code>blueprint</code></td><td>Engineering drawing</td><td>Tasks / Branch graph / Results</td><td>Duration dimension lines, a title block</td><td>The panel flashes into negative once</td></tr>
+            <tr><td class="k"><strong>Standard Git graph</strong><br><code>standard</code></td><td>A plain git branch graph</td><td>Tasks / Branches / Results</td><td>Dots, no decoration</td><td>The "All done" title grows in</td></tr>
+            <tr><td class="k"><strong>Git log</strong><br><code>gitlog</code></td><td><code>git log --graph --color</code> characters + continuous-form paper</td><td># Tasks / # Branches / # Reports</td><td>The Reports column marks <code>ok</code> / <code>ERR</code> / <code>^C</code></td><td>One more prompt line and a non-blinking cursor</td></tr>
+            <tr><td class="k"><strong>Critical path</strong><br><code>pert</code></td><td>PERT arrow diagram</td><td>Tasks / Network diagram / Reports</td><td>Marks the critical path and float</td><td>The critical path is retraced once</td></tr>
+            <tr><td class="k"><strong>Circuit board</strong><br><code>pcb</code></td><td>Circuit board traces</td><td>Tasks / Traces / Reports</td><td>45° traces; agents numbered A1, A2… in dispatch order</td><td>All traces "power up" together once</td></tr>
           </tbody>
         </table>
       </div>
@@ -680,20 +679,20 @@ pre {
       <div class="sub">
         <h3 id="legends">Legends compared</h3>
         <figure>
-          <img src="screenshots/legends-compare.png" width="2400" height="1356" alt="The legends of the six themes from top to bottom: Official, Blueprint, Standard, Git log, Critical path, Circuit board">
-          <figcaption>Top to bottom: Official, Blueprint, Standard, Git log, Critical path, Circuit board<span class="synthetic"> · Simulated data</span></figcaption>
+          <img src="screenshots/en/legends-compare.png" width="2400" height="1356" alt="The legends of the six themes from top to bottom: Official (with REPORTED, REJECTED and WITHDRAWN stamps), Blueprint, Standard Git graph, Git log, Critical path, Circuit board; each ends with the Roles line">
+          <figcaption>Top to bottom: Official, Blueprint, Standard Git graph, Git log, Critical path, Circuit board<span class="synthetic"> · Simulated data</span></figcaption>
         </figure>
-        <p class="quiet">The tables below describe dark mode; in light mode the Official trunk and seal frames turn ink-colored, and Git log switches to green-bar paper.</p>
+        <p class="quiet">The tables below describe dark mode; in light mode the Official trunk and stamp frames turn ink-colored, and Git log switches to green-bar paper.</p>
         <div class="table-wrap">
           <table class="stack">
-            <thead><tr><th>Meaning</th><th>Official</th><th>Blueprint</th><th>Standard</th></tr></thead>
+            <thead><tr><th>Meaning</th><th>Official</th><th>Blueprint</th><th>Standard Git graph</th></tr></thead>
             <tbody>
               <tr><td class="k"><strong>Main session</strong></td><td>Thick off-white line</td><td>Thick white line</td><td>Blue line</td></tr>
               <tr><td class="k"><strong>Dispatched agent</strong></td><td>One color each</td><td>One color each</td><td>One color each</td></tr>
               <tr><td class="k"><strong>Running</strong></td><td>Dashed circle at the end</td><td>Thick line, ending in a circle with a cross</td><td>Hollow circle at the end</td></tr>
-              <tr><td class="k"><strong>Reported</strong></td><td>Red <span class="stamp ok">回報</span> (Reported) seal</td><td>Thinner and fainter, ending in a small filled circle</td><td>Filled merge point</td></tr>
-              <tr><td class="k"><strong>Failed</strong></td><td><span class="stamp rej">退件</span> (Rejected) stamp</td><td>Red line with ✗</td><td>White ✗ on red</td></tr>
-              <tr><td class="k"><strong>Stopped</strong></td><td>Gray-framed <span class="stamp wd">撤回</span> (Withdrawn) stamp</td><td>Amber line with a crossbar</td><td>Amber square</td></tr>
+              <tr><td class="k"><strong>Reported</strong></td><td>Red <span class="stamp ok">REPORTED</span> stamp</td><td>Thinner and fainter, ending in a small filled circle</td><td>Filled merge point</td></tr>
+              <tr><td class="k"><strong>Failed</strong></td><td><span class="stamp rej">REJECTED</span> stamp</td><td>Red line with ✗</td><td>White ✗ on red</td></tr>
+              <tr><td class="k"><strong>Stopped</strong></td><td>Gray-framed <span class="stamp wd">WITHDRAWN</span> stamp</td><td>Amber line with a crossbar</td><td>Amber square</td></tr>
               <tr><td class="k"><strong>Task</strong></td><td>Square box (thick frame in progress, filled when done)</td><td>Circle (filled dot inside when done)</td><td>Filled dot</td></tr>
               <tr><td class="k"><strong>Unique to this theme</strong></td><td>—</td><td>Duration dimension lines</td><td>—</td></tr>
             </tbody>
@@ -707,10 +706,10 @@ pre {
               <tr><td class="k"><strong>Main session</strong></td><td><code>|</code></td><td>Thick critical-path-colored line (the trunk is always on the critical path)</td><td>The thickest trace, starting from a "U1" box</td></tr>
               <tr><td class="k"><strong>Dispatched agent</strong></td><td>Branches off with <code>/</code>, one color per lane</td><td>Thin ink line; on the critical path, a thick critical-path-colored line</td><td>A trace, all one color</td></tr>
               <tr><td class="k"><strong>Running</strong></td><td><code>█</code> cursor</td><td>Filled dot at the end; dashed on the critical path (tentative critical path)</td><td>An LED lights at the end</td></tr>
-              <tr><td class="k"><strong>Reported</strong></td><td><code>*</code> merge</td><td>Arrow into an event circle, labeled 交回 (Handed back)</td><td>Gold solder joint</td></tr>
-              <tr><td class="k"><strong>Failed</strong></td><td><code>!</code> on a colored block</td><td>✕, labeled 中斷 (Interrupted)</td><td>Red ✕, labeled 斷路 (Open circuit)</td></tr>
-              <tr><td class="k"><strong>Stopped</strong></td><td><code>x</code>, with <code>^C</code> before the label</td><td>Flat-ended bar, labeled 停止 (Stopped)</td><td>Hollow pad, labeled 空焊 (Cold joint)</td></tr>
-              <tr><td class="k"><strong>Task</strong></td><td><code>*</code> on the trunk; the list uses <code>[x]</code> / <code>[&gt;]</code> / <code>[ ]</code></td><td>Event circles; the list shows Chinese numerals in circles</td><td>Square pads, numbered TP1, TP2…</td></tr>
+              <tr><td class="k"><strong>Reported</strong></td><td><code>*</code> merge</td><td>Arrow into an event circle, labeled "handed back"</td><td>Gold solder joint</td></tr>
+              <tr><td class="k"><strong>Failed</strong></td><td><code>!</code> on a colored block</td><td>✕, labeled "interrupted (failed)"</td><td>Red ✕, labeled "open circuit (failed)"</td></tr>
+              <tr><td class="k"><strong>Stopped</strong></td><td><code>x</code>, with <code>^C</code> before the label</td><td>Flat-ended bar, labeled "stopped"</td><td>Hollow pad, labeled "cold joint (stopped)"</td></tr>
+              <tr><td class="k"><strong>Task</strong></td><td><code>*</code> on the trunk; the list uses <code>[x]</code> / <code>[&gt;]</code> / <code>[ ]</code></td><td>Event circles; the list shows numbers in circles</td><td>Square pads, numbered TP1, TP2…</td></tr>
               <tr><td class="k"><strong>Unique to this theme</strong></td><td>Tractor-feed holes and tear lines</td><td>Float: how much later an agent could finish without delaying the batch</td><td>Bottom-layer traces: dashed where they cross, with a via at each end</td></tr>
             </tbody>
           </table>
@@ -731,7 +730,7 @@ pre {
             <tr><td class="k"><strong>2c</strong> Grandchild agent</td><td>Another branch off "Coordinate test inventory", merging back into it, not the trunk</td><td>The result goes to the parent agent</td></tr>
             <tr><td class="k"><strong>3</strong> Stop midway</td><td>The branch is cut off midway, no merge line</td><td>Nothing handed back = no merge drawn</td></tr>
             <tr><td class="k"><strong>4</strong> Main session wraps up</td><td>No new branches; only the trunk is active</td><td>The main session integrates the results itself</td></tr>
-            <tr><td class="k"><strong>5</strong> Finish</td><td>The status bar shows 全部完成 (All done); the Official theme stamps 結案 (Case closed)</td><td>Everything stays on one screen</td></tr>
+            <tr><td class="k"><strong>5</strong> Finish</td><td>The status bar shows "All done"; the Official theme stamps CASE CLOSED</td><td>Everything stays on one screen</td></tr>
           </tbody>
         </table>
       </div>
@@ -797,6 +796,7 @@ Step 5: Mark step 5 completed, and finish with a single sentence: "Demo complete
             <tr><td class="k"><code>/agent-flow off</code></td><td>Pauses: hides the panel, stops recording; new sessions stay paused too</td></tr>
             <tr><td class="k"><code>/agent-flow-theme [official|blueprint|standard|gitlog|pert|pcb]</code></td><td>Switches the theme; with no argument, cycles to the next one</td></tr>
             <tr><td class="k"><code>/agent-flow-zoom [s|m|l|xl|+|-]</code></td><td>Changes the font size (<code>l</code> or <code>xl</code> for projecting)</td></tr>
+            <tr><td class="k"><code>/agent-flow-lang [zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]</code></td><td>Changes the panel language; <code>auto</code> goes back to automatic (Claude Code's <code>language</code> setting, then the system language)</td></tr>
             <tr><td class="k"><code>/agent-flow-reset</code></td><td>Clears the recorded tasks and agents</td></tr>
           </tbody>
         </table>
@@ -941,7 +941,7 @@ Step 5: Mark step 5 completed, and finish with a single sentence: "Demo complete
   // Enlarged theme view: crop one cell out of the six-cell comparison image (each cell 1200×960)
   const dlg = document.getElementById('skin-view');
   if (!dlg || typeof dlg.showModal !== 'function') return;
-  const names = ['Official', 'Blueprint', 'Standard', 'Git log', 'Critical path', 'Circuit board'];
+  const names = ['Official', 'Blueprint', 'Standard Git graph', 'Git log', 'Critical path', 'Circuit board'];
   const view = document.getElementById('skin-img');
   const nameEl = document.getElementById('skin-name');
   const countEl = document.getElementById('skin-count');

@@ -50,7 +50,7 @@ const YELLOW = '#ffd84d'
 /** 把 SVG 根元素的寬高換成指定的 CSS 尺寸（viewBox 不變，等比縮放） */
 const sized = (svg: string, w: number, h: number) => svg.replace(/^<svg([^>]*?) width="[\d.]+" height="[\d.]+"/, `<svg$1 width="${w}" height="${h}"`)
 // <img> 裡的 SVG 不跟著模擬的深色模式走：拿掉淺色那段，固定用深色
-const dataUri = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg.replace(/@media \(prefers-color-scheme: light\) \{.*\} \}\n?/, '')).toString('base64')}`
+const dataUri = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg.replace(/^@media \(prefers-color-scheme: light\).*\n?/gm, '')).toString('base64')}`
 
 /**
  * 一整張面板，放進 w × h 的框。面板放得下就照面板自己的排法（必要時放大字）；
@@ -146,9 +146,9 @@ function annotate(cfg: { kind: string; mainName: string; labels: string[]; view:
     const first = texts(graph).reduce((a, b) => (R(b).top < R(a).top ? b : a))
     const fr = R(first)
     dot(2, fr.right + 20, fr.top + fr.height / 2)
-    const trunk = [...graph.querySelectorAll('path')].filter(p => /^M[\d.]+ [\d.]+ V[\d.]+$/.test(p.getAttribute('d') ?? '')).reduce((a, b) => (R(b).height > R(a).height ? b : a))
-    const kr = R(trunk)
-    dot(3, kr.left + kr.width / 2, kr.top - 24)
+    // ③ 指在「現在」那一列最右邊的虛線圈（執行中的代理）上方
+    const ring = R([...graph.querySelectorAll('circle[stroke-dasharray]')].reduce((a, b) => (R(b).left > R(a).left ? b : a)))
+    dot(3, ring.left + ring.width / 2, ring.top - 18)
     const mr = R(mainText())
     dot(4, mr.right + 20, mr.top + mr.height / 2)
   }
@@ -246,28 +246,28 @@ function build(lang: Lang, shot: ShotName): Built {
     let k = 0.54
     let capH = 0
     for (let i = 0; i < 4; i++) {
-      const lines = Math.max(...cols.map((c, j) => Math.ceil(textW(caps[j]!, 19, 0.62) / (c.w * k + 30))))
+      const lines = Math.max(...cols.map((c, j) => Math.ceil(textW(caps[j]!, 19, 0.62) / (c.w * k))))
       capH = lines * 24 + 12
       k = Math.min(0.54, (h - capH - 22) / Math.max(...cols.map(c => c.h)), (w - 40 - 2 * 36) / cols.reduce((s, c) => s + c.w, 0))
     }
     const body = `<div style="display:flex;gap:36px;padding:12px 20px 0;align-items:flex-start;justify-content:center">${cols
-      .map((c, i) => `<div style="width:${c.w * k}px"><div style="height:${capH}px;width:${c.w * k + 30}px;display:flex;align-items:flex-end;padding-bottom:10px;box-sizing:border-box;font:700 19px/1.25 -apple-system,'PingFang TC','Hiragino Sans','Apple SD Gothic Neo',sans-serif;color:#ede6d6">${caps[i]}</div><img src="${dataUri(c.source)}" style="display:block;width:${c.w * k}px;height:${c.h * k}px"></div>`)
+      .map((c, i) => `<div style="width:${c.w * k}px"><div style="height:${capH}px;width:${c.w * k}px;display:flex;align-items:flex-end;padding-bottom:10px;box-sizing:border-box;font:700 19px/1.25 -apple-system,'PingFang TC','Hiragino Sans','Apple SD Gothic Neo',sans-serif;color:#ede6d6">${caps[i]}</div><img src="${dataUri(c.source)}" style="display:block;width:${c.w * k}px;height:${c.h * k}px"></div>`)
       .join('')}</div>`
     return { html: page(w, h, body, '#181715', plain), css: [w, h] }
   }
   if (shot === 'legends-compare') {
     const strip = h / THEMES.length
+    // 圖例那一條：從圖例上方的橫線往上一點，到面板底。六條用同一個設計寬度（同一個縮放比例）：
+    // 取「每套都放得進一條」所需的最寬那個
+    const cut = (theme: (typeof THEMES)[number], W: number) => {
+      const d = dashboardSvg(done(theme), W, 'wide')
+      return { svg: d.source, from: Math.max(...ruleYs(d.source)) - 14, hh: d.h }
+    }
+    const widths = [w, w * 1.15, w * 1.3, w * 1.5, w * 1.75]
+    const W = Math.max(...THEMES.map(theme => widths.find(W => { const c = cut(theme, W); return (c.hh - c.from) * (w / W) <= strip }) ?? widths[widths.length - 1]!))
+    const k = w / W
     const rows = THEMES.map(theme => {
-      const v = done(theme)
-      // 圖例那一條：從圖例上方的橫線往上一點，到面板底；太高就用較寬的設計寬度（圖例換行變少）
-      let pick = { svg: '', W: w, from: 0, hh: 0 }
-      for (const W of [w, w * 1.15, w * 1.3, w * 1.5, w * 1.75]) {
-        const d = dashboardSvg(v, W, 'wide')
-        const from = Math.max(...ruleYs(d.source)) - 14
-        pick = { svg: d.source, W, from, hh: d.h }
-        if ((d.h - from) * (w / W) <= strip) break
-      }
-      const k = w / pick.W
+      const pick = cut(theme, W)
       const bg = PALETTES[theme].dark.bg
       return `<div style="height:${strip}px;overflow:hidden;background:${bg}"><img src="${dataUri(pick.svg)}" style="display:block;width:${w}px;height:${pick.hh * k}px;margin-top:${-pick.from * k}px"></div>`
     })

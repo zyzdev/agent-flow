@@ -4,8 +4,6 @@ Une exécution complète prend environ 3–5 minutes. Le panneau montre, dans l'
 
 Le travail consiste à « faire un bilan de santé en lecture seule du projet agent-flow » : les agents ne font que lire des fichiers et ne modifient rien, vous pouvez donc lancer la démo à tout moment sans risque.
 
-> Les libellés du panneau sont en chinois traditionnel. Les noms des tâches et des agents viennent du prompt ci-dessous : ils s'affichent donc en français.
-
 ---
 
 ## 1. Avant de commencer (à faire par le présentateur, environ 30 secondes)
@@ -25,7 +23,7 @@ Le travail consiste à « faire un bilan de santé en lecture seule du projet ag
 /agent-flow-zoom l
 ```
 
-3. Élargissez le panneau jusqu'à voir trois colonnes (Tâches / Graphe de branches / Résultats) ; en taille de police Grand, il faut environ 1200px de large pour passer à trois colonnes. Tant que le panneau est vide, il affiche le début du tronc et une ligne d'explication, que vous pouvez montrer d'abord : « La session principale est le tronc ; chaque agent lancé en détache une branche. »
+3. Élargissez le panneau jusqu'à voir trois colonnes (Tâches / Graphe de branches / Résultats) ; en taille de police Grand, il faut environ 1200px de large pour passer à trois colonnes. Tant que le panneau est vide, il affiche le début du tronc et une ligne d'explication, que vous pouvez montrer d'abord : « La session principale est le tronc ; chaque agent lancé ouvre une branche, qui fusionne à son rapport. »
 
 > Pour que le public suive bien les causes et les effets, fixez le thème sur Officiel (par défaut) avant de commencer : `/agent-flow-theme official`.
 
@@ -73,7 +71,7 @@ Quand les 3 ont rendu leur rapport, marque l'étape 2 comme terminée et l'étap
 | 2 Lancement en parallèle | 3 branches s'ouvrent côte à côte au même instant ; la ligne « en cours » du haut indique que 3 agents tournent en même temps | « Ces 3 agents travaillent en même temps, ils ne font pas la queue. » |
 | 2c Petit-enfant agent | Une autre branche se détache de la branche « Coordonner l'inventaire des tests » ; lors du rapport du petit-enfant, elle rejoint la branche du coordinateur, pas le tronc | « Un sous-agent peut lancer ses propres agents ; le résultat revient à celui qui l'a lancé. » |
 | 2 Ordre des rapports | Les 3 branches fusionnent dans l'ordre réel où elles terminent ; premier fini, premier fusionné | « Le premier qui a fini rend en premier, et le panneau le montre tel quel. » |
-| 3 Arrêt en cours de route | La branche est coupée en chemin et se termine par ■ (marqué 撤回, « Retiré », dans le thème Officiel), sans trait de fusion ; la barre d'état affiche un avertissement | « Un agent qui ne rend rien n'est pas dessiné comme une fusion. » |
+| 3 Arrêt en cours de route | La branche est coupée en chemin et se termine par ■ (tampon RETIRÉ dans le thème Officiel), sans trait de fusion ; la barre d'état affiche un avertissement | « Un agent qui ne rend rien n'est pas dessiné comme une fusion. » |
 | 4 La session principale fait la synthèse | Aucune nouvelle branche ; seul le tronc est actif ; la tâche 4 se termine | « À la fin, la session principale intègre tout elle-même. » |
 | 5 Fin | Les 5 tâches sont terminées, les totaux apparaissent dans la colonne de droite et l'animation s'arrête | « Tout le processus, raconté en une seule image. » |
 
@@ -123,7 +121,7 @@ Pour finir, réduisez le panneau en mini-fenêtre pour montrer la ligne de résu
 
 ## 5. Remarques
 
-- **Ce script ne peut pas produire l'état « échec »** : le moteur ne signale un échec que lorsqu'un agent rencontre réellement une erreur, ce qu'un prompt ne peut pas provoquer de façon fiable. Pour voir à quoi ressemble un échec (✗ au bout de la branche, avertissement rouge), consultez le test 「失敗與停止」 (« échec et arrêt ») des tests unitaires, `hooks/register.test.tsx`.
+- **Ce script ne peut pas produire l'état « échec »** : le moteur ne signale un échec que lorsqu'un agent rencontre réellement une erreur, ce qu'un prompt ne peut pas provoquer de façon fiable. Pour voir à quoi ressemble un échec (✗ au bout de la branche, avertissement rouge), consultez, dans les tests unitaires `hooks/register.test.tsx`, le test sur l'échec et l'arrêt.
 - La durée réelle des agents varie selon le modèle et la charge. Si les 3 agents parallèles rendent leur rapport trop vite pour paraître « simultanés », passez 2a et 2b sur sonnet pour qu'ils tournent quelques secondes de plus.
 - Pour recommencer, effacez d'abord tout avec `/agent-flow-reset`, puis ouvrez une nouvelle session et collez le prompt.
 - Pour que le panneau reste discret en dehors des démos, tapez `/agent-flow off` pour le mettre en pause (il ne s'ouvrira pas non plus dans les nouvelles sessions) ; tapez `/agent-flow` pour le relancer avant la démo.

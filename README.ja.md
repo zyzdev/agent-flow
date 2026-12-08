@@ -4,9 +4,7 @@
 
 **Claude Code のマルチエージェント協調を、git のブランチグラフとしてリアルタイムに描きます。**
 
-> パネルの表示は繁体字中国語です。
-
-![実行中の Agent Flow パネル：左にタスク一覧、中央に 4 つのエージェントが同時に動くブランチグラフ、右に報告の要約](demo/screenshots/running.png)
+![実行中の Agent Flow パネル（公文テーマ）：上に「現在：3 つのモジュールを並列で分析」、左に処理事項、中央に 4 体のエージェントが同時に動くブランチグラフ、右に回覧の意見](demo/screenshots/ja/running.png)
 
 ① 今取り組んでいるタスクと進捗　② 同時に動いているエージェント数　③ 点線の円＝このエージェントはまだ実行中　④ メインセッション自身が今やっていること
 
@@ -14,9 +12,9 @@
 
 - **誰が何をしているか一目でわかる**：タスク、ブランチグラフ、報告が横に並び、最新のものが常に一番上に来ます。
 - **イベントをリアルタイムにアニメーション**：派遣するとブランチが描かれ、報告すると判子が押されてマージされます。停止・失敗したブランチはマージされません。
-- **6 種類のテーマ**：公文（`official`、デフォルト）、青焼き（`blueprint`）、標準（`standard`）、git log 風（`gitlog`）、クリティカルパス（`pert`）、回路基板（`pcb`）。`/agent-flow-theme` で切り替えます（例：`/agent-flow-theme blueprint`）。引数なしなら次のテーマに切り替わります。
+- **6 種類のテーマ**：公文（`official`、デフォルト）、青焼き（`blueprint`）、標準 Git グラフ（`standard`）、git log 風（`gitlog`）、クリティカルパス（`pert`）、回路基板（`pcb`）。`/agent-flow-theme` で切り替えます（例：`/agent-flow-theme blueprint`）。引数なしなら次のテーマに切り替わります。
 
-![同じ作業（タスク 5 件、エージェント 6 体を派遣）を 6 種類のテーマで並べた比較](demo/screenshots/themes-compare.png)
+![同じ作業（タスク 5 件、エージェント 6 体を派遣）を 6 種類のテーマで並べた比較。どのパネルも見出しは「すべて完了」](demo/screenshots/ja/themes-compare.png)
 
 ## デモと紹介資料
 
@@ -50,6 +48,12 @@ Claude Code を再起動すると有効になります。`/agent-flow` と入力
 - macOS 標準のターミナルは初期状態で 80 桁しかないので、先に広げておく
 
 詳細と確認方法は [docs/terminal.ja.md](docs/terminal.ja.md) を参照してください。
+
+### パネルの言語
+
+パネルの言語は、`/agent-flow-lang` で設定していればそれに、なければ Claude Code の `language` 設定に、それもなければシステムの言語に従います。どれも読み取れない場合は英語になります。
+
+自分で選ぶときは `/agent-flow-lang <コード>` を使います（コード：`zh-TW`、`en`、`es`、`fr`、`de`、`pt-BR`、`ja`、`ko`）。たとえば日本語なら `/agent-flow-lang ja` です。`/agent-flow-lang auto` で自動（Claude Code の設定、次にシステムの言語）に戻ります。
 
 ## アップデート
 

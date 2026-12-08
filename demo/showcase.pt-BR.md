@@ -4,8 +4,6 @@ Uma execução leva uns 3–5 minutos. O painel mostra, em sequência: a lista d
 
 O trabalho é "uma verificação de saúde somente leitura do projeto agent-flow": os agentes só leem arquivos e não alteram nada, então você pode rodar a demonstração a qualquer momento sem medo.
 
-> Os rótulos do painel estão em chinês tradicional. Os nomes das tarefas e dos agentes vêm do prompt abaixo, então aparecem em português.
-
 ---
 
 ## 1. Antes de começar (feito pelo apresentador, uns 30 segundos)
@@ -68,14 +66,14 @@ Passo 5: Marque a tarefa 5 como concluída e termine com uma única frase: "Demo
 | Passo | O que acontece no painel | O que você pode dizer |
 |---|---|---|
 | 0 Montar a lista | 5 tarefas aparecem na coluna da esquerda e a primeira acende; um ponto de tarefa aparece no tronco | "A sessão principal primeiro divide o trabalho em 5 passos." |
-| Sessão principal pensando | Uma luz corre pelo tronco; o status diz que a sessão principal está pensando / pesquisando… | "Quando nenhum agente foi disparado, é a própria sessão principal trabalhando." |
-| 1 Disparo único | Um branch é desenhado na diagonal a partir do tronco, com uma animação pulsante de "processando" na ponta; ao relatar, o branch volta ao tronco com o merge, um selo vermelho é carimbado e o resumo do relatório aparece na coluna da direita | "Disparo = abrir um branch; relatório = merge de volta." |
-| 2 Disparo em paralelo | 3 branches se abrem lado a lado no mesmo instante; a linha "agora" do topo diz que 3 agentes estão rodando ao mesmo tempo | "Esses 3 estão trabalhando ao mesmo tempo, não em fila." |
+| Sessão principal pensando | Uma luz corre pelo tronco; a barra de status mostra o que a sessão principal está fazendo: "pensando", "buscando"… | "Quando nenhum agente foi disparado, é a própria sessão principal trabalhando." |
+| 1 Disparo único | Um branch é desenhado na diagonal a partir do tronco, com uma animação pulsante de "processando" na ponta; ao relatar, o branch volta ao tronco com o merge, o selo vermelho RELATADO é carimbado e o resumo do relatório aparece na coluna da direita | "Disparo = abrir um branch; relatório = merge de volta." |
+| 2 Disparo em paralelo | 3 branches se abrem lado a lado no mesmo instante; a linha "agora" do topo diz "Agora · 3 agentes rodando ao mesmo tempo" | "Esses 3 estão trabalhando ao mesmo tempo, não em fila." |
 | 2c Agente neto | Outro branch sai do branch "Coordenar o levantamento de testes"; quando o neto relata, ele volta para o branch do coordenador, não para o tronco | "Um subagente pode disparar seus próprios agentes; o resultado vai para quem o disparou." |
 | 2 Ordem dos relatórios | Os 3 branches fazem merge na ordem em que de fato terminam; quem termina primeiro entra primeiro | "Quem termina primeiro entrega primeiro, e o painel mostra exatamente isso." |
-| 3 Parar no meio | O branch é cortado no meio e termina em ■ (com o rótulo 撤回, "Retirado", no tema Ofício), sem linha de merge; a barra de status mostra um aviso | "Um agente que não entrega nada não é desenhado como merge." |
+| 3 Parar no meio | O branch é cortado no meio e termina em ■ (com o carimbo RETIRADO no tema Ofício), sem linha de merge; a barra de status mostra um aviso | "Um agente que não entrega nada não é desenhado como merge." |
 | 4 A sessão principal consolida | Nenhum branch novo; só o tronco está ativo; a tarefa 4 é concluída | "No fim, a própria sessão principal integra tudo." |
-| 5 Encerrar | As 5 tarefas são concluídas, os totais aparecem na coluna da direita e a animação para | "O processo inteiro, contado em uma imagem." |
+| 5 Encerrar | As 5 tarefas são concluídas, a barra de status mostra "Tudo concluído" com os totais (no tema Ofício, carimbado CASO ENCERRADO) e a animação para | "O processo inteiro, contado em uma imagem." |
 
 ---
 
@@ -123,7 +121,7 @@ Por fim, recolha o painel em uma minijanela para mostrar a linha única de resum
 
 ## 5. Observações
 
-- **Este roteiro não consegue produzir o estado "falhou"**: o mecanismo só relata uma falha quando um agente realmente dá erro, e um prompt não consegue causar isso de forma confiável. Para mostrar como fica uma falha (✗ na ponta do branch, aviso em vermelho), veja o teste 「失敗與停止」 ("falha e parada") nos testes unitários, `hooks/register.test.tsx`.
+- **Este roteiro não consegue produzir o estado "falhou"**: o mecanismo só relata uma falha quando um agente realmente dá erro, e um prompt não consegue causar isso de forma confiável. Para mostrar como fica uma falha (✗ na ponta do branch, aviso em vermelho), veja o teste de falha e parada nos testes unitários, `hooks/register.test.tsx`.
 - O tempo real de execução dos agentes varia com o modelo e a carga. Se os 3 agentes em paralelo relatarem rápido demais para parecerem "simultâneos", troque o modelo de 2a e 2b para sonnet, para que rodem alguns segundos a mais.
 - Para rodar de novo, primeiro limpe tudo com `/agent-flow-reset`, depois abra uma nova sessão e cole o prompt.
 - Para manter o painel quieto quando não estiver demonstrando, digite `/agent-flow off` para pausá-lo (novas sessões também não vão abri-lo sozinhas); digite `/agent-flow` para retomá-lo antes da demonstração.

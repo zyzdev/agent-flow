@@ -60,7 +60,7 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 
-/* ── Contents ─────────────────────────── */
+/* "�""�" Contents "�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�" */
 .rail {
   position: sticky;
   top: env(safe-area-inset-top, 0px);
@@ -143,7 +143,7 @@ body {
   cursor: pointer;
 }
 
-/* ── Body ─────────────────────────────── */
+/* "�""�" Body "�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�""�" */
 main {
   min-width: 0;
   padding-inline: 3.6vw 1vw;
@@ -391,7 +391,7 @@ td.num { width: 1%; }
 .skin-img {
   width: 100%;
   aspect-ratio: 1200 / 960;
-  background: url("screenshots/themes-compare.png") 0 0 / 300% 200% no-repeat;
+  background: url("screenshots/pt-BR/themes-compare.png") 0 0 / 300% 200% no-repeat;
 }
 .prompt { min-width: 0; display: flex; flex-direction: column; gap: 0.6em; }
 .prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; flex-wrap: wrap; color: var(--ink2); font-size: var(--t-small); }
@@ -415,7 +415,7 @@ pre {
   .skin span { transition: none; }
 }
 
-/* ── Narrow screens: contents collapse into a fixed top bar ── */
+/* "�""�" Narrow screens: contents collapse into a fixed top bar "�""�" */
 @media (max-width: 760px) {
   body::before {
     content: "";
@@ -506,7 +506,7 @@ pre {
       <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#appendix">Apêndice: comandos</a></li>
       <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#notes">Notas do apresentador</a></li>
     </ol>
-    <p class="hint">Clique no sumário ou use ← → para pular entre as seções</p>
+    <p class="hint">Clique no sumário ou use "�� "�� para pular entre as seções</p>
   </nav>
 
   <main id="main">
@@ -514,7 +514,7 @@ pre {
     <header class="cover" id="top">
       <h1>Agent Flow: o trabalho multiagente desenhado em tempo real</h1>
       <figure>
-        <img src="screenshots/theme-official.png" width="2400" height="1840" alt="O painel do Agent Flow no tema padrão Ofício ao fim de uma demonstração: a barra de status no topo mostra Tudo concluído com um selo de Caso encerrado; abaixo, três colunas: itens a tratar, o grafo de branches da tramitação e os pareceres da tramitação">
+        <img src="screenshots/pt-BR/theme-official.png" width="2400" height="1840" alt="O painel do Agent Flow no tema padrão Ofício ao fim de uma demonstração: a barra de status no topo mostra Tudo concluído, 5 tarefas, 6 agentes disparados, com o selo CASO ENCERRADO; abaixo, três colunas: Itens a tratar, Tramitação e Pareceres da tramitação">
         <figcaption>Tema Ofício (padrão), com tudo concluído<span class="synthetic"> · Dados simulados</span></figcaption>
       </figure>
     </header>
@@ -525,7 +525,6 @@ pre {
         <li>Um mod do Claude Code: um painel que abre ao lado da conversa</li>
         <li>Desenha em tempo real o trabalho que a sessão principal dispara para subagentes: quais foram disparados, quais ainda estão rodando e o que cada um relatou</li>
       </ul>
-      <p class="quiet">Os rótulos do painel estão em chinês tradicional, então as capturas de tela mostram texto em chinês. Quando esta página cita um texto da tela, ela traz o chinês seguido de uma tradução.</p>
     </section>
 
     <section class="chapter" style="--lane: var(--l1)" aria-labelledby="blocks">
@@ -535,18 +534,18 @@ pre {
       <p class="lead">Pense em git: a sessão principal é a main, disparar um agente = abrir um branch, um relatório = fazer o merge de volta.</p>
       <div class="pair blocks">
         <figure>
-          <img src="screenshots/blocks.png" width="2400" height="1840" alt="As cinco áreas do painel, marcadas em amarelo: 1 barra de status, 2 tarefas, 3 grafo de branches, 4 resultados, 5 legenda">
+          <img src="screenshots/pt-BR/blocks.png" width="2400" height="1840" alt="As cinco áreas do painel no tema Ofício, marcadas em amarelo: 1 Barra de status (Tudo concluído), 2 Tarefas (Itens a tratar), 3 Grafo de branches (Tramitação), 4 Resultados (Pareceres da tramitação), 5 Legenda">
           <figcaption>Tema Ofício, layout largo<span class="synthetic"> · Dados simulados</span></figcaption>
         </figure>
       <div class="table-wrap">
         <table class="dense stack">
           <thead><tr><th>Nº</th><th>Área<span class="alias">Como aparece no tema Ofício</span></th><th>O que mostra</th></tr></thead>
           <tbody>
-            <tr><td class="num"><span class="n">1</span></td><td class="k"><strong>Barra de status</strong></td><td>A tarefa atual e quantos agentes estão rodando; ao terminar, 全部完成 (Tudo concluído) e os totais (tarefas, agentes, tempo)</td></tr>
-            <tr><td class="num"><span class="n">2</span></td><td class="k"><strong>Tarefas</strong><span class="alias">辦理事項 (Itens a tratar)</span></td><td>Os passos em que a sessão principal dividiu o trabalho</td></tr>
-            <tr><td class="num"><span class="n">3</span></td><td class="k"><strong>Grafo de branches</strong><span class="alias">會簽流程 (Tramitação)</span></td><td>Como o <code>git log --graph</code>: disparo, paralelo, agentes netos (aninhados), relatórios, parado / com falha; veja no capítulo 3 como ler</td></tr>
-            <tr><td class="num"><span class="n">4</span></td><td class="k"><strong>Resultados</strong><span class="alias">會簽意見 (Pareceres da tramitação)</span></td><td>Um resumo do relatório de cada agente, os mais recentes primeiro</td></tr>
-            <tr><td class="num"><span class="n">5</span></td><td class="k"><strong>Legenda</strong></td><td>O que as linhas e marcas significam; tipos de agente (por exemplo, 探索 = Explore)</td></tr>
+            <tr><td class="num"><span class="n">1</span></td><td class="k"><strong>Barra de status</strong></td><td>A tarefa atual e quantos agentes estão rodando; ao terminar, """Tudo concluído""" e os totais (tarefas, agentes, tempo)</td></tr>
+            <tr><td class="num"><span class="n">2</span></td><td class="k"><strong>Tarefas</strong><span class="alias">Itens a tratar</span></td><td>Os passos em que a sessão principal dividiu o trabalho</td></tr>
+            <tr><td class="num"><span class="n">3</span></td><td class="k"><strong>Grafo de branches</strong><span class="alias">Tramitação</span></td><td>Como o <code>git log --graph</code>: disparo, paralelo, agentes netos (aninhados), relatórios, parado / com falha; veja no capítulo 3 como ler</td></tr>
+            <tr><td class="num"><span class="n">4</span></td><td class="k"><strong>Resultados</strong><span class="alias">Pareceres da tramitação</span></td><td>Um resumo do relatório de cada agente, os mais recentes primeiro</td></tr>
+            <tr><td class="num"><span class="n">5</span></td><td class="k"><strong>Legenda</strong></td><td>O que as linhas e marcas significam; tipos de agente (por exemplo, Explorador = Explore)</td></tr>
           </tbody>
         </table>
       </div>
@@ -555,7 +554,7 @@ pre {
       <div class="sub">
         <h3 id="layouts">O layout se adapta à largura</h3>
         <figure class="short">
-          <img src="screenshots/layouts-compare.png" width="2676" height="1560" alt="Os mesmos dados em três layouts lado a lado: largo com três colunas, médio com as tarefas em cima, estreito com o grafo de branches em cima">
+          <img src="screenshots/pt-BR/layouts-compare.png" width="2676" height="1560" alt="Os mesmos dados em três layouts lado a lado, com legendas amarelas: Largo ("�� 1000px): três colunas; Médio (620""�1000px): tarefas em cima; Estreito (&lt; 620px): grafo de branches em cima">
           <figcaption>Da esquerda para a direita: largo, médio, estreito<span class="synthetic"> · Dados simulados</span></figcaption>
         </figure>
         <div class="table-wrap">
@@ -563,7 +562,7 @@ pre {
             <thead><tr><th>Largura do painel</th><th>Disposição</th><th>Indicado para</th></tr></thead>
             <tbody>
               <tr><td class="k"><strong>Largo</strong> (a partir de uns 1000px)</td><td>Tarefas | Grafo de branches | Resultados</td><td>Projeção, tela cheia</td></tr>
-              <tr><td class="k"><strong>Médio</strong> (uns 620–1000px)</td><td>Tarefas em cima; grafo de branches | resultados embaixo</td><td>Um painel um pouco mais largo</td></tr>
+              <tr><td class="k"><strong>Médio</strong> (uns 620""�1000px)</td><td>Tarefas em cima; grafo de branches | resultados embaixo</td><td>Um painel um pouco mais largo</td></tr>
               <tr><td class="k"><strong>Estreito</strong> (abaixo de uns 620px)</td><td>Grafo de branches em cima, tarefas embaixo; resumos dos relatórios ao lado de cada branch</td><td>Barra lateral do dia a dia</td></tr>
               <tr><td class="k"><strong>Recolhido em minijanela</strong></td><td>Uma única linha de resumo</td><td>Quando você não quer distrações</td></tr>
             </tbody>
@@ -585,7 +584,7 @@ pre {
         <h3 id="reading">Como ler</h3>
         <div class="pair portrait">
           <figure>
-            <img src="screenshots/how-to-read.png" width="1114" height="1404" alt="O grafo de branches no tema Ofício, com números amarelos de 1 a 7 no tronco, em um branch, em um ponto de merge, em branches paralelos, em um agente neto e em um carimbo de Retirado">
+            <img src="screenshots/pt-BR/how-to-read.png" width="1114" height="1404" alt="A Tramitação do tema Ofício, com números amarelos de 1 a 7 na sessão principal, em um branch, em um selo RELATADO, em branches paralelos, no branch de um agente neto, no selo RELATADO do neto e em um carimbo RETIRADO">
             <figcaption>Tema Ofício; os números correspondem à tabela<span class="synthetic"> · Dados simulados</span></figcaption>
           </figure>
           <div class="table-wrap">
@@ -593,12 +592,12 @@ pre {
               <thead><tr><th>Nº</th><th>O que você vê</th><th>O que significa</th></tr></thead>
               <tbody>
                 <tr><td class="num"><span class="n">1</span></td><td>O ponto lá embaixo e o tronco</td><td>A sessão principal (main)</td></tr>
-                <tr><td class="num"><span class="n">2</span></td><td>Um branch saindo do tronco</td><td>Um subagente é disparado (盤點專案結構, "Levantar a estrutura do projeto")</td></tr>
-                <tr><td class="num"><span class="n">3</span></td><td>Volta ao tronco com um selo vermelho <span class="stamp ok">回報</span> (Relatado)</td><td>O agente entrega o resultado à sessão principal</td></tr>
+                <tr><td class="num"><span class="n">2</span></td><td>Um branch saindo do tronco</td><td>Um subagente é disparado ("Levantar a estrutura do projeto")</td></tr>
+                <tr><td class="num"><span class="n">3</span></td><td>Volta ao tronco com o selo vermelho <span class="stamp ok">RELATADO</span></td><td>O agente entrega o resultado à sessão principal</td></tr>
                 <tr><td class="num"><span class="n">4</span></td><td>Vários branches subindo lado a lado</td><td>3 agentes rodando em paralelo</td></tr>
-                <tr><td class="num"><span class="n">5</span></td><td>Um branch saindo de outro branch</td><td>Um agente neto disparado pelo subagente 協調測試盤點 ("Coordenar o levantamento de testes")</td></tr>
+                <tr><td class="num"><span class="n">5</span></td><td>Um branch saindo de outro branch</td><td>Um agente neto disparado pelo subagente "Coordenar o levantamento de testes"</td></tr>
                 <tr><td class="num"><span class="n">6</span></td><td>Volta ao branch pai</td><td>O resultado vai para o agente pai, não para a sessão principal</td></tr>
-                <tr><td class="num"><span class="n">7</span></td><td>Um branch interrompido no meio com o carimbo <span class="stamp wd">撤回</span> (Retirado)</td><td>O agente foi parado no meio do caminho e não entregou nada</td></tr>
+                <tr><td class="num"><span class="n">7</span></td><td>Um branch interrompido no meio com o carimbo <span class="stamp wd">RETIRADO</span></td><td>O agente foi parado no meio do caminho e não entregou nada</td></tr>
               </tbody>
             </table>
           </div>
@@ -615,17 +614,17 @@ pre {
         <h3 id="running">Com o trabalho em andamento</h3>
         <div class="pair even">
           <figure>
-            <img src="screenshots/running.png" width="2400" height="1840" alt="O tema Ofício em andamento, com números amarelos de 1 a 4 na barra de status, na linha agora, no círculo tracejado de um agente rodando e no status da sessão principal">
+            <img src="screenshots/pt-BR/running.png" width="2400" height="1840" alt="O tema Ofício em andamento, com números amarelos de 1 a 4: na barra de status (Agora: Analisar três módulos em paralelo), na linha Agora · 4 agentes rodando ao mesmo tempo, no topo do tronco junto aos círculos tracejados dos agentes rodando e na linha sessão principal · disparando agentes">
             <figcaption>3 agentes + 1 agente neto rodando ao mesmo tempo; os números correspondem à tabela<span class="synthetic"> · Dados simulados</span></figcaption>
           </figure>
           <div class="table-wrap">
             <table class="dense">
               <thead><tr><th>Nº</th><th>O que você vê</th><th>O que significa</th></tr></thead>
               <tbody>
-                <tr><td class="num"><span class="n">1</span></td><td>A barra de status mostra 現在：平行分析三個模組 ("Agora: analisar três módulos em paralelo")</td><td>A tarefa atual; na linha seguinte: qual tarefa, quantos agentes rodando</td></tr>
-                <tr><td class="num"><span class="n">2</span></td><td>A linha do topo do grafo de branches: 現在 · 4 個代理同時在跑 ("Agora · 4 agentes rodando ao mesmo tempo")</td><td>Todo branch que está rodando se estende até essa linha</td></tr>
+                <tr><td class="num"><span class="n">1</span></td><td>A barra de status mostra "Agora: Analisar três módulos em paralelo"</td><td>A tarefa atual; na linha seguinte: qual tarefa, quantos agentes rodando</td></tr>
+                <tr><td class="num"><span class="n">2</span></td><td>A linha do topo do grafo de branches: "Agora · 4 agentes rodando ao mesmo tempo"</td><td>Todo branch que está rodando se estende até essa linha</td></tr>
                 <tr><td class="num"><span class="n">3</span></td><td>Um círculo tracejado na ponta de um branch</td><td>O agente está rodando; a animação de "processando" continua</td></tr>
-                <tr><td class="num"><span class="n">4</span></td><td>Ao lado do início do tronco: 主 session · 正在派出代理 ("sessão principal · disparando agentes")</td><td>O que a sessão principal está fazendo; um ponto de luz sobe pelo tronco</td></tr>
+                <tr><td class="num"><span class="n">4</span></td><td>Ao lado do início do tronco: "sessão principal · disparando agentes"</td><td>O que a sessão principal está fazendo; um ponto de luz sobe pelo tronco</td></tr>
               </tbody>
             </table>
           </div>
@@ -638,15 +637,15 @@ pre {
       <p class="lead">O <code>/agent-flow-theme</code> alterna entre seis temas: o mesmo conteúdo, com estilos de desenho diferentes.</p>
       <figure class="short themes">
         <div class="skins">
-          <img src="screenshots/themes-compare.png" width="3600" height="1920" alt="Os seis temas lado a lado: na linha de cima Ofício, Planta, Padrão; na linha de baixo Git log, Caminho crítico, Placa de circuito">
+          <img src="screenshots/pt-BR/themes-compare.png" width="3600" height="1920" alt="Os seis temas lado a lado, todos com Tudo concluído: na linha de cima Ofício, Planta, Grafo Git padrão; na linha de baixo Git log, Caminho crítico, Placa de circuito">
           <button type="button" class="skin" data-skin="0" style="--c:0;--r:0" aria-label="Ampliar: Ofício"><span>Ofício · Ampliar</span></button>
           <button type="button" class="skin" data-skin="1" style="--c:1;--r:0" aria-label="Ampliar: Planta"><span>Planta · Ampliar</span></button>
-          <button type="button" class="skin" data-skin="2" style="--c:2;--r:0" aria-label="Ampliar: Padrão"><span>Padrão · Ampliar</span></button>
+          <button type="button" class="skin" data-skin="2" style="--c:2;--r:0" aria-label="Ampliar: Grafo Git padrão"><span>Grafo Git padrão · Ampliar</span></button>
           <button type="button" class="skin" data-skin="3" style="--c:0;--r:1" aria-label="Ampliar: Git log"><span>Git log · Ampliar</span></button>
           <button type="button" class="skin" data-skin="4" style="--c:1;--r:1" aria-label="Ampliar: Caminho crítico"><span>Caminho crítico · Ampliar</span></button>
           <button type="button" class="skin" data-skin="5" style="--c:2;--r:1" aria-label="Ampliar: Placa de circuito"><span>Placa de circuito · Ampliar</span></button>
         </div>
-        <figcaption>Linha de cima: Ofício, Planta, Padrão; linha de baixo: Git log, Caminho crítico, Placa de circuito<span class="synthetic"> · Dados simulados</span> · Clique para ampliar</figcaption>
+        <figcaption>Linha de cima: Ofício, Planta, Grafo Git padrão; linha de baixo: Git log, Caminho crítico, Placa de circuito<span class="synthetic"> · Dados simulados</span> · Clique para ampliar</figcaption>
       </figure>
       <dialog class="skin-view" id="skin-view" aria-labelledby="skin-name">
         <div class="skin-inner">
@@ -655,8 +654,8 @@ pre {
             <span class="skin-count" id="skin-count">1 / 6</span>
             <span class="synthetic">Dados simulados</span>
             <span class="skin-nav">
-              <button type="button" class="copy" id="skin-prev">← Anterior</button>
-              <button type="button" class="copy" id="skin-next">Próximo →</button>
+              <button type="button" class="copy" id="skin-prev">"�� Anterior</button>
+              <button type="button" class="copy" id="skin-next">Próximo "��</button>
               <button type="button" class="copy" id="skin-close">Fechar (Esc)</button>
             </span>
           </div>
@@ -667,12 +666,12 @@ pre {
         <table class="stack">
           <thead><tr><th>Tema</th><th>Estilo</th><th>Nomes das áreas</th><th>Destaques</th><th>Ao concluir tudo</th></tr></thead>
           <tbody>
-            <tr><td class="k"><strong>Ofício</strong> (padrão)<br><code>official</code></td><td>Documento oficial com assinaturas</td><td>辦理事項／會簽流程／會簽意見 (Itens a tratar / Tramitação / Pareceres da tramitação)</td><td>Um selo vermelho <span class="stamp ok">回報</span> (Relatado) onde os branches fazem merge</td><td>Um grande selo 結案 (Caso encerrado)</td></tr>
-            <tr><td class="k"><strong>Planta</strong><br><code>blueprint</code></td><td>Desenho técnico</td><td>任務／分支圖／結果 (Tarefas / Grafo de branches / Resultados)</td><td>Linhas de cota de duração, um carimbo de título</td><td>O painel pisca em negativo uma vez</td></tr>
-            <tr><td class="k"><strong>Padrão</strong><br><code>standard</code></td><td>Um grafo de branches do git simples</td><td>任務／分支／結果 (Tarefas / Branches / Resultados)</td><td>Pontos, sem decoração</td><td>O título 全部完成 (Tudo concluído) surge crescendo</td></tr>
-            <tr><td class="k"><strong>Git log</strong><br><code>gitlog</code></td><td>Caracteres de <code>git log --graph --color</code> + formulário contínuo</td><td># 任務／# 分支／# 回報 (# Tarefas / # Branches / # Relatórios)</td><td>A coluna de relatórios marca <code>ok</code> / <code>ERR</code> / <code>^C</code></td><td>Mais uma linha de prompt e um cursor que não pisca</td></tr>
-            <tr><td class="k"><strong>Caminho crítico</strong><br><code>pert</code></td><td>Diagrama de setas PERT</td><td>任務／網路圖／回報 (Tarefas / Diagrama de rede / Relatórios)</td><td>Marca o caminho crítico e a folga</td><td>O caminho crítico é redesenhado uma vez</td></tr>
-            <tr><td class="k"><strong>Placa de circuito</strong><br><code>pcb</code></td><td>Trilhas de placa de circuito</td><td>任務／線路／回報 (Tarefas / Trilhas / Relatórios)</td><td>Trilhas a 45°; agentes numerados A1, A2… na ordem de disparo</td><td>Todas as trilhas "energizam" juntas uma vez</td></tr>
+            <tr><td class="k"><strong>Ofício</strong> (padrão)<br><code>official</code></td><td>Documento oficial com assinaturas</td><td>Itens a tratar / Tramitação / Pareceres da tramitação</td><td>O selo vermelho <span class="stamp ok">RELATADO</span> onde os branches fazem merge</td><td>Um grande selo CASO ENCERRADO</td></tr>
+            <tr><td class="k"><strong>Planta</strong><br><code>blueprint</code></td><td>Desenho técnico</td><td>Tarefas / Grafo de branches / Resultados</td><td>Linhas de cota de duração, um carimbo de título</td><td>O painel pisca em negativo uma vez</td></tr>
+            <tr><td class="k"><strong>Grafo Git padrão</strong><br><code>standard</code></td><td>Um grafo de branches do git simples</td><td>Tarefas / Branches / Resultados</td><td>Pontos, sem decoração</td><td>O título """Tudo concluído""" surge crescendo</td></tr>
+            <tr><td class="k"><strong>Git log</strong><br><code>gitlog</code></td><td>Caracteres de <code>git log --graph --color</code> + formulário contínuo</td><td># Tarefas / # Branches / # Relatórios</td><td>A coluna de relatórios marca <code>ok</code> / <code>ERR</code> / <code>^C</code></td><td>Mais uma linha de prompt e um cursor que não pisca</td></tr>
+            <tr><td class="k"><strong>Caminho crítico</strong><br><code>pert</code></td><td>Diagrama de setas PERT</td><td>Tarefas / Diagrama de rede / Relatórios</td><td>Marca o caminho crítico e a folga</td><td>O caminho crítico é redesenhado uma vez</td></tr>
+            <tr><td class="k"><strong>Placa de circuito</strong><br><code>pcb</code></td><td>Trilhas de placa de circuito</td><td>Tarefas / Trilhas / Relatórios</td><td>Trilhas a 45°; agentes numerados A1, A2""� na ordem de disparo</td><td>Todas as trilhas "energizam" juntas uma vez</td></tr>
           </tbody>
         </table>
       </div>
@@ -680,22 +679,22 @@ pre {
       <div class="sub">
         <h3 id="legends">Legendas comparadas</h3>
         <figure>
-          <img src="screenshots/legends-compare.png" width="2400" height="1356" alt="As legendas dos seis temas, de cima para baixo: Ofício, Planta, Padrão, Git log, Caminho crítico, Placa de circuito">
-          <figcaption>De cima para baixo: Ofício, Planta, Padrão, Git log, Caminho crítico, Placa de circuito<span class="synthetic"> · Dados simulados</span></figcaption>
+          <img src="screenshots/pt-BR/legends-compare.png" width="2400" height="1356" alt="As legendas dos seis temas, cada uma com a linha Papéis, de cima para baixo: Ofício (com os carimbos RELATADO, INDEFERIDO e RETIRADO), Planta, Grafo Git padrão, Git log, Caminho crítico, Placa de circuito">
+          <figcaption>De cima para baixo: Ofício, Planta, Grafo Git padrão, Git log, Caminho crítico, Placa de circuito<span class="synthetic"> · Dados simulados</span></figcaption>
         </figure>
         <p class="quiet">As tabelas abaixo descrevem o modo escuro; no modo claro, o tronco e as molduras dos selos do Ofício ficam cor de tinta, e o Git log passa a usar papel zebrado verde.</p>
         <div class="table-wrap">
           <table class="stack">
-            <thead><tr><th>Significado</th><th>Ofício</th><th>Planta</th><th>Padrão</th></tr></thead>
+            <thead><tr><th>Significado</th><th>Ofício</th><th>Planta</th><th>Grafo Git padrão</th></tr></thead>
             <tbody>
               <tr><td class="k"><strong>Sessão principal</strong></td><td>Linha grossa off-white</td><td>Linha grossa branca</td><td>Linha azul</td></tr>
               <tr><td class="k"><strong>Agente disparado</strong></td><td>Cada um de uma cor</td><td>Cada um de uma cor</td><td>Cada um de uma cor</td></tr>
               <tr><td class="k"><strong>Rodando</strong></td><td>Círculo tracejado na ponta</td><td>Linha grossa, terminando em um círculo com uma cruz</td><td>Círculo vazado na ponta</td></tr>
-              <tr><td class="k"><strong>Relatado</strong></td><td>Selo vermelho <span class="stamp ok">回報</span> (Relatado)</td><td>Mais fina e apagada, terminando em um pequeno círculo cheio</td><td>Ponto de merge cheio</td></tr>
-              <tr><td class="k"><strong>Falhou</strong></td><td>Carimbo <span class="stamp rej">退件</span> (Indeferido)</td><td>Linha vermelha com ✗</td><td>✗ branco sobre vermelho</td></tr>
-              <tr><td class="k"><strong>Parado</strong></td><td>Carimbo <span class="stamp wd">撤回</span> (Retirado) com moldura cinza</td><td>Linha âmbar com uma barra transversal</td><td>Quadrado âmbar</td></tr>
+              <tr><td class="k"><strong>Relatado</strong></td><td>Selo vermelho <span class="stamp ok">RELATADO</span></td><td>Mais fina e apagada, terminando em um pequeno círculo cheio</td><td>Ponto de merge cheio</td></tr>
+              <tr><td class="k"><strong>Falhou</strong></td><td>Carimbo <span class="stamp rej">INDEFERIDO</span></td><td>Linha vermelha com ""�</td><td>""� branco sobre vermelho</td></tr>
+              <tr><td class="k"><strong>Parado</strong></td><td>Carimbo <span class="stamp wd">RETIRADO</span> com moldura cinza</td><td>Linha âmbar com uma barra transversal</td><td>Quadrado âmbar</td></tr>
               <tr><td class="k"><strong>Tarefa</strong></td><td>Caixa quadrada (moldura grossa em andamento, preenchida quando pronta)</td><td>Círculo (ponto cheio dentro quando pronta)</td><td>Ponto cheio</td></tr>
-              <tr><td class="k"><strong>Exclusivo deste tema</strong></td><td>—</td><td>Linhas de cota de duração</td><td>—</td></tr>
+              <tr><td class="k"><strong>Exclusivo deste tema</strong></td><td>""�</td><td>Linhas de cota de duração</td><td>""�</td></tr>
             </tbody>
           </table>
         </div>
@@ -706,11 +705,11 @@ pre {
             <tbody>
               <tr><td class="k"><strong>Sessão principal</strong></td><td><code>|</code></td><td>Linha grossa na cor do caminho crítico (o tronco está sempre no caminho crítico)</td><td>A trilha mais grossa, partindo de uma caixa "U1"</td></tr>
               <tr><td class="k"><strong>Agente disparado</strong></td><td>Sai com <code>/</code>, uma cor por faixa</td><td>Linha fina de tinta; no caminho crítico, uma linha grossa na cor do caminho crítico</td><td>Uma trilha, todas da mesma cor</td></tr>
-              <tr><td class="k"><strong>Rodando</strong></td><td>Cursor <code>█</code></td><td>Ponto cheio na ponta; tracejada no caminho crítico (caminho crítico provisório)</td><td>Um LED acende na ponta</td></tr>
-              <tr><td class="k"><strong>Relatado</strong></td><td>Merge com <code>*</code></td><td>Seta para um círculo de evento, com o rótulo 交回 (Devolvido ao pai)</td><td>Ponto de solda dourado</td></tr>
-              <tr><td class="k"><strong>Falhou</strong></td><td><code>!</code> sobre um bloco colorido</td><td>✕, com o rótulo 中斷 (Interrompido)</td><td>✕ vermelho, com o rótulo 斷路 (Circuito aberto)</td></tr>
-              <tr><td class="k"><strong>Parado</strong></td><td><code>x</code>, com <code>^C</code> antes do rótulo</td><td>Barra de ponta reta, com o rótulo 停止 (Parado)</td><td>Pad vazado, com o rótulo 空焊 (Solda fria)</td></tr>
-              <tr><td class="k"><strong>Tarefa</strong></td><td><code>*</code> no tronco; a lista usa <code>[x]</code> / <code>[&gt;]</code> / <code>[ ]</code></td><td>Círculos de evento; a lista mostra numerais chineses em círculos</td><td>Pads quadrados, numerados TP1, TP2…</td></tr>
+              <tr><td class="k"><strong>Rodando</strong></td><td>Cursor <code>"��</code></td><td>Ponto cheio na ponta; tracejada no caminho crítico (caminho crítico provisório)</td><td>Um LED acende na ponta</td></tr>
+              <tr><td class="k"><strong>Relatado</strong></td><td>Merge com <code>*</code></td><td>Seta para um círculo de evento, com o rótulo """devolvido"""</td><td>Ponto de solda dourado</td></tr>
+              <tr><td class="k"><strong>Falhou</strong></td><td><code>!</code> sobre um bloco colorido</td><td>""�, com o rótulo """interrompido (falhou)"""</td><td>""� vermelho, com o rótulo """circuito aberto (falhou)"""</td></tr>
+              <tr><td class="k"><strong>Parado</strong></td><td><code>x</code>, com <code>^C</code> antes do rótulo</td><td>Barra de ponta reta, com o rótulo """parado"""</td><td>Pad vazado, com o rótulo """solda fria (parado)"""</td></tr>
+              <tr><td class="k"><strong>Tarefa</strong></td><td><code>*</code> no tronco; a lista usa <code>[x]</code> / <code>[&gt;]</code> / <code>[ ]</code></td><td>Círculos de evento; a lista mostra números em círculos</td><td>Pads quadrados, numerados TP1, TP2""�</td></tr>
               <tr><td class="k"><strong>Exclusivo deste tema</strong></td><td>Furos de tracionamento e linhas de picote</td><td>Folga: quanto mais tarde um agente poderia terminar sem atrasar o lote</td><td>Trilhas na camada inferior: tracejadas onde se cruzam, com uma via em cada ponta</td></tr>
             </tbody>
           </table>
@@ -720,7 +719,7 @@ pre {
 
     <section class="chapter" style="--lane: var(--l4)" aria-labelledby="demo">
       <h2 id="demo">5. Demonstração</h2>
-      <p class="lead">Rode ao vivo o roteiro de <code>demo/showcase.pt-BR.md</code>: uma verificação de saúde somente leitura, de uns 3–5 minutos.</p>
+      <p class="lead">Rode ao vivo o roteiro de <code>demo/showcase.pt-BR.md</code>: uma verificação de saúde somente leitura, de uns 3""�5 minutos.</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Passo</th><th>No painel</th><th>Ponto-chave</th></tr></thead>
@@ -731,12 +730,12 @@ pre {
             <tr><td class="k"><strong>2c</strong> Agente neto</td><td>Outro branch sai de "Coordenar o levantamento de testes" e volta para ele, não para o tronco</td><td>O resultado vai para o agente pai</td></tr>
             <tr><td class="k"><strong>3</strong> Parar no meio</td><td>O branch é cortado no meio, sem linha de merge</td><td>Nada entregue = nenhum merge desenhado</td></tr>
             <tr><td class="k"><strong>4</strong> A sessão principal consolida</td><td>Nenhum branch novo; só o tronco está ativo</td><td>A própria sessão principal integra os resultados</td></tr>
-            <tr><td class="k"><strong>5</strong> Encerrar</td><td>A barra de status mostra 全部完成 (Tudo concluído); o tema Ofício carimba 結案 (Caso encerrado)</td><td>Tudo fica em uma única tela</td></tr>
+            <tr><td class="k"><strong>5</strong> Encerrar</td><td>A barra de status mostra """Tudo concluído"""; o tema Ofício carimba CASO ENCERRADO</td><td>Tudo fica em uma única tela</td></tr>
           </tbody>
         </table>
       </div>
       <p class="quiet">O estado "falhou" não dá para reproduzir de forma confiável; se perguntarem, aponte a legenda.</p>
-      <p class="lead">Depois da demonstração: trocar de tema → aumentar a fonte → recolher em minijanela (uma única linha de resumo).</p>
+      <p class="lead">Depois da demonstração: trocar de tema "�� aumentar a fonte "�� recolher em minijanela (uma única linha de resumo).</p>
 
       <div class="sub">
         <h3 id="commands">Comandos e prompt</h3>
@@ -768,7 +767,7 @@ Passo 0: Crie uma lista de 5 tarefas, com a tarefa 1 em andamento e as demais pe
   4. Consolidar o relatório de saúde
   5. Encerrar
 
-Passo 1 (disparo único → merge): Dispare 1 agente Explore com a descrição "Levantar a estrutura do projeto". Peça que ele liste os arquivos do agent-flow com a finalidade de cada um em uma linha, num relatório de no máximo 5 linhas. Quando ele relatar, marque a tarefa 1 como concluída e a tarefa 2 como em andamento.
+Passo 1 (disparo único "�� merge): Dispare 1 agente Explore com a descrição "Levantar a estrutura do projeto". Peça que ele liste os arquivos do agent-flow com a finalidade de cada um em uma linha, num relatório de no máximo 5 linhas. Quando ele relatar, marque a tarefa 1 como concluída e a tarefa 2 como em andamento.
 
 Passo 2 (disparo em paralelo + agente neto): Em "uma única mensagem", dispare de uma vez os 3 agentes abaixo, para que rodem ao mesmo tempo:
   a. Um agente Explore, descrição "Analisar graph.ts": leia hooks/graph.ts e explique em 3 linhas como ele organiza os agentes como branches do git.
@@ -797,6 +796,7 @@ Passo 5: Marque a tarefa 5 como concluída e termine com uma única frase: "Demo
             <tr><td class="k"><code>/agent-flow off</code></td><td>Pausa: esconde o painel e para de registrar; novas sessões também continuam pausadas</td></tr>
             <tr><td class="k"><code>/agent-flow-theme [official|blueprint|standard|gitlog|pert|pcb]</code></td><td>Troca o tema; sem argumento, passa para o próximo</td></tr>
             <tr><td class="k"><code>/agent-flow-zoom [s|m|l|xl|+|-]</code></td><td>Muda o tamanho da fonte (<code>l</code> ou <code>xl</code> para projeção)</td></tr>
+            <tr><td class="k"><code>/agent-flow-lang [zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]</code></td><td>Muda o idioma do painel; <code>auto</code> volta ao automático: a configuração <code>language</code> do Claude Code, depois o idioma do sistema</td></tr>
             <tr><td class="k"><code>/agent-flow-reset</code></td><td>Limpa as tarefas e os agentes registrados</td></tr>
           </tbody>
         </table>
@@ -941,7 +941,7 @@ Passo 5: Marque a tarefa 5 como concluída e termine com uma única frase: "Demo
   // Enlarged theme view: crop one cell out of the six-cell comparison image (each cell 1200×960)
   const dlg = document.getElementById('skin-view');
   if (!dlg || typeof dlg.showModal !== 'function') return;
-  const names = ['Ofício', 'Planta', 'Padrão', 'Git log', 'Caminho crítico', 'Placa de circuito'];
+  const names = ['Ofício', 'Planta', 'Grafo Git padrão', 'Git log', 'Caminho crítico', 'Placa de circuito'];
   const view = document.getElementById('skin-img');
   const nameEl = document.getElementById('skin-name');
   const countEl = document.getElementById('skin-count');

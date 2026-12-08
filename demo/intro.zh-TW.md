@@ -1,6 +1,6 @@
 # Agent Flow：把多代理協作即時畫出來
 
-![Agent Flow 面板（預設的公文外觀，演示全部完成時）](screenshots/theme-official.png)
+![Agent Flow 面板（預設的公文外觀，演示全部完成時）](screenshots/zh-TW/theme-official.png)
 
 ---
 
@@ -16,7 +16,7 @@
 
 ### 五個區塊
 
-![畫面的五個區塊（公文外觀，寬版）](screenshots/blocks.png)
+![畫面的五個區塊（公文外觀，寬版）](screenshots/zh-TW/blocks.png)
 
 整個畫面可以用 git 分支來理解：主 session 是 main，每派出一個代理就開一條分支，代理回報就是 merge 回來。
 
@@ -32,7 +32,7 @@
 
 ### 版面依面板寬度自動切換
 
-![三種版面（左到右：寬、中、窄）](screenshots/layouts-compare.png)
+![三種版面（左到右：寬、中、窄）](screenshots/zh-TW/layouts-compare.png)
 
 | 面板寬度 | 排法 | 適合的場合 |
 |---|---|---|
@@ -53,7 +53,7 @@
 
 ### 讀法
 
-![分支圖的讀法（公文外觀，編號對應下表）](screenshots/how-to-read.png)
+![分支圖的讀法（公文外觀，編號對應下表）](screenshots/zh-TW/how-to-read.png)
 
 | 編號 | 畫面上看到的 | 代表什麼 |
 |---|---|---|
@@ -76,7 +76,7 @@
 
 上面是全部完成後的樣子。工作還在進行時，畫面會多出幾樣東西：
 
-![進行中的畫面（3 個代理和 1 個孫代理同時在跑，編號對應下表）](screenshots/running.png)
+![進行中的畫面（3 個代理和 1 個孫代理同時在跑，編號對應下表）](screenshots/zh-TW/running.png)
 
 | 編號 | 畫面上看到的 | 代表什麼 |
 |---|---|---|
@@ -91,7 +91,7 @@
 
 用 `/agent-flow-theme` 可以切換六套外觀，內容一樣，只是畫法不同。
 
-![六套外觀比較（上排左到右：公文、藍晒圖、標準；下排左到右：字元圖、要徑圖、電路板）](screenshots/themes-compare.png)
+![六套外觀比較（上排左到右：公文、藍晒圖、標準；下排左到右：字元圖、要徑圖、電路板）](screenshots/zh-TW/themes-compare.png)
 
 | 外觀 | 風格 | 區塊名稱 | 特色 | 全部完成時 |
 |---|---|---|---|---|
@@ -104,7 +104,7 @@
 
 ### 圖例對照
 
-![六套圖例比較（上到下：公文、藍晒圖、標準、字元圖、要徑圖、電路板）](screenshots/legends-compare.png)
+![六套圖例比較（上到下：公文、藍晒圖、標準、字元圖、要徑圖、電路板）](screenshots/zh-TW/legends-compare.png)
 
 下面兩張表是照截圖的深色模式寫的；換成淺色模式，公文的主幹和印框會變成墨色，字元圖會換成有綠條的報表紙。
 
@@ -164,6 +164,7 @@
 | `/agent-flow 關` | 暫停：收起面板、不再記錄，新開的 session 也維持暫停 |
 | `/agent-flow-theme [公文\|藍晒圖\|標準\|字元圖\|要徑圖\|電路板]` | 切換外觀；不帶參數就依序換 |
 | `/agent-flow-zoom [小\|中\|大\|特大\|+\|-]` | 調整字級（投影時常用「大」或「特大」） |
+| `/agent-flow-lang [zh-TW\|en\|es\|fr\|de\|pt-BR\|ja\|ko\|auto]` | 切換面板語言；`auto` 跟隨 Claude Code 的 `language` 設定，沒有再跟系統語言 |
 | `/agent-flow-reset` | 清掉已記錄的任務和代理 |
 
 ### 講者備註

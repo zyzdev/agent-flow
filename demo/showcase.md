@@ -4,8 +4,6 @@ One run takes about 3–5 minutes. The panel plays out, in order: the task list,
 
 The work is "a read-only health check of the agent-flow project": the agents only read files and change nothing, so you can safely run the demo at any time.
 
-> The panel's labels are in Traditional Chinese. The task and agent names come from the prompt below, so they appear in English.
-
 ---
 
 ## 1. Before you start (done by the presenter, about 30 seconds)
@@ -69,11 +67,11 @@ Step 5: Mark step 5 completed, and finish with a single sentence: "Demo complete
 |---|---|---|
 | 0 Build the list | 5 tasks appear in the left column and the first one lights up; a task point appears on the trunk | "The main session first splits the work into 5 steps." |
 | Main session thinking | Light flows along the trunk; the status reads that the main session is thinking / searching… | "When no agent is dispatched, it's the main session itself at work." |
-| 1 Single dispatch | A branch is drawn diagonally off the trunk, with a pulsing "working" animation at its end; when it reports, the branch merges back into the trunk, a red seal is stamped, and the report summary appears in the right column | "Dispatch = open a branch; report = merge back." |
-| 2 Parallel dispatch | 3 branches open side by side at the same moment; the top "now" row says 3 agents are running at once | "These 3 are working at the same time, not queuing." |
+| 1 Single dispatch | A branch is drawn diagonally off the trunk, with a pulsing "working" animation at its end; when it reports, the branch merges back into the trunk, a red REPORTED stamp lands on it, and the report summary appears in the right column | "Dispatch = open a branch; report = merge back." |
+| 2 Parallel dispatch | 3 branches open side by side at the same moment; the top row reads "Now · 3 agents running at once" | "These 3 are working at the same time, not queuing." |
 | 2c Grandchild agent | Another branch splits off the "Coordinate test inventory" branch; when the grandchild reports, it merges back into the coordinator's branch, not the trunk | "A subagent can dispatch its own agents; the result goes to whoever dispatched it." |
 | 2 Report order | The 3 branches each merge in the order they actually finish; first done, first merged | "Whoever finishes first hands in first, and the panel shows exactly that." |
-| 3 Stop midway | The branch is cut off midway and ends in ■ (labeled 撤回, "Withdrawn", in the Official theme), with no merge line; the status bar shows a warning | "An agent that hands nothing back isn't drawn as a merge." |
+| 3 Stop midway | The branch is cut off midway and ends in ■ (a WITHDRAWN stamp in the Official theme), with no merge line; the status bar shows a warning | "An agent that hands nothing back isn't drawn as a merge." |
 | 4 Main session wraps up | No new branches; only the trunk is active; task 4 completes | "At the end, the main session integrates everything itself." |
 | 5 Finish | All 5 tasks complete, the totals appear in the right column, and the animation stops | "The whole process, told in one picture." |
 
@@ -123,7 +121,7 @@ Finally, collapse the panel into a mini window to show the single summary line. 
 
 ## 5. Notes
 
-- **This script can't produce the "failed" state**: the engine reports a failure only when an agent actually errors, which a prompt can't reliably cause. To show what a failure looks like (✗ at the end of the branch, red warning), see the 「失敗與停止」 ("failure and stop") test in the unit tests, `hooks/register.test.tsx`.
+- **This script can't produce the "failed" state**: the engine reports a failure only when an agent actually errors, which a prompt can't reliably cause. To show what a failure looks like (✗ at the end of the branch, red warning), see the "failure and stop" test in the unit tests, `hooks/register.test.tsx`.
 - Actual agent run times vary with model and load. If the 3 parallel agents report too quickly to look "simultaneous", change the model for 2a and 2b to sonnet so they run a few seconds longer.
 - To run it again, first clear everything with `/agent-flow-reset`, then open a new session and paste the prompt.
 - To keep the panel quiet when you're not demoing, type `/agent-flow off` to pause it (new sessions won't pop it open either); type `/agent-flow` to resume before the demo.

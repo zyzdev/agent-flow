@@ -391,7 +391,7 @@ td.num { width: 1%; }
 .skin-img {
   width: 100%;
   aspect-ratio: 1200 / 960;
-  background: url("screenshots/themes-compare.png") 0 0 / 300% 200% no-repeat;
+  background: url("screenshots/fr/themes-compare.png") 0 0 / 300% 200% no-repeat;
 }
 .prompt { min-width: 0; display: flex; flex-direction: column; gap: 0.6em; }
 .prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; flex-wrap: wrap; color: var(--ink2); font-size: var(--t-small); }
@@ -514,7 +514,7 @@ pre {
     <header class="cover" id="top">
       <h1>Agent Flow : le travail multi-agents dessiné en direct</h1>
       <figure>
-        <img src="screenshots/theme-official.png" width="2400" height="1840" alt="Le panneau Agent Flow dans le thème Officiel par défaut, à la fin d'une démo : la barre d'état en haut affiche Tout est terminé avec un sceau Dossier clos ; en dessous, trois colonnes : points à traiter, graphe de branches du circuit de visa et avis de visa">
+        <img src="screenshots/fr/theme-official.png" width="2400" height="1840" alt="Le panneau Agent Flow dans le thème Officiel par défaut, à la fin d'une démo : la barre d'état en haut affiche « Tout est terminé » avec un sceau DOSSIER CLOS ; en dessous, trois colonnes : « Points à traiter », « Circuit de visa » avec des sceaux RAPPORTÉ et un tampon RETIRÉ, et « Avis de visa »">
         <figcaption>Thème Officiel (par défaut), une fois tout terminé<span class="synthetic"> · Données simulées</span></figcaption>
       </figure>
     </header>
@@ -525,7 +525,6 @@ pre {
         <li>Un mod pour Claude Code : un panneau qui s'ouvre à côté de la conversation</li>
         <li>Dessine en direct le travail que la session principale confie à des sous-agents (subagents) : lesquels ont été lancés, lesquels tournent encore, ce que chacun a rapporté</li>
       </ul>
-      <p class="quiet">Les libellés du panneau sont en chinois traditionnel : les captures d'écran affichent donc du texte chinois. Quand cette page cite un texte affiché à l'écran, elle donne le chinois suivi d'une traduction.</p>
     </section>
 
     <section class="chapter" style="--lane: var(--l1)" aria-labelledby="blocks">
@@ -535,18 +534,18 @@ pre {
       <p class="lead">Pensez git : la session principale est main, lancer un agent = ouvrir une branche, un rapport = la fusionner.</p>
       <div class="pair blocks">
         <figure>
-          <img src="screenshots/blocks.png" width="2400" height="1840" alt="Les cinq zones du panneau, encadrées en jaune : 1 barre d'état, 2 tâches, 3 graphe de branches, 4 résultats, 5 légende">
+          <img src="screenshots/fr/blocks.png" width="2400" height="1840" alt="Les cinq zones du panneau dans le thème Officiel, encadrées en jaune avec leurs étiquettes : 1 Barre d'état, 2 Tâches, 3 Graphe de branches, 4 Résultats, 5 Légende">
           <figcaption>Thème Officiel, mise en page large<span class="synthetic"> · Données simulées</span></figcaption>
         </figure>
       <div class="table-wrap">
         <table class="dense stack">
           <thead><tr><th>N°</th><th>Zone<span class="alias">Nom dans le thème Officiel</span></th><th>Ce qu'elle affiche</th></tr></thead>
           <tbody>
-            <tr><td class="num"><span class="n">1</span></td><td class="k"><strong>Barre d'état</strong></td><td>La tâche en cours et le nombre d'agents actifs ; à la fin, 全部完成 (Tout est terminé) et les totaux (tâches, agents, durée)</td></tr>
-            <tr><td class="num"><span class="n">2</span></td><td class="k"><strong>Tâches</strong><span class="alias">辦理事項 (Points à traiter)</span></td><td>Les étapes en lesquelles la session principale a découpé le travail</td></tr>
-            <tr><td class="num"><span class="n">3</span></td><td class="k"><strong>Graphe de branches</strong><span class="alias">會簽流程 (Circuit de visa)</span></td><td>Comme <code>git log --graph</code> : lancement, parallèle, petits-enfants agents (imbriqués), rapports, arrêt / échec ; voir le chapitre 3 pour la lecture</td></tr>
-            <tr><td class="num"><span class="n">4</span></td><td class="k"><strong>Résultats</strong><span class="alias">會簽意見 (Avis de visa)</span></td><td>Un résumé du rapport de chaque agent, le plus récent en premier</td></tr>
-            <tr><td class="num"><span class="n">5</span></td><td class="k"><strong>Légende</strong></td><td>Le sens des traits et des marques ; les types d'agents (par ex. 探索 = Explore)</td></tr>
+            <tr><td class="num"><span class="n">1</span></td><td class="k"><strong>Barre d'état</strong></td><td>La tâche en cours et le nombre d'agents actifs ; à la fin, « Tout est terminé » et les totaux (tâches, agents, durée)</td></tr>
+            <tr><td class="num"><span class="n">2</span></td><td class="k"><strong>Tâches</strong><span class="alias">Points à traiter</span></td><td>Les étapes en lesquelles la session principale a découpé le travail</td></tr>
+            <tr><td class="num"><span class="n">3</span></td><td class="k"><strong>Graphe de branches</strong><span class="alias">Circuit de visa</span></td><td>Comme <code>git log --graph</code> : lancement, parallèle, petits-enfants agents (imbriqués), rapports, arrêt / échec ; voir le chapitre 3 pour la lecture</td></tr>
+            <tr><td class="num"><span class="n">4</span></td><td class="k"><strong>Résultats</strong><span class="alias">Avis de visa</span></td><td>Un résumé du rapport de chaque agent, le plus récent en premier</td></tr>
+            <tr><td class="num"><span class="n">5</span></td><td class="k"><strong>Légende</strong></td><td>Le sens des traits et des marques ; les types d'agents (par ex. Explorateur = Explore)</td></tr>
           </tbody>
         </table>
       </div>
@@ -555,7 +554,7 @@ pre {
       <div class="sub">
         <h3 id="layouts">La mise en page s'adapte à la largeur</h3>
         <figure class="short">
-          <img src="screenshots/layouts-compare.png" width="2676" height="1560" alt="Les mêmes données dans trois mises en page côte à côte : large sur trois colonnes, moyenne avec les tâches en haut, étroite avec le graphe de branches en haut">
+          <img src="screenshots/fr/layouts-compare.png" width="2676" height="1560" alt="Les mêmes données dans trois mises en page côte à côte, avec leurs titres jaunes : « Large (≥ 1000px) : trois colonnes », « Moyenne (620–1000px) : tâches en haut », « Étroite (< 620px) : graphe de branches en haut »">
           <figcaption>De gauche à droite : large, moyenne, étroite<span class="synthetic"> · Données simulées</span></figcaption>
         </figure>
         <div class="table-wrap">
@@ -585,7 +584,7 @@ pre {
         <h3 id="reading">Comment le lire</h3>
         <div class="pair portrait">
           <figure>
-            <img src="screenshots/how-to-read.png" width="1114" height="1404" alt="Le graphe de branches dans le thème Officiel, avec des numéros jaunes de 1 à 7 sur le tronc, une branche, un point de fusion, des branches parallèles, un petit-enfant agent et un tampon Retiré">
+            <img src="screenshots/fr/how-to-read.png" width="1114" height="1404" alt="La zone « Circuit de visa » du thème Officiel, avec des numéros jaunes de 1 à 7 sur le tronc, une branche, un sceau RAPPORTÉ, des branches parallèles, un petit-enfant agent et un tampon RETIRÉ">
             <figcaption>Thème Officiel ; les numéros renvoient au tableau<span class="synthetic"> · Données simulées</span></figcaption>
           </figure>
           <div class="table-wrap">
@@ -593,12 +592,12 @@ pre {
               <thead><tr><th>N°</th><th>Ce que vous voyez</th><th>Ce que cela signifie</th></tr></thead>
               <tbody>
                 <tr><td class="num"><span class="n">1</span></td><td>Le point tout en bas et le tronc</td><td>La session principale (main)</td></tr>
-                <tr><td class="num"><span class="n">2</span></td><td>Une branche qui se détache du tronc</td><td>Un sous-agent est lancé (盤點專案結構, « Inventorier la structure du projet »)</td></tr>
-                <tr><td class="num"><span class="n">3</span></td><td>Retour dans le tronc avec un sceau rouge <span class="stamp ok">回報</span> (Rapporté)</td><td>L'agent remet son résultat à la session principale</td></tr>
+                <tr><td class="num"><span class="n">2</span></td><td>Une branche qui se détache du tronc</td><td>Un sous-agent est lancé (« Inventorier la structure du projet »)</td></tr>
+                <tr><td class="num"><span class="n">3</span></td><td>Retour dans le tronc avec un sceau rouge <span class="stamp ok">RAPPORTÉ</span></td><td>L'agent remet son résultat à la session principale</td></tr>
                 <tr><td class="num"><span class="n">4</span></td><td>Plusieurs branches qui montent côte à côte</td><td>3 agents qui tournent en parallèle</td></tr>
-                <tr><td class="num"><span class="n">5</span></td><td>Une branche qui se détache d'une branche</td><td>Un petit-enfant agent lancé par le sous-agent 協調測試盤點 (« Coordonner l'inventaire des tests »)</td></tr>
+                <tr><td class="num"><span class="n">5</span></td><td>Une branche qui se détache d'une branche</td><td>Un petit-enfant agent lancé par le sous-agent « Coordonner l'inventaire des tests »</td></tr>
                 <tr><td class="num"><span class="n">6</span></td><td>Retour dans sa branche parente</td><td>Le résultat va à l'agent parent, pas à la session principale</td></tr>
-                <tr><td class="num"><span class="n">7</span></td><td>Une branche coupée en chemin avec un tampon <span class="stamp wd">撤回</span> (Retiré)</td><td>L'agent a été arrêté en cours de route et n'a rien remis</td></tr>
+                <tr><td class="num"><span class="n">7</span></td><td>Une branche coupée en chemin avec un tampon <span class="stamp wd">RETIRÉ</span></td><td>L'agent a été arrêté en cours de route et n'a rien remis</td></tr>
               </tbody>
             </table>
           </div>
@@ -615,17 +614,17 @@ pre {
         <h3 id="running">Pendant le travail</h3>
         <div class="pair even">
           <figure>
-            <img src="screenshots/running.png" width="2400" height="1840" alt="Le thème Officiel en cours d'exécution, avec des numéros jaunes de 1 à 4 sur la barre d'état, la ligne « en cours », le cercle en pointillés d'un agent actif et l'état de la session principale">
+            <img src="screenshots/fr/running.png" width="2400" height="1840" alt="Le thème Officiel en cours d'exécution (« En cours : Analyser trois modules en parallèle », 4 agents actifs), avec des numéros jaunes de 1 à 4 sur la barre d'état, la ligne « En cours » du graphe, les cercles en pointillés des agents actifs et l'état de la session principale">
             <figcaption>3 agents + 1 petit-enfant agent actifs en même temps ; les numéros renvoient au tableau<span class="synthetic"> · Données simulées</span></figcaption>
           </figure>
           <div class="table-wrap">
             <table class="dense">
               <thead><tr><th>N°</th><th>Ce que vous voyez</th><th>Ce que cela signifie</th></tr></thead>
               <tbody>
-                <tr><td class="num"><span class="n">1</span></td><td>La barre d'état affiche 現在：平行分析三個模組 (« En cours : analyser trois modules en parallèle »)</td><td>La tâche en cours ; ligne suivante : quelle tâche, combien d'agents actifs</td></tr>
-                <tr><td class="num"><span class="n">2</span></td><td>La ligne du haut du graphe : 現在 · 4 個代理同時在跑 (« En cours · 4 agents actifs en même temps »)</td><td>Chaque branche active se prolonge jusqu'à cette ligne</td></tr>
+                <tr><td class="num"><span class="n">1</span></td><td>La barre d'état affiche « En cours : Analyser trois modules en parallèle »</td><td>La tâche en cours ; ligne suivante : quelle tâche, combien d'agents actifs</td></tr>
+                <tr><td class="num"><span class="n">2</span></td><td>La ligne du haut du graphe : « En cours · 4 agents actifs en même temps »</td><td>Chaque branche active se prolonge jusqu'à cette ligne</td></tr>
                 <tr><td class="num"><span class="n">3</span></td><td>Un cercle en pointillés au bout d'une branche</td><td>L'agent est en cours ; l'animation « en traitement » tourne en continu</td></tr>
-                <tr><td class="num"><span class="n">4</span></td><td>À côté du début du tronc : 主 session · 正在派出代理 (« session principale · lancement d'agents »)</td><td>Ce que fait la session principale ; un point lumineux remonte le tronc</td></tr>
+                <tr><td class="num"><span class="n">4</span></td><td>À côté du début du tronc : « session principale · lancement d'agents »</td><td>Ce que fait la session principale ; un point lumineux remonte le tronc</td></tr>
               </tbody>
             </table>
           </div>
@@ -638,15 +637,15 @@ pre {
       <p class="lead"><code>/agent-flow-theme</code> passe d'un thème à l'autre parmi six : même contenu, style de dessin différent.</p>
       <figure class="short themes">
         <div class="skins">
-          <img src="screenshots/themes-compare.png" width="3600" height="1920" alt="Les six thèmes côte à côte : en haut Officiel, Plan bleu, Standard ; en bas Git log, Chemin critique, Circuit imprimé">
+          <img src="screenshots/fr/themes-compare.png" width="3600" height="1920" alt="La même exécution terminée (« Tout est terminé ») dans les six thèmes côte à côte : en haut Officiel, Plan bleu, Graphe Git standard ; en bas Git log, Chemin critique, Circuit imprimé">
           <button type="button" class="skin" data-skin="0" style="--c:0;--r:0" aria-label="Agrandir : Officiel"><span>Officiel · Agrandir</span></button>
           <button type="button" class="skin" data-skin="1" style="--c:1;--r:0" aria-label="Agrandir : Plan bleu"><span>Plan bleu · Agrandir</span></button>
-          <button type="button" class="skin" data-skin="2" style="--c:2;--r:0" aria-label="Agrandir : Standard"><span>Standard · Agrandir</span></button>
+          <button type="button" class="skin" data-skin="2" style="--c:2;--r:0" aria-label="Agrandir : Graphe Git standard"><span>Graphe Git standard · Agrandir</span></button>
           <button type="button" class="skin" data-skin="3" style="--c:0;--r:1" aria-label="Agrandir : Git log"><span>Git log · Agrandir</span></button>
           <button type="button" class="skin" data-skin="4" style="--c:1;--r:1" aria-label="Agrandir : Chemin critique"><span>Chemin critique · Agrandir</span></button>
           <button type="button" class="skin" data-skin="5" style="--c:2;--r:1" aria-label="Agrandir : Circuit imprimé"><span>Circuit imprimé · Agrandir</span></button>
         </div>
-        <figcaption>En haut : Officiel, Plan bleu, Standard ; en bas : Git log, Chemin critique, Circuit imprimé<span class="synthetic"> · Données simulées</span> · Cliquez pour agrandir</figcaption>
+        <figcaption>En haut : Officiel, Plan bleu, Graphe Git standard ; en bas : Git log, Chemin critique, Circuit imprimé<span class="synthetic"> · Données simulées</span> · Cliquez pour agrandir</figcaption>
       </figure>
       <dialog class="skin-view" id="skin-view" aria-labelledby="skin-name">
         <div class="skin-inner">
@@ -667,12 +666,12 @@ pre {
         <table class="stack">
           <thead><tr><th>Thème</th><th>Style</th><th>Noms des zones</th><th>Particularités</th><th>Quand tout est terminé</th></tr></thead>
           <tbody>
-            <tr><td class="k"><strong>Officiel</strong> (par défaut)<br><code>official</code></td><td>Document administratif avec visas</td><td>辦理事項／會簽流程／會簽意見 (Points à traiter / Circuit de visa / Avis de visa)</td><td>Un sceau rouge <span class="stamp ok">回報</span> (Rapporté) au point de fusion des branches</td><td>Un grand sceau 結案 (Dossier clos)</td></tr>
-            <tr><td class="k"><strong>Plan bleu</strong><br><code>blueprint</code></td><td>Dessin technique</td><td>任務／分支圖／結果 (Tâches / Graphe de branches / Résultats)</td><td>Lignes de cote de durée, un cartouche</td><td>Le panneau passe une fois en négatif</td></tr>
-            <tr><td class="k"><strong>Standard</strong><br><code>standard</code></td><td>Un graphe de branches git classique</td><td>任務／分支／結果 (Tâches / Branches / Résultats)</td><td>Des points, aucune décoration</td><td>Le titre 全部完成 (Tout est terminé) s'affiche en grandissant</td></tr>
-            <tr><td class="k"><strong>Git log</strong><br><code>gitlog</code></td><td>Caractères de <code>git log --graph --color</code> + papier listing en continu</td><td># 任務／# 分支／# 回報 (# Tâches / # Branches / # Rapports)</td><td>La colonne Rapports indique <code>ok</code> / <code>ERR</code> / <code>^C</code></td><td>Une ligne d'invite de plus et un curseur fixe</td></tr>
-            <tr><td class="k"><strong>Chemin critique</strong><br><code>pert</code></td><td>Diagramme fléché PERT</td><td>任務／網路圖／回報 (Tâches / Réseau / Rapports)</td><td>Met en évidence le chemin critique et la marge</td><td>Le chemin critique est retracé une fois</td></tr>
-            <tr><td class="k"><strong>Circuit imprimé</strong><br><code>pcb</code></td><td>Pistes de circuit imprimé</td><td>任務／線路／回報 (Tâches / Pistes / Rapports)</td><td>Pistes à 45° ; agents numérotés A1, A2… dans l'ordre de lancement</td><td>Toutes les pistes « s'allument » une fois ensemble</td></tr>
+            <tr><td class="k"><strong>Officiel</strong> (par défaut)<br><code>official</code></td><td>Document administratif avec visas</td><td>Points à traiter / Circuit de visa / Avis de visa</td><td>Un sceau rouge <span class="stamp ok">RAPPORTÉ</span> au point de fusion des branches</td><td>Un grand sceau DOSSIER CLOS</td></tr>
+            <tr><td class="k"><strong>Plan bleu</strong><br><code>blueprint</code></td><td>Dessin technique</td><td>Tâches / Graphe de branches / Résultats</td><td>Lignes de cote de durée, un cartouche</td><td>Le panneau passe une fois en négatif</td></tr>
+            <tr><td class="k"><strong>Graphe Git standard</strong><br><code>standard</code></td><td>Un graphe de branches git classique</td><td>Tâches / Branches / Résultats</td><td>Des points, aucune décoration</td><td>Le titre « Tout est terminé » s'affiche en grandissant</td></tr>
+            <tr><td class="k"><strong>Git log</strong><br><code>gitlog</code></td><td>Caractères de <code>git log --graph --color</code> + papier listing en continu</td><td># Tâches / # Branches / # Rapports</td><td>La colonne Rapports indique <code>ok</code> / <code>ERR</code> / <code>^C</code></td><td>Une ligne d'invite de plus et un curseur fixe</td></tr>
+            <tr><td class="k"><strong>Chemin critique</strong><br><code>pert</code></td><td>Diagramme fléché PERT</td><td>Tâches / Réseau / Rapports</td><td>Met en évidence le chemin critique et la marge</td><td>Le chemin critique est retracé une fois</td></tr>
+            <tr><td class="k"><strong>Circuit imprimé</strong><br><code>pcb</code></td><td>Pistes de circuit imprimé</td><td>Tâches / Pistes / Rapports</td><td>Pistes à 45° ; agents numérotés A1, A2… dans l'ordre de lancement</td><td>Toutes les pistes « s'allument » une fois ensemble</td></tr>
           </tbody>
         </table>
       </div>
@@ -680,20 +679,20 @@ pre {
       <div class="sub">
         <h3 id="legends">Légendes comparées</h3>
         <figure>
-          <img src="screenshots/legends-compare.png" width="2400" height="1356" alt="Les légendes des six thèmes, de haut en bas : Officiel, Plan bleu, Standard, Git log, Chemin critique, Circuit imprimé">
-          <figcaption>De haut en bas : Officiel, Plan bleu, Standard, Git log, Chemin critique, Circuit imprimé<span class="synthetic"> · Données simulées</span></figcaption>
+          <img src="screenshots/fr/legends-compare.png" width="2400" height="1356" alt="Les légendes des six thèmes empilées, de haut en bas : Officiel, Plan bleu, Graphe Git standard, Git log, Chemin critique, Circuit imprimé, chacune suivie de la ligne des rôles (Explorateur = Explore, Polyvalent = general-purpose)">
+          <figcaption>De haut en bas : Officiel, Plan bleu, Graphe Git standard, Git log, Chemin critique, Circuit imprimé<span class="synthetic"> · Données simulées</span></figcaption>
         </figure>
         <p class="quiet">Les tableaux ci-dessous décrivent le mode sombre ; en mode clair, le tronc et les cadres des sceaux du thème Officiel deviennent couleur encre, et Git log passe sur du papier listing à bandes vertes.</p>
         <div class="table-wrap">
           <table class="stack">
-            <thead><tr><th>Signification</th><th>Officiel</th><th>Plan bleu</th><th>Standard</th></tr></thead>
+            <thead><tr><th>Signification</th><th>Officiel</th><th>Plan bleu</th><th>Graphe Git standard</th></tr></thead>
             <tbody>
               <tr><td class="k"><strong>Session principale</strong></td><td>Trait épais blanc cassé</td><td>Trait épais blanc</td><td>Trait bleu</td></tr>
               <tr><td class="k"><strong>Agent lancé</strong></td><td>Une couleur chacun</td><td>Une couleur chacun</td><td>Une couleur chacun</td></tr>
               <tr><td class="k"><strong>En cours</strong></td><td>Cercle en pointillés au bout</td><td>Trait épais, terminé par un cercle barré d'une croix</td><td>Cercle vide au bout</td></tr>
-              <tr><td class="k"><strong>Rapporté</strong></td><td>Sceau rouge <span class="stamp ok">回報</span> (Rapporté)</td><td>Plus fin et plus pâle, terminé par un petit disque plein</td><td>Point de fusion plein</td></tr>
-              <tr><td class="k"><strong>Échec</strong></td><td>Tampon <span class="stamp rej">退件</span> (Rejeté)</td><td>Trait rouge avec ✗</td><td>✗ blanc sur fond rouge</td></tr>
-              <tr><td class="k"><strong>Arrêté</strong></td><td>Tampon <span class="stamp wd">撤回</span> (Retiré) à cadre gris</td><td>Trait ambre avec une barre transversale</td><td>Carré ambre</td></tr>
+              <tr><td class="k"><strong>Rapporté</strong></td><td>Sceau rouge <span class="stamp ok">RAPPORTÉ</span></td><td>Plus fin et plus pâle, terminé par un petit disque plein</td><td>Point de fusion plein</td></tr>
+              <tr><td class="k"><strong>Échec</strong></td><td>Tampon <span class="stamp rej">REJETÉ</span></td><td>Trait rouge avec ✗</td><td>✗ blanc sur fond rouge</td></tr>
+              <tr><td class="k"><strong>Arrêté</strong></td><td>Tampon <span class="stamp wd">RETIRÉ</span> à cadre gris</td><td>Trait ambre avec une barre transversale</td><td>Carré ambre</td></tr>
               <tr><td class="k"><strong>Tâche</strong></td><td>Carré (cadre épais en cours, plein une fois terminé)</td><td>Cercle (point plein à l'intérieur une fois terminé)</td><td>Disque plein</td></tr>
               <tr><td class="k"><strong>Propre à ce thème</strong></td><td>—</td><td>Lignes de cote de durée</td><td>—</td></tr>
             </tbody>
@@ -707,10 +706,10 @@ pre {
               <tr><td class="k"><strong>Session principale</strong></td><td><code>|</code></td><td>Trait épais couleur chemin critique (le tronc est toujours sur le chemin critique)</td><td>La piste la plus épaisse, partant d'un boîtier « U1 »</td></tr>
               <tr><td class="k"><strong>Agent lancé</strong></td><td>Se détache avec <code>/</code>, une couleur par voie</td><td>Trait fin couleur encre ; sur le chemin critique, trait épais couleur chemin critique</td><td>Une piste, toutes de la même couleur</td></tr>
               <tr><td class="k"><strong>En cours</strong></td><td>Curseur <code>█</code></td><td>Disque plein au bout ; en pointillés sur le chemin critique (chemin critique provisoire)</td><td>Une LED s'allume au bout</td></tr>
-              <tr><td class="k"><strong>Rapporté</strong></td><td>Fusion <code>*</code></td><td>Flèche vers un cercle d'événement, marqué 交回 (Remis)</td><td>Soudure dorée</td></tr>
-              <tr><td class="k"><strong>Échec</strong></td><td><code>!</code> sur un bloc de couleur</td><td>✕, marqué 中斷 (Interrompu)</td><td>✕ rouge, marqué 斷路 (Circuit ouvert)</td></tr>
-              <tr><td class="k"><strong>Arrêté</strong></td><td><code>x</code>, avec <code>^C</code> devant le libellé</td><td>Barre à extrémité plate, marquée 停止 (Arrêté)</td><td>Pastille vide, marquée 空焊 (Soudure sèche)</td></tr>
-              <tr><td class="k"><strong>Tâche</strong></td><td><code>*</code> sur le tronc ; la liste utilise <code>[x]</code> / <code>[&gt;]</code> / <code>[ ]</code></td><td>Cercles d'événement ; la liste affiche des numéros chinois dans des cercles</td><td>Pastilles carrées, numérotées TP1, TP2…</td></tr>
+              <tr><td class="k"><strong>Rapporté</strong></td><td>Fusion <code>*</code></td><td>Flèche vers un cercle d'événement, marquée « remis »</td><td>Soudure dorée</td></tr>
+              <tr><td class="k"><strong>Échec</strong></td><td><code>!</code> sur un bloc de couleur</td><td>✕, marqué « interrompu (échec) »</td><td>✕ rouge, marqué « circuit ouvert (échec) »</td></tr>
+              <tr><td class="k"><strong>Arrêté</strong></td><td><code>x</code>, avec <code>^C</code> devant le libellé</td><td>Barre à extrémité plate, marquée « arrêté »</td><td>Pastille vide, marquée « soudure sèche (arrêté) »</td></tr>
+              <tr><td class="k"><strong>Tâche</strong></td><td><code>*</code> sur le tronc ; la liste utilise <code>[x]</code> / <code>[&gt;]</code> / <code>[ ]</code></td><td>Cercles d'événement ; la liste affiche des numéros dans des cercles</td><td>Pastilles carrées, numérotées TP1, TP2…</td></tr>
               <tr><td class="k"><strong>Propre à ce thème</strong></td><td>Perforations d'entraînement et lignes de découpe</td><td>Marge : de combien un agent peut finir plus tard sans retarder le lot</td><td>Pistes de la face inférieure : en pointillés aux croisements, avec un via à chaque extrémité</td></tr>
             </tbody>
           </table>
@@ -731,7 +730,7 @@ pre {
             <tr><td class="k"><strong>2c</strong> Petit-enfant agent</td><td>Une autre branche se détache de « Coordonner l'inventaire des tests » et la rejoint, pas le tronc</td><td>Le résultat va à l'agent parent</td></tr>
             <tr><td class="k"><strong>3</strong> Arrêt en cours de route</td><td>La branche est coupée en chemin, sans trait de fusion</td><td>Rien de remis = aucune fusion dessinée</td></tr>
             <tr><td class="k"><strong>4</strong> La session principale fait la synthèse</td><td>Aucune nouvelle branche ; seul le tronc est actif</td><td>La session principale intègre elle-même les résultats</td></tr>
-            <tr><td class="k"><strong>5</strong> Fin</td><td>La barre d'état affiche 全部完成 (Tout est terminé) ; le thème Officiel appose 結案 (Dossier clos)</td><td>Tout reste sur un seul écran</td></tr>
+            <tr><td class="k"><strong>5</strong> Fin</td><td>La barre d'état affiche « Tout est terminé » ; le thème Officiel appose DOSSIER CLOS</td><td>Tout reste sur un seul écran</td></tr>
           </tbody>
         </table>
       </div>
@@ -797,6 +796,7 @@ Quand les 3 ont rendu leur rapport, marque l'étape 2 comme terminée et l'étap
             <tr><td class="k"><code>/agent-flow off</code></td><td>Met en pause : masque le panneau, arrête l'enregistrement ; les nouvelles sessions restent aussi en pause</td></tr>
             <tr><td class="k"><code>/agent-flow-theme [official|blueprint|standard|gitlog|pert|pcb]</code></td><td>Change de thème ; sans argument, passe au suivant</td></tr>
             <tr><td class="k"><code>/agent-flow-zoom [s|m|l|xl|+|-]</code></td><td>Change la taille de police (<code>l</code> ou <code>xl</code> en projection)</td></tr>
+            <tr><td class="k"><code>/agent-flow-lang [zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]</code></td><td>Change la langue du panneau ; <code>auto</code> suit le réglage <code>language</code> de Claude Code</td></tr>
             <tr><td class="k"><code>/agent-flow-reset</code></td><td>Efface les tâches et les agents enregistrés</td></tr>
           </tbody>
         </table>
@@ -941,7 +941,7 @@ Quand les 3 ont rendu leur rapport, marque l'étape 2 comme terminée et l'étap
   // Enlarged theme view: crop one cell out of the six-cell comparison image (each cell 1200×960)
   const dlg = document.getElementById('skin-view');
   if (!dlg || typeof dlg.showModal !== 'function') return;
-  const names = ['Officiel', 'Plan bleu', 'Standard', 'Git log', 'Chemin critique', 'Circuit imprimé'];
+  const names = ['Officiel', 'Plan bleu', 'Graphe Git standard', 'Git log', 'Chemin critique', 'Circuit imprimé'];
   const view = document.getElementById('skin-img');
   const nameEl = document.getElementById('skin-name');
   const countEl = document.getElementById('skin-count');

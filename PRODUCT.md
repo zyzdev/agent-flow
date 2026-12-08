@@ -83,7 +83,7 @@ web
 ## Brand Commitments
 
 - 名稱：Agent Flow。
-- 介面文字一律用繁體中文；英文只留給專有名詞（session、Explore、general-purpose 等代理類型名稱）。
+- 介面文字在地化成 8 種語言（繁體中文、英文、西班牙文、法文、德文、巴西葡萄牙文、日文、韓文），依序看 `/agent-flow-lang`、Claude Code 的 `language` 設定、系統語言，都沒有就是英文。專有名詞（Explore、general-purpose 等代理類型名稱）不翻。
 
 ## Evidence on Hand
 

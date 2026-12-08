@@ -4,9 +4,7 @@
 
 **Watch Claude Code's multi-agent work unfold as a live git branch graph.**
 
-> The panel's labels are in Traditional Chinese.
-
-![The Agent Flow panel while running: task list on the left, a branch graph with 4 agents running at once in the middle, report summaries on the right](demo/screenshots/running.png)
+![The Agent Flow panel while running, Official theme: the status bar reads "Now: Analyze three modules in parallel", Action items on the left, the Routing branch graph with 4 agents running at once in the middle, Routing comments on the right](demo/screenshots/en/running.png)
 
 ① Current task and progress ② Number of agents running at once ③ Dashed circle = this agent is still running ④ What the main session itself is doing
 
@@ -14,9 +12,9 @@ The main session is the trunk: dispatching an agent opens a branch, and the agen
 
 - **See who is doing what**: tasks, branch graph and reports sit side by side, newest always on top.
 - **Live animation**: a branch is drawn when an agent is dispatched and stamped as it merges back on report; stopped or failed branches don't merge back.
-- **Six themes**: Official (`official`, default), Blueprint (`blueprint`), Standard (`standard`), Git log (`gitlog`), Critical path (`pert`), Circuit board (`pcb`). Switch with `/agent-flow-theme`, e.g. `/agent-flow-theme blueprint`; with no argument it cycles to the next one.
+- **Six themes**: Official (`official`, default), Blueprint (`blueprint`), Standard Git graph (`standard`), Git log (`gitlog`), Critical path (`pert`), Circuit board (`pcb`). Switch with `/agent-flow-theme`, e.g. `/agent-flow-theme blueprint`; with no argument it cycles to the next one.
 
-![The same run (5 tasks, 6 agents dispatched) in all six themes](demo/screenshots/themes-compare.png)
+![The same finished run ("All done": 5 tasks, 6 agents dispatched, took 2m03s) in all six themes](demo/screenshots/en/themes-compare.png)
 
 ## Demos and guides
 
@@ -50,6 +48,10 @@ In a terminal, the panel sits beside the conversation only when the points below
 - macOS Terminal opens at only 80 columns by default, so widen it first
 
 Details and how to check: [docs/terminal.md](docs/terminal.md).
+
+### Panel language
+
+To choose the panel language yourself, use `/agent-flow-lang <code>` (codes: `zh-TW`, `en`, `es`, `fr`, `de`, `pt-BR`, `ja`, `ko`), e.g. `/agent-flow-lang en`. Without it, the panel follows Claude Code's `language` setting, otherwise the system language; if none of these can be read, it is in English. `/agent-flow-lang auto` goes back to automatic (Claude Code's setting, then the system language).
 
 ## Update
 

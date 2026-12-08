@@ -4,9 +4,7 @@
 
 **Die Multi-Agent-Arbeit von Claude Code live als git-Branch-Graph verfolgen.**
 
-> Die Beschriftungen im Panel sind auf traditionellem Chinesisch.
-
-![Das Agent-Flow-Panel während der Arbeit: links die Aufgabenliste, in der Mitte ein Branch-Graph mit 4 gleichzeitig laufenden Agenten, rechts die Zusammenfassungen der Berichte](demo/screenshots/running.png)
+![Das Agent-Flow-Panel im Design Amtlich während der Arbeit: oben „Jetzt: Drei Module parallel analysieren“, links die Vorgänge, in der Mitte der Branch-Graph „Umlauf“ mit 4 gleichzeitig laufenden Agenten, rechts in den Umlaufvermerken der erste Bericht mit dem Siegel BERICHTET](demo/screenshots/de/running.png)
 
 ① Aktuelle Aufgabe und Fortschritt ② Anzahl gleichzeitig laufender Agenten ③ Gestrichelter Kreis = dieser Agent läuft noch ④ Was die Hauptsession gerade selbst tut
 
@@ -14,9 +12,9 @@ Die Hauptsession ist der Stamm: Jeder gestartete Agent öffnet einen Branch, sei
 
 - **Sofort sehen, wer was macht**: Aufgaben, Branch-Graph und Berichte nebeneinander, das Neueste immer oben.
 - **Live-Animation**: Beim Start eines Agenten wird ein Branch gezeichnet, beim Bericht wird er abgestempelt und zusammengeführt; gestoppte oder fehlgeschlagene Branches werden nicht zusammengeführt.
-- **Sechs Designs**: Amtlich (`official`, Standardeinstellung), Blaupause (`blueprint`), Standard (`standard`), Git-Log (`gitlog`), Kritischer Pfad (`pert`) und Platine (`pcb`). Umschalten mit `/agent-flow-theme`, z. B. `/agent-flow-theme blueprint`; ohne Argument wird zum nächsten gewechselt.
+- **Sechs Designs**: Amtlich (`official`, Standardeinstellung), Blaupause (`blueprint`), Standard-Git-Graph (`standard`), Git-Log (`gitlog`), Kritischer Pfad (`pert`) und Platine (`pcb`). Umschalten mit `/agent-flow-theme`, z. B. `/agent-flow-theme blueprint`; ohne Argument wird zum nächsten gewechselt.
 
-![Derselbe Lauf (5 Aufgaben, 6 gestartete Agenten) in allen sechs Designs](demo/screenshots/themes-compare.png)
+![Derselbe abgeschlossene Lauf („Alles erledigt“: 5 Aufgaben, 6 gestartete Agenten) in allen sechs Designs: oben Amtlich, Blaupause, Standard-Git-Graph; unten Git-Log, Kritischer Pfad, Platine](demo/screenshots/de/themes-compare.png)
 
 ## Demos und Anleitungen
 
@@ -50,6 +48,10 @@ Im Terminal steht das Panel nur dann neben der Unterhaltung, wenn die folgenden 
 - Das macOS-Terminal öffnet standardmäßig mit nur 80 Spalten, also zuerst breiter machen
 
 Details und Prüfung: [docs/terminal.de.md](docs/terminal.de.md).
+
+### Sprache des Panels
+
+Mit `/agent-flow-lang <code>` legt man die Sprache des Panels selbst fest (`zh-TW`, `en`, `es`, `fr`, `de`, `pt-BR`, `ja`, `ko`), z. B. `/agent-flow-lang de`. Ohne diese Wahl folgt das Panel der Claude-Code-Einstellung `language`, sonst der Systemsprache; lässt sich keins davon lesen, ist es Englisch. `/agent-flow-lang auto` stellt wieder auf automatisch (Claude-Code-Einstellung, dann Systemsprache).
 
 ## Aktualisierung
 

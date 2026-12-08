@@ -145,7 +145,8 @@ const at = (s: number) => T0 + s * 1000
 export function demoView(lang: Lang, stage: 'running' | 'done', theme: Theme): View {
   const n = NAMES[lang]
   const running = stage === 'running'
-  const now = running ? 38 : 123
+  // 結束後 2 秒：收尾的動畫（公文結案印、藍晒圖負片閃爍，各 1.6 秒）已演完，截到的是靜止的終態
+  const now = running ? 38 : 125
   // 任務的開始、完成（秒）
   const spans: [number, number][] = [[0, 18], [18, 78], [78, 93], [93, 118], [118, 123]]
   const tasks: Task[] = n.tasks.map((subject, i) => {

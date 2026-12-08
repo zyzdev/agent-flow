@@ -4,7 +4,7 @@ Una ejecución completa tarda unos 3–5 minutos. El panel muestra, en orden: la
 
 El trabajo es "una revisión de salud de solo lectura del proyecto agent-flow": los agentes solo leen archivos y no cambian nada, así que puedes hacer la demostración en cualquier momento sin riesgo.
 
-> Las etiquetas del panel están en chino tradicional. Los nombres de las tareas y de los agentes salen del prompt de abajo, así que aparecen en español.
+> Los nombres de las tareas y de los agentes que muestra el panel salen del prompt de abajo.
 
 ---
 
@@ -70,10 +70,10 @@ Paso 5: Marca la tarea 5 como completada y termina con una sola frase: "Demostra
 | 0 Crear la lista | Aparecen 5 tareas en la columna izquierda y se ilumina la primera; aparece un punto de tarea en el tronco | "La sesión principal divide primero el trabajo en 5 pasos". |
 | La sesión principal piensa | Un destello recorre el tronco; el estado indica que la sesión principal está pensando / buscando… | "Cuando no hay ningún agente lanzado, quien trabaja es la propia sesión principal". |
 | 1 Lanzamiento único | Una rama sale en diagonal del tronco, con una animación pulsante de "en proceso" en su extremo; cuando informa, la rama se fusiona con el tronco, se estampa un sello rojo y el resumen del informe aparece en la columna derecha | "Lanzar = abrir una rama; informar = fusionarla de vuelta". |
-| 2 Lanzamiento en paralelo | Se abren 3 ramas una junto a otra en el mismo instante; la fila superior "ahora" dice que hay 3 agentes ejecutándose a la vez | "Estos 3 trabajan al mismo tiempo, no hacen cola". |
+| 2 Lanzamiento en paralelo | Se abren 3 ramas una junto a otra en el mismo instante; la fila superior «Ahora» dice cuántos agentes se ejecutan a la vez | "Estos 3 trabajan al mismo tiempo, no hacen cola". |
 | 2c Agente nieto | Otra rama sale de la rama "Coordinar el inventario de tests"; cuando el nieto informa, se fusiona con la rama del coordinador, no con el tronco | "Un subagente puede lanzar sus propios agentes; el resultado va a quien lo lanzó". |
 | 2 Orden de los informes | Las 3 ramas se fusionan en el orden en que terminan realmente; la primera en acabar es la primera en fusionarse | "Quien termina primero entrega primero, y el panel lo muestra tal cual". |
-| 3 Detener a mitad de camino | La rama queda cortada a mitad de camino y termina en ■ (con la etiqueta 撤回, "Retirado", en el tema Oficio), sin línea de fusión; la barra de estado muestra un aviso | "Un agente que no devuelve nada no se dibuja como fusión". |
+| 3 Detener a mitad de camino | La rama queda cortada a mitad de camino y termina en ■ (con el sello RETIRADO en el tema Oficio), sin línea de fusión; la barra de estado muestra un aviso | "Un agente que no devuelve nada no se dibuja como fusión". |
 | 4 La sesión principal recapitula | No hay ramas nuevas; solo se mueve el tronco; la tarea 4 se completa | "Al final, la sesión principal lo integra todo ella misma". |
 | 5 Cierre | Las 5 tareas se completan, los totales aparecen en la columna derecha y la animación se detiene | "Todo el proceso, contado en una imagen". |
 
@@ -123,7 +123,7 @@ Por último, contrae el panel en una miniventana para mostrar la única línea d
 
 ## 5. Notas
 
-- **Este guion no puede producir el estado "fallido"**: el motor solo informa de un fallo cuando un agente da un error de verdad, y eso no se puede provocar de forma fiable con un prompt. Para mostrar cómo se ve un fallo (✗ al final de la rama, aviso en rojo), consulta el test 「失敗與停止」 ("fallo y detención") en los tests unitarios, `hooks/register.test.tsx`.
+- **Este guion no puede producir el estado "fallido"**: el motor solo informa de un fallo cuando un agente da un error de verdad, y eso no se puede provocar de forma fiable con un prompt. Para mostrar cómo se ve un fallo (✗ al final de la rama, aviso en rojo), consulta en los tests unitarios, `hooks/register.test.tsx`, el test de fallo y detención.
 - La duración real de los agentes varía según el modelo y la carga. Si los 3 agentes en paralelo informan demasiado rápido para que se note que son "simultáneos", cambia el modelo de 2a y 2b a sonnet para que tarden unos segundos más.
 - Para repetirla, borra primero todo con `/agent-flow-reset`, luego abre una sesión nueva y pega el prompt.
 - Para que el panel no moleste cuando no estás haciendo la demostración, escribe `/agent-flow off` para pausarlo (las sesiones nuevas tampoco lo abrirán); antes de la demostración, escribe `/agent-flow` para reanudarlo.

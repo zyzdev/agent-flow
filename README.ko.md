@@ -4,9 +4,7 @@
 
 **Claude Code의 멀티 에이전트 협업을 git 브랜치 그래프로 실시간으로 그려 줍니다.**
 
-> 패널의 표시 문구는 번체 중국어로 되어 있습니다.
-
-![실행 중인 Agent Flow 패널: 왼쪽은 작업 목록, 가운데는 에이전트 4개가 동시에 실행 중인 브랜치 그래프, 오른쪽은 보고 요약](demo/screenshots/running.png)
+![실행 중인 Agent Flow 패널(공문 테마): 맨 위 상태 표시줄에 "지금: 모듈 세 개 병렬 분석", 왼쪽은 처리 사항 목록, 가운데는 에이전트 4개가 동시에 실행 중인 결재 흐름 브랜치 그래프, 오른쪽은 첫 보고가 담긴 결재 의견](demo/screenshots/ko/running.png)
 
 ① 지금 진행 중인 작업과 진행률 ② 동시에 실행 중인 에이전트 수 ③ 점선 원 = 이 에이전트는 아직 실행 중 ④ 메인 세션이 직접 하고 있는 일
 
@@ -14,9 +12,9 @@
 
 - **누가 무엇을 하는지 한눈에**: 작업, 브랜치 그래프, 보고가 나란히 놓이고, 가장 최근 항목이 항상 맨 위에 옵니다.
 - **실시간 애니메이션**: 에이전트를 보내면 브랜치가 그려지고, 보고하면 도장이 찍히며 병합됩니다. 멈추거나 실패한 브랜치는 병합되지 않습니다.
-- **6가지 테마**: 공문(`official`, 기본값), 청사진(`blueprint`), 표준(`standard`), git log(`gitlog`), 크리티컬 패스(`pert`), 회로 기판(`pcb`). `/agent-flow-theme`으로 바꿉니다(예: `/agent-flow-theme blueprint`). 인수 없이 실행하면 다음 테마로 넘어갑니다.
+- **6가지 테마**: 공문(`official`, 기본값), 청사진(`blueprint`), 표준 Git 브랜치 그래프(`standard`), git log(`gitlog`), 크리티컬 패스(`pert`), 회로 기판(`pcb`). `/agent-flow-theme`으로 바꿉니다(예: `/agent-flow-theme blueprint`). 인수 없이 실행하면 다음 테마로 넘어갑니다.
 
-![같은 작업(작업 5개, 에이전트 6개 실행)을 6가지 테마로 나란히 비교한 그림](demo/screenshots/themes-compare.png)
+![같은 데모(작업 5개, 에이전트 6개 보냄, 모두 완료)를 6가지 테마로 나란히 비교: 윗줄 공문, 청사진, 표준 Git 브랜치 그래프; 아랫줄 git log, 크리티컬 패스, 회로 기판](demo/screenshots/ko/themes-compare.png)
 
 ## 데모와 소개 자료
 
@@ -50,6 +48,12 @@ Claude Code를 다시 시작하면 적용됩니다. `/agent-flow`를 입력하�
 - macOS 기본 터미널은 처음에 80열밖에 되지 않으므로 먼저 넓혀 주세요
 
 자세한 내용과 확인 방법은 [docs/terminal.ko.md](docs/terminal.ko.md)를 참고하세요.
+
+### 패널 언어
+
+패널 언어는 `/agent-flow-lang`으로 정한 값이 있으면 그것을, 없으면 Claude Code의 `language` 설정을, 그것도 없으면 시스템 언어를 따릅니다. 어느 것도 읽을 수 없으면 영어로 표시됩니다.
+
+직접 고르려면 `/agent-flow-lang <코드>`를 입력하세요(코드: `zh-TW`, `en`, `es`, `fr`, `de`, `pt-BR`, `ja`, `ko`). 예: `/agent-flow-lang ko`. `/agent-flow-lang auto`를 입력하면 다시 자동(Claude Code의 설정, 그다음 시스템 언어)으로 돌아갑니다.
 
 ## 업데이트
 

@@ -4,7 +4,7 @@
 
 **把 Claude Code 的多代理協作，即時畫成一張 git 分支圖。**
 
-![執行中的 Agent Flow 面板：左邊任務清單，中間 4 個代理同時在跑的分支圖，右邊回報摘要](demo/screenshots/running.png)
+![執行中的 Agent Flow 面板：左邊任務清單，中間 4 個代理同時在跑的分支圖，右邊回報摘要](demo/screenshots/zh-TW/running.png)
 
 ① 現在正在做的任務與進度　② 同時在跑的代理數　③ 虛線圈＝這個代理還在執行　④ 主 session 自己正在做的事
 
@@ -14,7 +14,7 @@
 - **事件即時動畫**：派出時畫出分支，回報時蓋章合併，停止或失敗的分支不合回。
 - **六套外觀**：公文（預設）、藍晒圖、標準、字元圖、要徑圖、電路板，用 `/agent-flow-theme` 切換。
 
-![同一次工作（5 個任務、派出 6 個代理）換成六套外觀的對照](demo/screenshots/themes-compare.png)
+![同一次工作（5 個任務、派出 6 個代理）換成六套外觀的對照](demo/screenshots/zh-TW/themes-compare.png)
 
 ## 展示與介紹
 
@@ -48,6 +48,10 @@ claude plugin install agent-flow@agent-flow
 - macOS 內建終端機預設只有 80 欄，要先調寬
 
 細節與確認方式見 [docs/terminal.zh-TW.md](docs/terminal.zh-TW.md)。
+
+### 面板語言
+
+面板跟著 Claude Code 的 `language` 設定換語言；沒設定時跟系統語言（macOS），兩者都讀不到就是英文。要自己指定，用 `/agent-flow-lang` 加語言代碼（`zh-TW`、`en`、`es`、`fr`、`de`、`pt-BR`、`ja`、`ko`），例如 `/agent-flow-lang zh-TW`；`/agent-flow-lang auto` 改回自動。
 
 ## 更新
 

@@ -4,8 +4,6 @@ Ein Durchlauf dauert etwa 3–5 Minuten. Das Panel zeigt nacheinander: die Aufga
 
 Die Arbeit ist „ein schreibgeschützter Health-Check des Projekts agent-flow“: Die Agenten lesen nur Dateien und ändern nichts, die Demo lässt sich also jederzeit gefahrlos zeigen.
 
-> Die Beschriftungen im Panel sind auf traditionellem Chinesisch. Die Namen der Aufgaben und Agenten stammen aus dem Prompt unten und erscheinen daher auf Deutsch.
-
 ---
 
 ## 1. Vorbereitung (durch die vortragende Person, etwa 30 Sekunden)
@@ -25,7 +23,7 @@ Die Arbeit ist „ein schreibgeschützter Health-Check des Projekts agent-flow�
 /agent-flow-zoom l
 ```
 
-3. Das Panel so weit verbreitern, dass drei Spalten zu sehen sind (Aufgaben / Branch-Graph / Ergebnisse); bei der Schriftgröße Groß braucht das Panel etwa 1200px für drei Spalten. Solange das Panel leer ist, zeigt es den Anfang des Stamms und eine Zeile Erklärung, auf die man zuerst hinweisen kann: „Die Hauptsession ist der Stamm; jeder gestartete Agent zweigt als Branch ab.“
+3. Das Panel so weit verbreitern, dass drei Spalten zu sehen sind (Aufgaben / Branch-Graph / Ergebnisse); bei der Schriftgröße Groß braucht das Panel etwa 1200px für drei Spalten. Solange das Panel leer ist, zeigt es den Anfang des Stamms und eine Zeile Erklärung, auf die man zuerst hinweisen kann: „Die Haupt-Session ist der Stamm; jeder gestartete Agent zweigt als Branch ab und wird beim Bericht zurückgemergt.“
 
 > Damit Ursache und Wirkung leicht nachzuvollziehen sind, vor dem Start das Standarddesign Amtlich festlegen: `/agent-flow-theme official`.
 
@@ -73,7 +71,7 @@ Schritt 5: Markiere Schritt 5 als erledigt und schließe mit einem einzigen Satz
 | 2 Paralleler Start | 3 Branches öffnen sich im selben Moment nebeneinander; die oberste Zeile „Jetzt“ meldet 3 gleichzeitig laufende Agenten | „Diese 3 arbeiten gleichzeitig, nicht nacheinander.“ |
 | 2c Enkel-Agent | Vom Branch „Testbestand koordinieren“ zweigt ein weiterer Branch ab; berichtet der Enkel, mündet er in den Branch des Koordinators, nicht in den Stamm | „Auch ein Subagent kann eigene Agenten starten; das Ergebnis geht an den, der ihn gestartet hat.“ |
 | 2 Reihenfolge der Berichte | Die 3 Branches mergen in der Reihenfolge, in der sie tatsächlich fertig werden; wer zuerst fertig ist, mergt zuerst | „Wer zuerst fertig ist, gibt zuerst ab, und das Panel zeigt genau das.“ |
-| 3 Mittendrin stoppen | Der Branch bricht auf halber Strecke ab und endet in ■ (im Design Amtlich beschriftet mit 撤回, „Zurückgezogen“), ohne Merge-Linie; die Statusleiste zeigt eine Warnung | „Ein Agent, der nichts zurückgibt, wird nicht als Merge gezeichnet.“ |
+| 3 Mittendrin stoppen | Der Branch bricht auf halber Strecke ab und endet in ■ (im Design Amtlich mit dem Stempel ZURÜCKGEZOGEN), ohne Merge-Linie; die Statusleiste zeigt eine Warnung | „Ein Agent, der nichts zurückgibt, wird nicht als Merge gezeichnet.“ |
 | 4 Hauptsession fasst zusammen | Keine neuen Branches; nur der Stamm ist aktiv; Aufgabe 4 wird erledigt | „Am Ende führt die Hauptsession alles selbst zusammen.“ |
 | 5 Abschluss | Alle 5 Aufgaben sind erledigt, die Summen erscheinen in der rechten Spalte, und die Animation hält an | „Der ganze Ablauf, erzählt in einem Bild.“ |
 
@@ -123,7 +121,7 @@ Zum Schluss das Panel zum Mini-Fenster einklappen, um die einzelne Zusammenfassu
 
 ## 5. Hinweise
 
-- **Den Zustand „fehlgeschlagen“ kann dieses Skript nicht erzeugen**: Die Engine meldet einen Fehler nur, wenn ein Agent tatsächlich scheitert, und das lässt sich per Prompt nicht zuverlässig auslösen. Wie ein Fehler aussieht (✗ am Ende des Branches, rote Warnung), zeigt der Test 「失敗與停止」 („Fehler und Stopp“) in den Unit-Tests, `hooks/register.test.tsx`.
+- **Den Zustand „fehlgeschlagen“ kann dieses Skript nicht erzeugen**: Die Engine meldet einen Fehler nur, wenn ein Agent tatsächlich scheitert, und das lässt sich per Prompt nicht zuverlässig auslösen. Wie ein Fehler aussieht (✗ am Ende des Branches, rote Warnung), zeigt der Unit-Test zu Fehler und Stopp in `hooks/register.test.tsx`.
 - Die tatsächliche Laufzeit der Agenten hängt von Modell und Last ab. Berichten die 3 parallelen Agenten zu schnell, um „gleichzeitig“ zu wirken, für 2a und 2b sonnet als Modell nehmen, dann laufen sie ein paar Sekunden länger.
 - Für einen weiteren Durchlauf zuerst mit `/agent-flow-reset` alles löschen, dann eine neue Session öffnen und den Prompt einfügen.
 - Damit das Panel außerhalb von Demos Ruhe gibt, `/agent-flow off` eingeben, um es zu pausieren (auch neue Sessions öffnen es dann nicht); vor der Demo mit `/agent-flow` fortsetzen.

@@ -391,7 +391,7 @@ td.num { width: 1%; }
 .skin-img {
   width: 100%;
   aspect-ratio: 1200 / 960;
-  background: url("screenshots/themes-compare.png") 0 0 / 300% 200% no-repeat;
+  background: url("screenshots/ja/themes-compare.png") 0 0 / 300% 200% no-repeat;
 }
 .prompt { min-width: 0; display: flex; flex-direction: column; gap: 0.6em; }
 .prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; flex-wrap: wrap; color: var(--ink2); font-size: var(--t-small); }
@@ -514,7 +514,7 @@ pre {
     <header class="cover" id="top">
       <h1>Agent Flow：マルチエージェントの作業をリアルタイムに描く</h1>
       <figure>
-        <img src="screenshots/theme-official.png" width="2400" height="1840" alt="デフォルトの公文テーマで、デモがすべて完了したときの Agent Flow パネル。上のステータスバーに「すべて完了」と表示され、「決裁完了」の大きな印が押されている。下は処理事項、回覧の流れ（ブランチグラフ）、回覧の意見の 3 列">
+        <img src="screenshots/ja/theme-official.png" width="2400" height="1840" alt="デフォルトの公文テーマで、デモがすべて完了したときの Agent Flow パネル。上のステータスバーに「すべて完了」と表示され、右上に「決裁」の大きな印が押されている。下は処理事項、回覧の流れ（ブランチグラフ）、回覧の意見の 3 列">
         <figcaption>公文テーマ（デフォルト）、すべて完了したとき<span class="synthetic"> · 模擬データ</span></figcaption>
       </figure>
     </header>
@@ -525,7 +525,6 @@ pre {
         <li>Claude Code の mod で、会話の横に開くパネル</li>
         <li>メインセッションがサブエージェント（subagent）に派遣した作業をリアルタイムに描く：どれを派遣したか、どれがまだ動いているか、それぞれ何を報告したか</li>
       </ul>
-      <p class="quiet">パネルの表示は繁体字中国語なので、スクリーンショットにも中国語が写っています。このページで画面上の文字を引用するときは、中国語のあとに訳を添えます。</p>
     </section>
 
     <section class="chapter" style="--lane: var(--l1)" aria-labelledby="blocks">
@@ -535,17 +534,17 @@ pre {
       <p class="lead">git で考えます：メインセッションが main、エージェントの派遣＝ブランチを切る、報告＝merge で戻す。</p>
       <div class="pair blocks">
         <figure>
-          <img src="screenshots/blocks.png" width="2400" height="1840" alt="パネルの 5 つのエリアを黄色で示したもの：1 ステータスバー、2 タスク、3 ブランチグラフ、4 結果、5 凡例">
+          <img src="screenshots/ja/blocks.png" width="2400" height="1840" alt="公文テーマのパネルの 5 つのエリアを黄色の枠で示したもの：1 ステータスバー、2 タスク（処理事項）、3 ブランチグラフ（回覧の流れ）、4 結果（回覧の意見）、5 凡例">
           <figcaption>公文テーマ、ワイドレイアウト<span class="synthetic"> · 模擬データ</span></figcaption>
         </figure>
       <div class="table-wrap">
         <table class="dense stack">
           <thead><tr><th>番号</th><th>エリア<span class="alias">公文テーマでの表記</span></th><th>表示内容</th></tr></thead>
           <tbody>
-            <tr><td class="num"><span class="n">1</span></td><td class="k"><strong>ステータスバー</strong></td><td>現在のタスクと、動いているエージェントの数。完了すると 全部完成（すべて完了）と合計（タスク数、エージェント数、所要時間）</td></tr>
-            <tr><td class="num"><span class="n">2</span></td><td class="k"><strong>タスク</strong><span class="alias">辦理事項（処理事項）</span></td><td>メインセッションが分けた作業のステップ</td></tr>
-            <tr><td class="num"><span class="n">3</span></td><td class="k"><strong>ブランチグラフ</strong><span class="alias">會簽流程（回覧の流れ）</span></td><td><code>git log --graph</code> のように、派遣、並列、孫エージェント（ネスト）、報告、停止／失敗を描きます。読み方は 3 章を参照</td></tr>
-            <tr><td class="num"><span class="n">4</span></td><td class="k"><strong>結果</strong><span class="alias">會簽意見（回覧の意見）</span></td><td>各エージェントの報告の要約。新しいものが先頭</td></tr>
+            <tr><td class="num"><span class="n">1</span></td><td class="k"><strong>ステータスバー</strong></td><td>現在のタスクと、動いているエージェントの数。完了すると「すべて完了」と合計（タスク数、エージェント数、所要時間）</td></tr>
+            <tr><td class="num"><span class="n">2</span></td><td class="k"><strong>タスク</strong><span class="alias">処理事項</span></td><td>メインセッションが分けた作業のステップ</td></tr>
+            <tr><td class="num"><span class="n">3</span></td><td class="k"><strong>ブランチグラフ</strong><span class="alias">回覧の流れ</span></td><td><code>git log --graph</code> のように、派遣、並列、孫エージェント（ネスト）、報告、停止／失敗を描きます。読み方は 3 章を参照</td></tr>
+            <tr><td class="num"><span class="n">4</span></td><td class="k"><strong>結果</strong><span class="alias">回覧の意見</span></td><td>各エージェントの報告の要約。新しいものが先頭</td></tr>
             <tr><td class="num"><span class="n">5</span></td><td class="k"><strong>凡例</strong></td><td>線と記号の意味、エージェントの種類の対応（例：探索＝Explore）</td></tr>
           </tbody>
         </table>
@@ -555,7 +554,7 @@ pre {
       <div class="sub">
         <h3 id="layouts">幅に合わせてレイアウトが変わる</h3>
         <figure class="short">
-          <img src="screenshots/layouts-compare.png" width="2676" height="1560" alt="同じデータを 3 種類のレイアウトで並べたもの：3 列のワイド、タスクが上のミディアム、ブランチグラフが上のナロー">
+          <img src="screenshots/ja/layouts-compare.png" width="2676" height="1560" alt="同じデータを 3 種類のレイアウトで並べたもの：ワイド（1000px 以上）の 3 列、ミディアム（620～1000px）でタスクが上、ナロー（620px 未満）でブランチグラフが上">
           <figcaption>左から：ワイド、ミディアム、ナロー<span class="synthetic"> · 模擬データ</span></figcaption>
         </figure>
         <div class="table-wrap">
@@ -585,7 +584,7 @@ pre {
         <h3 id="reading">読み方</h3>
         <div class="pair portrait">
           <figure>
-            <img src="screenshots/how-to-read.png" width="1114" height="1404" alt="公文テーマのブランチグラフ。黄色の番号 1～7 が、幹、ブランチ、マージ箇所、並列のブランチ、孫エージェント、「取り下げ」の印に付いている">
+            <img src="screenshots/ja/how-to-read.png" width="1114" height="1404" alt="公文テーマの回覧の流れ（ブランチグラフ）。黄色の番号 1～7 が、メインセッションの幹、最初のブランチ、「報告」の印、並列のブランチ、孫エージェント、そのマージ、「取下」の印に付いている">
             <figcaption>公文テーマ、番号は表に対応<span class="synthetic"> · 模擬データ</span></figcaption>
           </figure>
           <div class="table-wrap">
@@ -593,12 +592,12 @@ pre {
               <thead><tr><th>番号</th><th>画面に見えるもの</th><th>意味</th></tr></thead>
               <tbody>
                 <tr><td class="num"><span class="n">1</span></td><td>一番下の点と幹</td><td>メインセッション（main）</td></tr>
-                <tr><td class="num"><span class="n">2</span></td><td>幹から分かれるブランチ</td><td>サブエージェントを派遣した（盤點專案結構、「プロジェクト構成の把握」）</td></tr>
-                <tr><td class="num"><span class="n">3</span></td><td>幹にマージされ、赤い <span class="stamp ok">回報</span>（報告）の印が押される</td><td>エージェントが結果をメインセッションに返した</td></tr>
+                <tr><td class="num"><span class="n">2</span></td><td>幹から分かれるブランチ</td><td>サブエージェントを派遣した（「探索 · プロジェクト構成の把握」）</td></tr>
+                <tr><td class="num"><span class="n">3</span></td><td>幹にマージされ、赤い <span class="stamp ok">報告</span> の印が押される</td><td>エージェントが結果をメインセッションに返した</td></tr>
                 <tr><td class="num"><span class="n">4</span></td><td>何本ものブランチが並んで上に伸びる</td><td>3 体のエージェントが並列で実行中</td></tr>
-                <tr><td class="num"><span class="n">5</span></td><td>ブランチからさらに分かれるブランチ</td><td>サブエージェント 協調測試盤點（「テスト一覧の取りまとめ」）が派遣した孫エージェント</td></tr>
+                <tr><td class="num"><span class="n">5</span></td><td>ブランチからさらに分かれるブランチ</td><td>サブエージェント「汎用 · テスト一覧の取りまとめ」が派遣した孫エージェント</td></tr>
                 <tr><td class="num"><span class="n">6</span></td><td>親ブランチにマージされる</td><td>結果はメインセッションではなく親エージェントに渡る</td></tr>
-                <tr><td class="num"><span class="n">7</span></td><td>途中で途切れたブランチに <span class="stamp wd">撤回</span>（取り下げ）の印</td><td>エージェントが途中で止められ、何も返さなかった</td></tr>
+                <tr><td class="num"><span class="n">7</span></td><td>途中で途切れたブランチに <span class="stamp wd">取下</span> の印</td><td>エージェントが途中で止められ、何も返さなかった</td></tr>
               </tbody>
             </table>
           </div>
@@ -615,17 +614,17 @@ pre {
         <h3 id="running">作業中の画面</h3>
         <div class="pair even">
           <figure>
-            <img src="screenshots/running.png" width="2400" height="1840" alt="作業中の公文テーマの画面。黄色の番号 1～4 が、ステータスバー、「現在」の行、実行中のエージェントの点線の円、メインセッションの状態に付いている">
+            <img src="screenshots/ja/running.png" width="2400" height="1840" alt="作業中の公文テーマの画面。3 体のエージェントと 1 体の孫エージェントが同時に動いている。黄色の番号 1～4 が、ステータスバー、「現在」の行、実行中のエージェントの点線の円、メインセッションの状態に付いている">
             <figcaption>3 体のエージェント＋1 体の孫エージェントが同時に実行中、番号は表に対応<span class="synthetic"> · 模擬データ</span></figcaption>
           </figure>
           <div class="table-wrap">
             <table class="dense">
               <thead><tr><th>番号</th><th>画面に見えるもの</th><th>意味</th></tr></thead>
               <tbody>
-                <tr><td class="num"><span class="n">1</span></td><td>ステータスバーに 現在：平行分析三個模組（「現在：3 つのモジュールを並列で分析」）</td><td>現在のタスク。次の行は何番目のタスクか、エージェントが何体動いているか</td></tr>
-                <tr><td class="num"><span class="n">2</span></td><td>ブランチグラフの一番上の行に 現在 · 4 個代理同時在跑（「現在 · 4 体のエージェントが同時に実行中」）</td><td>実行中のブランチはすべてこの行まで伸びる</td></tr>
+                <tr><td class="num"><span class="n">1</span></td><td>ステータスバーに「現在：3 つのモジュールを並列で分析」</td><td>現在のタスク。次の行は何番目のタスクか、エージェントが何体動いているか</td></tr>
+                <tr><td class="num"><span class="n">2</span></td><td>ブランチグラフの一番上の行に「現在 · 4 体のエージェントが同時に実行中」</td><td>実行中のブランチはすべてこの行まで伸びる</td></tr>
                 <tr><td class="num"><span class="n">3</span></td><td>ブランチの先端の点線の円</td><td>エージェントが実行中。「処理中」のアニメーションが流れ続ける</td></tr>
-                <tr><td class="num"><span class="n">4</span></td><td>幹の起点の横に 主 session · 正在派出代理（「メインセッション · エージェントを派遣中」）</td><td>メインセッションが今やっていること。幹を光の点が上へ流れる</td></tr>
+                <tr><td class="num"><span class="n">4</span></td><td>幹の起点の横に「メインセッション · エージェントを派遣中」</td><td>メインセッションが今やっていること。幹を光の点が上へ流れる</td></tr>
               </tbody>
             </table>
           </div>
@@ -638,15 +637,15 @@ pre {
       <p class="lead"><code>/agent-flow-theme</code> で 6 種類のテーマを切り替えます。内容は同じで、描き方が違います。</p>
       <figure class="short themes">
         <div class="skins">
-          <img src="screenshots/themes-compare.png" width="3600" height="1920" alt="6 種類のテーマを並べた比較。上段は公文、青焼き、標準、下段は git log 風、クリティカルパス、回路基板">
+          <img src="screenshots/ja/themes-compare.png" width="3600" height="1920" alt="6 種類のテーマで同じ完了画面を並べた比較。どれも見出しは「すべて完了」。上段は公文、青焼き、標準 Git グラフ、下段は git log 風、クリティカルパス、回路基板">
           <button type="button" class="skin" data-skin="0" style="--c:0;--r:0" aria-label="拡大表示：公文"><span>公文 · 拡大</span></button>
           <button type="button" class="skin" data-skin="1" style="--c:1;--r:0" aria-label="拡大表示：青焼き"><span>青焼き · 拡大</span></button>
-          <button type="button" class="skin" data-skin="2" style="--c:2;--r:0" aria-label="拡大表示：標準"><span>標準 · 拡大</span></button>
+          <button type="button" class="skin" data-skin="2" style="--c:2;--r:0" aria-label="拡大表示：標準 Git グラフ"><span>標準 Git グラフ · 拡大</span></button>
           <button type="button" class="skin" data-skin="3" style="--c:0;--r:1" aria-label="拡大表示：git log 風"><span>git log 風 · 拡大</span></button>
           <button type="button" class="skin" data-skin="4" style="--c:1;--r:1" aria-label="拡大表示：クリティカルパス"><span>クリティカルパス · 拡大</span></button>
           <button type="button" class="skin" data-skin="5" style="--c:2;--r:1" aria-label="拡大表示：回路基板"><span>回路基板 · 拡大</span></button>
         </div>
-        <figcaption>上段：公文、青焼き、標準。下段：git log 風、クリティカルパス、回路基板<span class="synthetic"> · 模擬データ</span> · クリックで拡大</figcaption>
+        <figcaption>上段：公文、青焼き、標準 Git グラフ。下段：git log 風、クリティカルパス、回路基板<span class="synthetic"> · 模擬データ</span> · クリックで拡大</figcaption>
       </figure>
       <dialog class="skin-view" id="skin-view" aria-labelledby="skin-name">
         <div class="skin-inner">
@@ -667,12 +666,12 @@ pre {
         <table class="stack">
           <thead><tr><th>テーマ</th><th>スタイル</th><th>エリア名</th><th>特徴</th><th>すべて完了したとき</th></tr></thead>
           <tbody>
-            <tr><td class="k"><strong>公文</strong>（デフォルト）<br><code>official</code></td><td>公文書の回覧</td><td>辦理事項／會簽流程／會簽意見（処理事項／回覧の流れ／回覧の意見）</td><td>マージ箇所に赤い <span class="stamp ok">回報</span>（報告）の印</td><td>大きな 結案（決裁完了）の印</td></tr>
-            <tr><td class="k"><strong>青焼き</strong><br><code>blueprint</code></td><td>製図</td><td>任務／分支圖／結果（タスク／ブランチグラフ／結果）</td><td>工期の寸法線、表題欄</td><td>パネルが一度ネガ反転する</td></tr>
-            <tr><td class="k"><strong>標準</strong><br><code>standard</code></td><td>素直な git のブランチグラフ</td><td>任務／分支／結果（タスク／ブランチ／結果）</td><td>点で表し、装飾なし</td><td>全部完成（すべて完了）の見出しが伸びて現れる</td></tr>
-            <tr><td class="k"><strong>git log 風</strong><br><code>gitlog</code></td><td><code>git log --graph --color</code> の文字＋連続帳票紙</td><td># 任務／# 分支／# 回報（# タスク／# ブランチ／# 報告）</td><td>報告列に <code>ok</code>／<code>ERR</code>／<code>^C</code></td><td>プロンプトがもう 1 行と、点滅しないカーソル</td></tr>
-            <tr><td class="k"><strong>クリティカルパス</strong><br><code>pert</code></td><td>PERT のアローダイアグラム</td><td>任務／網路圖／回報（タスク／ネットワーク図／報告）</td><td>クリティカルパスとフロートを示す</td><td>クリティカルパスがもう一度なぞられる</td></tr>
-            <tr><td class="k"><strong>回路基板</strong><br><code>pcb</code></td><td>回路基板の配線</td><td>任務／線路／回報（タスク／配線／報告）</td><td>45° の配線。エージェントには派遣順に A1、A2… と番号</td><td>すべての配線が一度に「通電」する</td></tr>
+            <tr><td class="k"><strong>公文</strong>（デフォルト）<br><code>official</code></td><td>公文書の回覧</td><td>処理事項／回覧の流れ／回覧の意見</td><td>マージ箇所に赤い <span class="stamp ok">報告</span> の印</td><td>大きな「決裁」の印</td></tr>
+            <tr><td class="k"><strong>青焼き</strong><br><code>blueprint</code></td><td>製図</td><td>タスク／ブランチグラフ／結果</td><td>工期の寸法線、表題欄</td><td>パネルが一度ネガ反転する</td></tr>
+            <tr><td class="k"><strong>標準 Git グラフ</strong><br><code>standard</code></td><td>素直な git のブランチグラフ</td><td>タスク／ブランチ／結果</td><td>点で表し、装飾なし</td><td>「すべて完了」の見出しが伸びて現れる</td></tr>
+            <tr><td class="k"><strong>git log 風</strong><br><code>gitlog</code></td><td><code>git log --graph --color</code> の文字＋連続帳票紙</td><td># タスク／# ブランチ／# 報告</td><td>報告列に <code>ok</code>／<code>ERR</code>／<code>^C</code></td><td>プロンプトがもう 1 行と、点滅しないカーソル</td></tr>
+            <tr><td class="k"><strong>クリティカルパス</strong><br><code>pert</code></td><td>PERT のアローダイアグラム</td><td>タスク／ネットワーク図／報告</td><td>クリティカルパスとフロートを示す</td><td>クリティカルパスがもう一度なぞられる</td></tr>
+            <tr><td class="k"><strong>回路基板</strong><br><code>pcb</code></td><td>回路基板の配線</td><td>タスク／配線／報告</td><td>45° の配線。エージェントには派遣順に A1、A2… と番号</td><td>すべての配線が一度に「通電」する</td></tr>
           </tbody>
         </table>
       </div>
@@ -680,20 +679,20 @@ pre {
       <div class="sub">
         <h3 id="legends">凡例の比較</h3>
         <figure>
-          <img src="screenshots/legends-compare.png" width="2400" height="1356" alt="6 種類のテーマの凡例を上から並べたもの：公文、青焼き、標準、git log 風、クリティカルパス、回路基板">
-          <figcaption>上から：公文、青焼き、標準、git log 風、クリティカルパス、回路基板<span class="synthetic"> · 模擬データ</span></figcaption>
+          <img src="screenshots/ja/legends-compare.png" width="2400" height="1356" alt="6 種類のテーマの凡例を上から並べたもの：公文、青焼き、標準 Git グラフ、git log 風、クリティカルパス、回路基板。どの凡例にも「役割　探索＝Explore（調べもの）　汎用＝general-purpose（何でもこなす）」の行がある">
+          <figcaption>上から：公文、青焼き、標準 Git グラフ、git log 風、クリティカルパス、回路基板<span class="synthetic"> · 模擬データ</span></figcaption>
         </figure>
         <p class="quiet">以下はダークモードの説明です。ライトモードでは公文の幹と印の枠が墨色になり、git log 風はグリーンバーの帳票紙になります。</p>
         <div class="table-wrap">
           <table class="stack">
-            <thead><tr><th>意味</th><th>公文</th><th>青焼き</th><th>標準</th></tr></thead>
+            <thead><tr><th>意味</th><th>公文</th><th>青焼き</th><th>標準 Git グラフ</th></tr></thead>
             <tbody>
-              <tr><td class="k"><strong>メインセッション</strong></td><td>オフホワイトの太線</td><td>白い太線</td><td>青い線</td></tr>
+              <tr><td class="k"><strong>メインセッション</strong></td><td>オフホワイトの太線</td><td>一番太い線</td><td>青い線</td></tr>
               <tr><td class="k"><strong>派遣したエージェント</strong></td><td>1 本ごとに 1 色</td><td>1 本ごとに 1 色</td><td>1 本ごとに 1 色</td></tr>
               <tr><td class="k"><strong>実行中</strong></td><td>先端に点線の円</td><td>太線、先端は円に十字</td><td>先端に白抜きの円</td></tr>
-              <tr><td class="k"><strong>報告済み</strong></td><td>赤い <span class="stamp ok">回報</span>（報告）の印</td><td>細く薄くなり、小さな塗りつぶしの円で終わる</td><td>塗りつぶしのマージ点</td></tr>
-              <tr><td class="k"><strong>失敗</strong></td><td><span class="stamp rej">退件</span>（差し戻し）の印</td><td>赤い線に ✗</td><td>赤地に白の ✗</td></tr>
-              <tr><td class="k"><strong>停止</strong></td><td>グレー枠の <span class="stamp wd">撤回</span>（取り下げ）の印</td><td>琥珀色の線に横棒</td><td>琥珀色の四角</td></tr>
+              <tr><td class="k"><strong>報告済み</strong></td><td>赤い <span class="stamp ok">報告</span> の印（凡例では 朱印＝報告済み）</td><td>細く薄くなり、小さな塗りつぶしの円で終わる</td><td>塗りつぶしのマージ点</td></tr>
+              <tr><td class="k"><strong>失敗</strong></td><td><span class="stamp rej">差戻</span> の印</td><td>赤い線に ✗</td><td>赤地に白の ✗</td></tr>
+              <tr><td class="k"><strong>停止</strong></td><td>グレー枠の <span class="stamp wd">取下</span> の印</td><td>琥珀色の線に横棒</td><td>琥珀色の四角</td></tr>
               <tr><td class="k"><strong>タスク</strong></td><td>四角い枠（処理中は太枠、完了で塗りつぶし）</td><td>円（完了で中に塗りつぶしの点）</td><td>塗りつぶしの点</td></tr>
               <tr><td class="k"><strong>このテーマだけのもの</strong></td><td>—</td><td>工期の寸法線</td><td>—</td></tr>
             </tbody>
@@ -707,9 +706,9 @@ pre {
               <tr><td class="k"><strong>メインセッション</strong></td><td><code>|</code></td><td>クリティカルパス色の太線（幹は常にクリティカルパス上）</td><td>一番太い配線。起点は「U1」の四角</td></tr>
               <tr><td class="k"><strong>派遣したエージェント</strong></td><td><code>/</code> で分岐、レーンごとに 1 色</td><td>細い墨色の線。クリティカルパス上ではクリティカルパス色の太線</td><td>配線、すべて同じ色</td></tr>
               <tr><td class="k"><strong>実行中</strong></td><td><code>█</code> のカーソル</td><td>先端に塗りつぶしの点。クリティカルパス上では破線（暫定クリティカルパス）</td><td>先端の LED が点灯</td></tr>
-              <tr><td class="k"><strong>報告済み</strong></td><td><code>*</code> でマージ</td><td>イベントの円を指す矢印に 交回（返却）</td><td>金色のはんだ</td></tr>
-              <tr><td class="k"><strong>失敗</strong></td><td>色付きブロック上の <code>!</code></td><td>✕ に 中斷（中断）</td><td>赤い ✕ に 斷路（断線）</td></tr>
-              <tr><td class="k"><strong>停止</strong></td><td><code>x</code>、ラベルの前に <code>^C</code></td><td>平らな端の横棒に 停止</td><td>白抜きのパッドに 空焊（はんだ不良）</td></tr>
+              <tr><td class="k"><strong>報告済み</strong></td><td><code>*</code> でマージ</td><td>イベントの円を指す矢印に「返却」</td><td>金色のはんだ</td></tr>
+              <tr><td class="k"><strong>失敗</strong></td><td>色付きブロック上の <code>!</code></td><td>✕ に「中断（失敗）」</td><td>赤い ✕ に「断線（失敗）」</td></tr>
+              <tr><td class="k"><strong>停止</strong></td><td><code>x</code>、ラベルの前に <code>^C</code></td><td>平らな端の横棒に「停止」</td><td>白抜きのパッドに「はんだ不良（停止）」</td></tr>
               <tr><td class="k"><strong>タスク</strong></td><td>幹の上は <code>*</code>、一覧は <code>[x]</code>／<code>[&gt;]</code>／<code>[ ]</code></td><td>イベントの円。一覧は円の中に漢数字</td><td>四角いパッド、TP1、TP2… と番号付き</td></tr>
               <tr><td class="k"><strong>このテーマだけのもの</strong></td><td>帳票紙の送り穴とミシン目</td><td>フロート：バッチ全体を遅らせずに、あとどれだけ遅れてもよいか</td><td>裏面配線：交差する箇所は破線になり、両端にビア</td></tr>
             </tbody>
@@ -731,7 +730,7 @@ pre {
             <tr><td class="k"><strong>2c</strong> 孫エージェント</td><td>「テスト一覧の取りまとめ」からもう 1 本分かれ、幹ではなくそこにマージされる</td><td>結果は親エージェントに渡る</td></tr>
             <tr><td class="k"><strong>3</strong> 途中で停止</td><td>ブランチが途中で途切れ、マージの線がない</td><td>何も返さない＝マージを描かない</td></tr>
             <tr><td class="k"><strong>4</strong> メインセッションがまとめる</td><td>新しいブランチはなく、幹だけが動く</td><td>メインセッション自身が結果を統合する</td></tr>
-            <tr><td class="k"><strong>5</strong> 完了</td><td>ステータスバーに 全部完成（すべて完了）、公文テーマでは 結案（決裁完了）の印</td><td>すべてが 1 つの画面に残る</td></tr>
+            <tr><td class="k"><strong>5</strong> 完了</td><td>ステータスバーに「すべて完了」、公文テーマでは「決裁」の印</td><td>すべてが 1 つの画面に残る</td></tr>
           </tbody>
         </table>
       </div>
@@ -797,6 +796,7 @@ pre {
             <tr><td class="k"><code>/agent-flow off</code></td><td>一時停止：パネルを閉じて記録を止める。新しいセッションも一時停止のまま</td></tr>
             <tr><td class="k"><code>/agent-flow-theme [official|blueprint|standard|gitlog|pert|pcb]</code></td><td>テーマを切り替える。引数なしなら次のテーマへ</td></tr>
             <tr><td class="k"><code>/agent-flow-zoom [s|m|l|xl|+|-]</code></td><td>文字サイズを変える（投影時は <code>l</code> か <code>xl</code>）</td></tr>
+            <tr><td class="k"><code>/agent-flow-lang [zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]</code></td><td>パネルの言語を切り替える。<code>auto</code> で自動（Claude Code の <code>language</code> 設定、次にシステムの言語）に戻る</td></tr>
             <tr><td class="k"><code>/agent-flow-reset</code></td><td>記録したタスクとエージェントを消去する</td></tr>
           </tbody>
         </table>
@@ -941,7 +941,7 @@ pre {
   // Enlarged theme view: crop one cell out of the six-cell comparison image (each cell 1200×960)
   const dlg = document.getElementById('skin-view');
   if (!dlg || typeof dlg.showModal !== 'function') return;
-  const names = ['公文', '青焼き', '標準', 'git log 風', 'クリティカルパス', '回路基板'];
+  const names = ['公文', '青焼き', '標準 Git グラフ', 'git log 風', 'クリティカルパス', '回路基板'];
   const view = document.getElementById('skin-img');
   const nameEl = document.getElementById('skin-name');
   const countEl = document.getElementById('skin-count');

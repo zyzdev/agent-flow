@@ -4,9 +4,7 @@
 
 **Suivez en direct le travail multi-agents de Claude Code, dessiné comme un graphe de branches git.**
 
-> Les libellés du panneau sont en chinois traditionnel.
-
-![Le panneau Agent Flow en cours d'exécution : liste des tâches à gauche, graphe de branches avec 4 agents actifs en même temps au centre, résumés des rapports à droite](demo/screenshots/running.png)
+![Le panneau Agent Flow en cours d'exécution (thème Officiel) : « Points à traiter » à gauche, « Circuit de visa » au centre avec 4 agents actifs en même temps, « Avis de visa » à droite avec le premier rapport tamponné RAPPORTÉ](demo/screenshots/fr/running.png)
 
 ① Tâche en cours et progression ② Nombre d'agents actifs en même temps ③ Cercle en pointillés = cet agent est encore en cours ④ Ce que fait la session principale elle-même
 
@@ -14,9 +12,9 @@ La session principale forme le tronc : lancer un agent ouvre une branche, et son
 
 - **Qui fait quoi, d'un coup d'œil** : tâches, graphe de branches et rapports côte à côte, le plus récent toujours en haut.
 - **Animation en direct** : la branche se dessine au lancement de l'agent et reçoit un tampon en se fusionnant lors du rapport ; les branches arrêtées ou en échec ne sont pas fusionnées.
-- **Six thèmes** : Officiel (`official`, par défaut), Plan bleu (`blueprint`), Standard (`standard`), Git log (`gitlog`), Chemin critique (`pert`) et Circuit imprimé (`pcb`). Changez de thème avec `/agent-flow-theme`, par exemple `/agent-flow-theme blueprint` ; sans argument, il passe au suivant.
+- **Six thèmes** : Officiel (`official`, par défaut), Plan bleu (`blueprint`), Graphe Git standard (`standard`), Git log (`gitlog`), Chemin critique (`pert`) et Circuit imprimé (`pcb`). Changez de thème avec `/agent-flow-theme`, par exemple `/agent-flow-theme blueprint` ; sans argument, il passe au suivant.
 
-![La même exécution (5 tâches, 6 agents lancés) dans les six thèmes](demo/screenshots/themes-compare.png)
+![La même exécution terminée (« Tout est terminé », 5 tâches, 6 agents lancés) dans les six thèmes : Officiel, Plan bleu, Graphe Git standard en haut ; Git log, Chemin critique, Circuit imprimé en bas](demo/screenshots/fr/themes-compare.png)
 
 ## Démos et guides
 
@@ -50,6 +48,10 @@ Dans un terminal, le panneau ne se place à côté de la conversation que si les
 - Le Terminal de macOS s'ouvre par défaut avec seulement 80 colonnes : élargissez-le d'abord
 
 Détails et vérification : [docs/terminal.fr.md](docs/terminal.fr.md).
+
+### Langue du panneau
+
+Pour choisir la langue du panneau, tapez `/agent-flow-lang <code>` (codes : `zh-TW`, `en`, `es`, `fr`, `de`, `pt-BR`, `ja`, `ko`), par exemple `/agent-flow-lang fr`. Sinon, le panneau suit le réglage `language` de Claude Code, puis la langue du système ; si aucun des deux n'est lisible, il est en anglais. `/agent-flow-lang auto` revient au choix automatique (réglage de Claude Code, puis langue du système).
 
 ## Mise à jour
 
