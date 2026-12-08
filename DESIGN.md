@@ -384,6 +384,19 @@ Agent Flow 是常駐在 Claude Code 對話旁的一張純向量 SVG 面板，次
 
 **Character:** 公文會簽的標題、任務名、區塊標題與印文用明體，像簽呈；字元圖整張用等寬字，像終端機與連續報表紙；電路板只有絲印編號（U1、A1、TP1）與右上角專案名用等寬字；其餘文字與藍晒圖、標準、要徑圖全部用 PingFang TC。
 
+### 各語言的字型堆疊
+
+上面寫的是繁體中文。面板換語言時（`hooks/svg.ts` 的 `fontsOf`），字級與層級不變，只換字型堆疊；該語言自己的字型放第一位，不借別的語言的字形（日文不用繁中字型畫漢字）。
+
+| 語言 | 內文（Body） | 公文會簽標題（Display） | 等寬（字元圖） |
+|---|---|---|---|
+| zh-TW | 'PingFang TC'、'Noto Sans TC'、'Microsoft JhengHei'、system-ui | 'Songti TC'、'Noto Serif TC'、'PMingLiU'、再退回內文 | Menlo、'SF Mono'、ui-monospace、'PingFang TC' |
+| ja | 'Hiragino Sans'、'Hiragino Kaku Gothic ProN'、'Noto Sans JP'、'Yu Gothic'、system-ui | 'Hiragino Mincho ProN'、'Noto Serif JP'、'Yu Mincho'、再退回內文 | Menlo、'SF Mono'、ui-monospace、'Hiragino Sans' |
+| ko | 'Apple SD Gothic Neo'、'Noto Sans KR'、'Malgun Gothic'、system-ui | 'AppleMyungjo'、'Noto Serif KR'、'Batang'、再退回內文 | Menlo、'SF Mono'、ui-monospace、'Apple SD Gothic Neo' |
+| en、es、fr、de、pt-BR | system-ui、-apple-system、'Segoe UI'、'Helvetica Neue'、Arial | 'Iowan Old Style'、'Palatino'、Georgia、'Times New Roman' | Menlo、'SF Mono'、ui-monospace |
+
+介紹網頁（`demo/intro*.html`，不是面板）各語言自己的 `--serif`／`--sans`：zh-TW 同上表；ja 用 'Hiragino Mincho ProN'、'Noto Serif JP'、'Yu Mincho' 與 'Hiragino Sans'、'Noto Sans JP'、'Yu Gothic'；ko 用 'Noto Serif KR'、'AppleMyungjo' 與 'Apple SD Gothic Neo'、'Noto Sans KR'、'Malgun Gothic'；英文與歐洲語言的標題用網頁字型 'Noto Serif'（Google Fonts，700），退回 Georgia、'Songti TC'，內文 system-ui、-apple-system、'Segoe UI'、'PingFang TC'。等寬都是 Menlo、'SF Mono'、ui-monospace。
+
 ### Hierarchy
 - **Finale**（700, 30px, 行高 1.35）：全部完成時現況的結算標題，最多兩行。
 - **Headline**（700, 20px, 行高 1.35）：現況標題（「現在：任務名」），最多兩行。
