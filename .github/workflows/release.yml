@@ -1,0 +1,108 @@
+name: release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PLUGIN_NAME: agent-flow
+  CLAUDE_CODE_VERSION: "2.1.332"   # 固定版本；升級時 ci.yml 與 release.yml 一起改，先讓 PR 上的 ci 綠燈
+  CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Tag commit must be on main
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $GITHUB_REF_NAME points to a commit that is not on main"
+            exit 1
+          fi
+
+      - name: Versions in manifests must match the tag
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          plugin_v=$(jq -r '.version // empty' .claude-plugin/plugin.json)
+          entry_v=$(jq -r --arg n "$PLUGIN_NAME" '[.plugins[] | select(.name == $n) | .version // empty][0] // empty' .claude-plugin/marketplace.json)
+          meta_v=$(jq -r '.metadata.version // empty' .claude-plugin/marketplace.json)
+          echo "tag=$tag plugin.json=$plugin_v marketplace entry=${entry_v:-<none>} marketplace metadata=${meta_v:-<none>}"
+          fail=0
+          if [ "$plugin_v" != "$tag" ]; then
+            echo "::error file=.claude-plugin/plugin.json::version is '$plugin_v' but tag is '$tag'"
+            fail=1
+          fi
+          if [ -n "$entry_v" ] && [ "$entry_v" != "$tag" ]; then
+            echo "::error file=.claude-plugin/marketplace.json::plugins[$PLUGIN_NAME].version is '$entry_v' but tag is '$tag'"
+            fail=1
+          fi
+          if [ -n "$meta_v" ] && [ "$meta_v" != "$tag" ]; then
+            echo "::error file=.claude-plugin/marketplace.json::metadata.version is '$meta_v' but tag is '$tag'"
+            fail=1
+          fi
+          exit "$fail"
+
+      - name: Install Claude Code CLI
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_CODE_VERSION"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - run: claude --version
+
+      - name: Directory pre-submission checks
+        run: claude plugin validate . --profile directory   # 警告清完後再加 --strict
+
+      - name: Mod tests
+        run: claude plugin test .
+
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Commit list since previous tag
+        run: |
+          prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          {
+            if [ -n "$prev" ]; then
+              echo "## Commits since $prev"
+              git log --no-merges --pretty='- %s (%h)' "$prev..$GITHUB_REF_NAME"
+            else
+              echo "## Commits"
+              git log --no-merges --pretty='- %s (%h)' "$GITHUB_REF_NAME"
+            fi
+          } > notes.md
+          cat notes.md
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --verify-tag \
+            --title "Agent Flow $GITHUB_REF_NAME" \
+            --notes-file notes.md \
+            --generate-notes
+
+      # 官方目錄送審時把分支設成 release，目錄就只會看到通過檢查的 commit
+      - name: Fast-forward the release branch
+        run: git push origin "$GITHUB_SHA:refs/heads/release"

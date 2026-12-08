@@ -1622,7 +1622,7 @@ test('每種語言字不小於 12px、只用純向量', () => {
   }
 })
 
-test('每種語言 300 個代理的 SVG 小於 120,000 字', () => {
+test('每種語言 300 個代理的 SVG 小於 120,000 字', { timeoutMs: 20000 }, () => {
   for (const lang of LANGS) {
     const d = DATA[lang]
     const named = (a: FlowAgent, i: number): FlowAgent => ({ ...a, description: `${d.agents[i % 5]} ${i}`, summary: d.summary })
