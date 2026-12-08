@@ -59,11 +59,56 @@ export function esc(s: string): string {
 export const LATIN_EM = 0.56
 export const MONO_EM = 0.602
 
-function charEm(ch: string, latin = LATIN_EM): number {
-  return /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/.test(ch) ? 1 : latin
+/** 拉丁字的寬度（em）：一個固定值，或逐字查表 */
+export type Em = number | ((ch: string) => number)
+
+/**
+ * 歐文 sans（EU_BODY 字型堆疊，macOS 上即 system-ui）逐字寬（em）：Chrome 以面板用到的 12–19px、tabular-nums
+ * （面板的數字是等寬的）量得，取各字級的最大值。SF 在小字級字距較寬，所以不在大字級量。
+ * 固定 0.56 對空格、i、l、t、標點估太寬，對大寫、數字與 m、w 又估太窄
+ */
+const SANS_TABLE: Record<string, number> = {
+  '0': 0.63, '1': 0.63, '2': 0.63, '3': 0.63, '4': 0.63, '5': 0.63, '6': 0.63, '7': 0.63, '8': 0.63, '9': 0.63,
+  a: 0.56, b: 0.62, c: 0.56, d: 0.62, e: 0.58, f: 0.37, g: 0.61, h: 0.59, i: 0.25, j: 0.25, k: 0.55, l: 0.26, m: 0.88, n: 0.59, o: 0.6, p: 0.62, q: 0.61, r: 0.4, s: 0.52, t: 0.37, u: 0.59, v: 0.55, w: 0.78, x: 0.53, y: 0.55, z: 0.54,
+  A: 0.68, B: 0.66, C: 0.72, D: 0.73, E: 0.6, F: 0.58, G: 0.75, H: 0.75, I: 0.27, J: 0.54, K: 0.66, L: 0.57, M: 0.88, N: 0.75, O: 0.78, P: 0.64, Q: 0.78, R: 0.66, S: 0.64, T: 0.64, U: 0.74, V: 0.68, W: 0.97, X: 0.68, Y: 0.66, Z: 0.67,
+  ' ': 0.29, '·': 0.3, '.': 0.3, ',': 0.3, ':': 0.3, ';': 0.3, "'": 0.3, '!': 0.32, '-': 0.48, '(': 0.39, ')': 0.39, '/': 0.31, '…': 0.81, 'é': 0.58, 'è': 0.58, 'ê': 0.58,
+  'ë': 0.58, 'à': 0.56, 'â': 0.56, 'ä': 0.56, 'ô': 0.6, 'ö': 0.6, 'û': 0.59, 'ü': 0.59, 'ù': 0.59, 'ç': 0.56, 'ã': 0.56, 'õ': 0.6, 'ñ': 0.59, 'í': 0.25, 'ó': 0.6, 'ú': 0.59,
+  'á': 0.56, 'ß': 0.63, 'ø': 0.6, 'œ': 0.98, 'æ': 0.91, 'É': 0.6, 'È': 0.6, 'À': 0.68, 'Ä': 0.68, 'Ö': 0.78, 'Ü': 0.74, 'Ç': 0.72, '@': 0.92, '%': 0.93, '&': 0.72, '+': 0.63,
+  '=': 0.63, '?': 0.52, '"': 0.48, '_': 0.55, '<': 0.63, '>': 0.63, '×': 0.63,
+}
+/** 同上，粗體 */
+const SANS_BOLD_TABLE: Record<string, number> = {
+  '0': 0.68, '1': 0.68, '2': 0.68, '3': 0.68, '4': 0.68, '5': 0.68, '6': 0.68, '7': 0.68, '8': 0.68, '9': 0.68,
+  a: 0.59, b: 0.66, c: 0.59, d: 0.66, e: 0.61, f: 0.42, g: 0.65, h: 0.64, i: 0.29, j: 0.29, k: 0.61, l: 0.3, m: 0.94, n: 0.63, o: 0.62, p: 0.65, q: 0.65, r: 0.44, s: 0.56, t: 0.42, u: 0.63, v: 0.59, w: 0.85, x: 0.59, y: 0.6, z: 0.57,
+  A: 0.74, B: 0.7, C: 0.75, D: 0.75, E: 0.63, F: 0.6, G: 0.77, H: 0.79, I: 0.32, J: 0.61, K: 0.71, L: 0.6, M: 0.91, N: 0.77, O: 0.79, P: 0.68, Q: 0.79, R: 0.7, S: 0.68, T: 0.67, U: 0.77, V: 0.73, W: 1.01, X: 0.73, Y: 0.71, Z: 0.68,
+  ' ': 0.26, '·': 0.35, '.': 0.35, ',': 0.35, ':': 0.35, ';': 0.35, "'": 0.35, '!': 0.36, '-': 0.49, '(': 0.43, ')': 0.43, '/': 0.34, '…': 0.96, 'é': 0.61, 'è': 0.61, 'ê': 0.61,
+  'ë': 0.61, 'à': 0.59, 'â': 0.59, 'ä': 0.59, 'ô': 0.62, 'ö': 0.62, 'û': 0.63, 'ü': 0.63, 'ù': 0.63, 'ç': 0.59, 'ã': 0.59, 'õ': 0.62, 'ñ': 0.63, 'í': 0.29, 'ó': 0.62, 'ú': 0.63,
+  'á': 0.59, 'ß': 0.69, 'ø': 0.62, 'œ': 0.99, 'æ': 0.93, 'É': 0.63, 'È': 0.63, 'À': 0.74, 'Ä': 0.74, 'Ö': 0.79, 'Ü': 0.77, 'Ç': 0.75, '@': 0.93, '%': 1.04, '&': 0.75, '+': 0.68,
+  '=': 0.68, '?': 0.56, '"': 0.57, '_': 0.59, '<': 0.68, '>': 0.68, '×': 0.68,
+}
+/** 歐洲語言的 body 字（不是公文標題、不是等寬字）用這個量；表上沒有的字用 0.65 */
+export const SANS_EM = (ch: string): number => SANS_TABLE[ch] ?? 0.65
+/** 歐洲語言的粗體 body 字（角色名、進行中的任務、執行中的用時） */
+export const SANS_BOLD_EM = (ch: string): number => SANS_BOLD_TABLE[ch] ?? 0.7
+
+/** 歐文 serif（公文外觀的標題字 Iowan Old Style）逐字寬，量法同上 */
+const SERIF_TABLE: Record<string, number> = {
+  '0': 0.6, '1': 0.6, '2': 0.6, '3': 0.6, '4': 0.6, '5': 0.6, '6': 0.6, '7': 0.6, '8': 0.6, '9': 0.6,
+  a: 0.53, b: 0.6, c: 0.49, d: 0.61, e: 0.53, f: 0.34, g: 0.56, h: 0.63, i: 0.33, j: 0.3, k: 0.6, l: 0.32, m: 0.92, n: 0.63, o: 0.59, p: 0.61, q: 0.6, r: 0.45, s: 0.49, t: 0.4, u: 0.63, v: 0.54, w: 0.84, x: 0.58, y: 0.54, z: 0.51,
+  A: 0.81, B: 0.69, C: 0.73, D: 0.83, E: 0.68, F: 0.63, G: 0.8, H: 0.85, I: 0.39, J: 0.37, K: 0.77, L: 0.63, M: 0.95, N: 0.85, O: 0.84, P: 0.65, Q: 0.84, R: 0.76, S: 0.61, T: 0.72, U: 0.83, V: 0.77, W: 1.08, X: 0.74, Y: 0.7, Z: 0.74,
+  ' ': 0.3, '·': 0.3, '.': 0.3, ',': 0.3, ':': 0.3, ';': 0.3, "'": 0.18, '!': 0.34, '-': 0.38, '(': 0.46, ')': 0.46, '/': 0.48, '…': 1.0, 'é': 0.53, 'è': 0.53, 'ê': 0.53,
+  'ë': 0.53, 'à': 0.53, 'â': 0.53, 'ä': 0.53, 'ô': 0.59, 'ö': 0.59, 'û': 0.63, 'ü': 0.63, 'ù': 0.63, 'ç': 0.49, 'ã': 0.53, 'õ': 0.59, 'ñ': 0.63, 'í': 0.33, 'ó': 0.59, 'ú': 0.63,
+  'á': 0.53, 'ß': 0.65, 'ø': 0.59, 'œ': 0.92, 'æ': 0.81, 'É': 0.68, 'È': 0.68, 'À': 0.81, 'Ä': 0.81, 'Ö': 0.84, 'Ü': 0.83, 'Ç': 0.73, '@': 1.0, '%': 0.92, '&': 0.86, '+': 0.84,
+  '=': 0.84, '?': 0.49, '"': 0.34, '_': 0.5, '<': 0.84, '>': 0.84, '×': 0.84,
+}
+/** 歐洲語言、公文外觀的標題字（任務清單）用這個量；表上沒有的字用 0.7 */
+export const SERIF_EM = (ch: string): number => SERIF_TABLE[ch] ?? 0.7
+
+function charEm(ch: string, latin: Em = LATIN_EM): number {
+  return /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/.test(ch) ? 1 : typeof latin === 'number' ? latin : latin(ch)
 }
 
-export function textW(s: string, size: number, latin = LATIN_EM): number {
+export function textW(s: string, size: number, latin: Em = LATIN_EM): number {
   let w = 0
   for (const ch of s) w += charEm(ch, latin)
   return w * size
@@ -78,17 +123,19 @@ export const startsWithDigit = (s: string): boolean => /^\p{Nd}/u.test(s)
 
 /**
  * 「角色 · 說明」放進 px 寬：說明至少留幾個字，否則拿掉說明、只截角色名；
- * 連角色名的第一個字都放不下就不寫（只剩一個刪節號沒有意義，還會壓到右邊的用時）。bold 是角色名粗體的加寬比例
+ * 連角色名的第一個字都放不下就不寫（只剩一個刪節號沒有意義，還會壓到右邊的用時）。
+ * bold 是角色名（粗體）的量法：加寬比例，或另一張逐字寬
  */
-export function roleAndDesc(role: string, desc: string, px: number, size: number, latin = LATIN_EM, bold = 1): { role: string; desc: string } {
-  const roleW = textW(`${role} · `, size, latin) * bold
+export function roleAndDesc(role: string, desc: string, px: number, size: number, latin: Em = LATIN_EM, bold: number | ((ch: string) => number) = 1): { role: string; desc: string } {
+  const rw = (s: string) => (typeof bold === 'number' ? textW(s, size, latin) * bold : textW(s, size, bold))
+  const roleW = rw(role) + textW(' · ', size, latin)
   const descW = textW(desc.replace(/\s+/g, ' ').trim(), size, latin)
   if (roleW + Math.min(descW, textW('Revie…', size, latin)) <= px) return { role, desc: clip(desc, px - roleW, size, latin) }
-  const r = clip(role, px / bold, size, latin)
+  const r = typeof bold === 'number' ? clip(role, px / bold, size, latin) : clip(role, px, size, bold)
   return { role: r === '…' ? '' : r, desc: '' }
 }
 
-export function clip(text: string, px: number, size: number, latin = LATIN_EM): string {
+export function clip(text: string, px: number, size: number, latin: Em = LATIN_EM): string {
   const max = px / size
   let w = 0
   let out = ''
@@ -96,7 +143,7 @@ export function clip(text: string, px: number, size: number, latin = LATIN_EM): 
   if (textW(flat, 1, latin) <= max) return flat
   for (const ch of flat) {
     const cw = charEm(ch, latin)
-    if (w + cw > max - 0.6) return `${out}…`
+    if (w + cw > max - (typeof latin === 'number' ? 0.6 : latin('…'))) return `${out}…`
     w += cw
     out += ch
   }
@@ -116,7 +163,7 @@ function wordKind(ch: string): 'latin' | 'hangul' | undefined {
   return /[\p{L}\p{N}_.\-/]/u.test(ch) && charEm(ch) < 1 ? 'latin' : undefined
 }
 
-export function wrapLines(text: string, px: number, size: number, maxLines: number, latin = LATIN_EM): string[] {
+export function wrapLines(text: string, px: number, size: number, maxLines: number, latin: Em = LATIN_EM): string[] {
   const max = px / size
   const lines: string[] = []
   let line = ''

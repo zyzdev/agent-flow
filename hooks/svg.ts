@@ -4,7 +4,8 @@
 // 用負的 animation-delay 接上每 2 秒的重畫，過了時效就畫最終狀態，閒置時整張靜止。純向量。
 import type { AgentStatus, FlowAgent, Lang, Task, TaskStatus, Theme } from '../types'
 
-import { LATIN_EM, MONO_EM, buildFlow, buildGraph, clip, elapsed, esc, foldNote, headline, mainLabel, roleAndDesc, roleLegend, roleName, startsWithDigit, taskTitle, textW, wrapLines } from './graph'
+import type { Em } from './graph'
+import { LATIN_EM, MONO_EM, buildFlow, buildGraph, clip, elapsed, esc, foldNote, headline, mainLabel, roleAndDesc, roleLegend, roleName, SANS_BOLD_EM, SANS_EM, SERIF_EM, startsWithDigit, taskTitle, textW, wrapLines } from './graph'
 import type { Branch, Flow, Graph, Headline, View } from './graph'
 import { gitLines } from './gitlog'
 import type { GitLine } from './gitlog'
@@ -144,6 +145,12 @@ const monoW = (s: string, size: number) => [...s].length * 0.602 * size
 const mixW = (s: string, size: number) => textW(s, size, MONO_EM)
 /** 量字用的英數字寬：字元圖整張是等寬字 */
 const em = (t: Theme) => (t === 'gitlog' ? MONO_EM : LATIN_EM)
+/** 歐洲語言的 body 字（sans）用實測的逐字寬量；其他語言、Git log 同 em */
+const bodyEm = (t: Theme, lang?: Lang): Em => (t === 'gitlog' ? MONO_EM : fontsOf(lang) === FONTS.eu ? SANS_EM : LATIN_EM)
+/** 同上，粗體 */
+const boldEm = (t: Theme, lang?: Lang): Em => (t === 'gitlog' ? MONO_EM : fontsOf(lang) === FONTS.eu ? SANS_BOLD_EM : LATIN_EM)
+/** 任務清單的字（進行中是粗體）：公文外觀在歐洲語言是 serif（Iowan Old Style），用另一張逐字寬表 */
+const headEm = (t: Theme, lang?: Lang): Em => (t === 'official' && fontsOf(lang) === FONTS.eu ? SERIF_EM : boldEm(t, lang))
 /** 只跳脫 XML 必要字元：字元圖要畫出反斜線（esc 會把它換成空白） */
 const raw = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 /** 電路板的絲印編號：代理依派出先後 A1、A2…（同時間依陣列順序） */
@@ -607,6 +614,28 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
   const SP = t === 'official' ? 34 : 30
   const EN = t === 'official' ? 34 : 28
 
+  // 派出列：歐洲語言是 sans，逐字量寬（一律 0.56 的估計會把說明截得太短）；固定估計時角色名粗體約寬 7%
+  const LE = bodyEm(t, v.lang)
+  const BOLD = LE === SANS_EM ? SANS_BOLD_EM : 1.07
+  /** 派出列的版面：用時寫在最右；電路板的元件編號（A1）連自己都放不下時不畫；角色名與說明擠剩下的寬 */
+  const spawnFit = (a: FlowAgent, tx: number, cy: number, time: string) => {
+    // 用時（執行中是粗體）與左邊的字之間：逐字量得準時留 8，固定估計時留 12
+    const tw = textW(time, 12, LE === SANS_EM ? SANS_BOLD_EM : LE) + (LE === SANS_EM ? 8 : 12)
+    const t0 = tag(a, tx, cy)
+    const id = t0.w <= right - tx - tw ? t0 : { body: '', w: 0 }
+    return { id, fit: roleAndDesc(roleName(a.type, v.lang), a.description, right - tx - id.w - tw, 13, LE, BOLD) }
+  }
+  // 有任何一列執行中的代理因為「執行中」幾個字讓說明被截短，整張圖執行中的用時都只寫時間
+  // （「執行中」已由虛線圈與粗體用時表示；各列寫法一致，不會有的有、有的沒有）
+  const bareRun = g.rows.some(row => {
+    if (row.kind !== 'spawn' || row.agent.status !== 'running') return false
+    const b = g.byId.get(row.agent.id)
+    if (!b) return false
+    const tx = LX + Math.min(b.depth - 1, 3) * 14
+    const bare = agentTime(row.agent, v.now)
+    const worded = spawnFit(row.agent, tx, 0, GW.agentRunning(bare)).fit.desc
+    return worded !== row.agent.description.replace(/\s+/g, ' ').trim() && spawnFit(row.agent, tx, 0, bare).fit.desc.length > worded.length
+  })
   const lag = staggers(g, v.now)
   /** 過孔：頂層與底層之間的圓圈 */
   const via = (x: number, y: number) => `<circle cx="${n(x)}" cy="${n(y)}" r="5.5" class="f-bg s-l0" stroke-width="3"/>`
@@ -723,7 +752,7 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
       ys.set(r, cy)
       const role2 = roleOf(a)
       const slack = cr?.slack.get(a.id)
-      const base = a.status === 'running' ? GW.agentRunning(agentTime(a, v.now)) : agentTime(a, v.now)
+      const base = a.status === 'running' && !bareRun ? GW.agentRunning(agentTime(a, v.now)) : agentTime(a, v.now)
       // 要徑圖：用時後面註明要徑、暫定要徑、浮時、中斷或停止
       const noted = !pert
         ? base
@@ -737,13 +766,10 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
                 ? `${base} · ${W.end.pert[a.status]}`
                 : base
       // 描述優先：整句放不下時拿掉註記（要徑仍靠顏色與線型分出）
-      const time = noted !== base && textW(`${role} · ${a.description}`, 13) + textW(noted, 12) + 12 > right - tx ? base : noted
+      const time = noted !== base && textW(`${role} · ${a.description}`, 13, LE) + textW(noted, 12, BOLD === SANS_BOLD_EM ? SANS_BOLD_EM : LE) + 12 > right - tx ? base : noted
       if (pert) nodes.push({ x: lx(b.from), y: cy, crit: !!role2 || critLane(b.from, r), how: age !== undefined ? once('pop', 0.4, age, lg) : '' })
-      const tw = textW(time, 12) + 12
-      // 電路板的元件編號（A1）連自己都放不下時不畫，免得壓到用時（最窄的面板、很深的巢狀）
-      const id = ((t0 = tag(a, tx, cy)) => (t0.w <= right - tx - tw ? t0 : { body: '', w: 0 }))()
-      // 角色名（外掛的代理類型可能很長）也不能壓到右邊的用時：說明放不下幾個字就拿掉、截短角色名；角色名粗體約寬 7%
-      const fit = roleAndDesc(role, a.description, right - tx - id.w - tw, 13, LATIN_EM, 1.07)
+      // 角色名（外掛的代理類型可能很長）也不能壓到右邊的用時：說明放不下幾個字就拿掉、截短角色名
+      const { id, fit } = spawnFit(a, tx, cy, time)
       const label = `${id.body}${fit.role ? `<text x="${n(tx + id.w)}" y="${n(cy + 4.5)}" class="f-ink" font-size="13"><tspan font-weight="700">${esc(fit.role)}</tspan>${fit.desc ? `<tspan class="f-ink2"> · </tspan>${esc(fit.desc)}` : ''}</text>` : ''}`
       const timeTxt = pert && role2
         ? txt(right, cy + 4.5, time, 'f-mark', 12, 700, 'text-anchor="end"')
@@ -1058,7 +1084,7 @@ function tasksBlock(v: View, t: Theme, w: number, cols: number): Part {
     stops.push(y0)
     const num = t === 'official' ? W.listNumber(i) : t === 'pcb' ? `TP${i + 1}` : `${i + 1}`
     const nw = t === 'official' ? textW(num, 14) : t === 'pcb' ? monoW(num, 12) + 8 : t === 'pert' ? 6 : t === 'gitlog' ? monoW(num, 14) + 34 + 8 - 22 : 20
-    const ls = wrapLines(task.subject, cw - 24 - nw, 14, 2, em(t))
+    const ls = wrapLines(task.subject, cw - 24 - nw, 14, 2, headEm(t, v.lang))
     const cls = task.status === 'in_progress' ? 'f-ink' : 'f-ink2'
     const weight = task.status === 'in_progress' ? 700 : 400
     if (t === 'gitlog') {
@@ -1109,10 +1135,11 @@ function resultsBlock(f: Flow, v: View, t: Theme, w: number, maxItems: number): 
     if (id) out.push(txt(24, y + 14, id, 'f-ink2', 12, 700, mono(v.lang)))
     const lx = ch ? ch.w + 10 : t === 'pert' ? 0 : t === 'gitlog' ? 34 : 24 + (id ? monoW(id, 12) + 7 : 0)
     const time = agentTime(a, v.now)
-    const tw = textW(time, 12, em(t)) + 10
-    const role = roleName(a.type, v.lang)
-    const roleW = textW(`${role} · `, 13, em(t))
-    out.push(`<text x="${lx}" y="${n(y + 14)}" class="f-ink" font-size="13"><tspan font-weight="700">${esc(role)}</tspan><tspan class="f-ink2"> · </tspan>${esc(clip(a.description, w - lx - roleW - tw, 13, em(t)))}</text>`)
+    const E = bodyEm(t, v.lang)
+    const tw = textW(time, 12, E) + 10
+    // 角色名太長（外掛的代理類型）也不壓到用時：說明放不下幾個字就拿掉、截短角色名
+    const fit = roleAndDesc(roleName(a.type, v.lang), a.description, w - lx - tw, 13, E, E === SANS_EM ? SANS_BOLD_EM : 1)
+    if (fit.role) out.push(`<text x="${lx}" y="${n(y + 14)}" class="f-ink" font-size="13"><tspan font-weight="700">${esc(fit.role)}</tspan>${fit.desc ? `<tspan class="f-ink2"> · </tspan>${esc(fit.desc)}` : ''}</text>`)
     const onPath = !!cr && (cr.crit.has(a.id) || cr.tentative.has(a.id))
     out.push(txt(w, y + 14, time, onPath ? 'f-mark' : 'f-ink2', 12, onPath ? 700 : 400, 'text-anchor="end"'))
     y += grid ? 20 : 22
@@ -1120,7 +1147,7 @@ function resultsBlock(f: Flow, v: View, t: Theme, w: number, maxItems: number): 
     const lead = t === 'pert' && a.status !== 'completed' ? (a.status === 'failed' ? W.results.pertFailed : W.results.pertStopped) : ''
     const why = a.summary || lead ? `${lead}${a.summary ?? ''}` : ''
     if (why) {
-      const ls = wrapLines(why, w - lx, 12, a.status === 'completed' ? 3 : 2, em(t))
+      const ls = wrapLines(why, w - lx, 12, a.status === 'completed' ? 3 : 2, bodyEm(t, v.lang))
       const cls = a.status === 'failed' ? 'f-fail' : a.status === 'stopped' ? 'f-stop' : 'f-ink2'
       const body = ls.map((l, k) => txt(lx, y + (grid ? 14 + k * 20 : 12 + k * 17), l, cls, 12)).join('')
       const age = ageOf(v.now, a.endedAt)

@@ -25,7 +25,7 @@ registerHooks({
 const { CAPTIONS, SHOTS, SIZE, demoView } = await import('./scenes.ts')
 const { PALETTES, THEMES, dashboardSvg, fitDashboard } = await import('../../hooks/svg.ts')
 const { LANGS, words } = await import('../../hooks/i18n/index.ts')
-const { textW } = await import('../../hooks/graph.ts')
+const { SANS_BOLD_EM, textW } = await import('../../hooks/graph.ts')
 
 type Lang = (typeof LANGS)[number]
 type ShotName = (typeof SHOTS)[number]
@@ -66,6 +66,8 @@ function panel(v: View, w: number, h: number): string {
 
 /** 橫線（區塊之間的格線）的 y，設計座標 */
 const ruleYs = (svg: string) => [...svg.matchAll(/<path d="M[\d.]+ ([\d.]+) H[\d.]+"[^>]*class="s-rule"/g)].map(m => Number(m[1]))
+/** 直線（欄與欄之間的格線）的 x，由左到右，設計座標 */
+const ruleXs = (svg: string) => [...svg.matchAll(/<path d="M([\d.]+) [\d.]+ V[\d.]+"[^>]*class="s-rule"/g)].map(m => Number(m[1])).sort((a, b) => a - b)
 
 const page = (w: number, h: number, body: string, bg = 'var(--bg, #181715)', script = '') => `<!doctype html>
 <html><head><meta charset="utf-8"><style>
@@ -176,7 +178,8 @@ function annotate(cfg: { kind: string; mainName: string; labels: string[]; view:
     const beside = (n: number, el: Element, right = false) => {
       const r = R(el)
       // 印蓋在主幹上（方印）就標在左邊，蓋在文字欄（橫式印）就標在右邊
-      if (!right && r.left + r.width / 2 < trunkX + 80) dot(n, r.left - 16, r.top + 4)
+      // 左邊離那一格的左框太近（標註會被裁掉）就改標在右邊
+      if (!right && r.left + r.width / 2 < trunkX + 80 && r.left - 16 - 14 >= v1 + 2) dot(n, r.left - 16, r.top + 4)
       else dot(n, r.right + 20, r.top + r.height / 2)
     }
     const mr = R(mainText())
@@ -196,7 +199,8 @@ function annotate(cfg: { kind: string; mainName: string; labels: string[]; view:
     const stop = fromTrunk.find(f => /\bs-stop\b/.test(f.getAttribute('class') ?? ''))!
     beside(7, stampAt(endY(stop)), true)
     // 只留分支圖那一格：其他地方蓋上底色，再把那一格縮放到整個畫面
-    const [x1, y1, x2, y2] = [v1, h1, v2, h2]
+    // 那一格連同框線（線寬約 1px）貼齊畫面四邊
+    const [x1, y1, x2, y2] = [v1 - 1, h1 - 1, v2 + 1, h2 + 1]
     for (const [x, y, w, h] of [
       [0, 0, sb.width, y1],
       [0, y2, sb.width, sb.height - y2],
@@ -210,10 +214,10 @@ function annotate(cfg: { kind: string; mainName: string; labels: string[]; view:
     svg.style.position = 'relative'
     svg.style.zIndex = '-2'
     const [vw, vh] = cfg.view
-    const k = Math.min(vw / (x2 - x1 + 40), vh / (y2 - y1 + 8))
-    const ox = (vw - (x2 - x1) * k) / 2 - x1 * k
-    const oy = (vh - (y2 - y1) * k) / 2 - y1 * k
-    stage.style.transform = `translate(${ox}px, ${oy}px) scale(${k})`
+    // 面板寬高已選成讓這一格的長寬比等於畫面（誤差 < 1%），剩下的差距用兩軸各自的縮放吸收
+    const kx = vw / (x2 - x1)
+    const ky = vh / (y2 - y1)
+    stage.style.transform = `translate(${-x1 * kx}px, ${-y1 * ky}px) scale(${kx}, ${ky})`
   }
 }
 
@@ -235,23 +239,65 @@ function build(lang: Lang, shot: ShotName): Built {
   if (shot === 'blocks') return { html: page(w, h, stage(panel(done('official'), w, h)), undefined, cfg('blocks')), css: [w, h] }
   if (shot === 'running') return { html: page(w, h, stage(panel(demoView(lang, 'running', 'official'), w, h)), undefined, cfg('running')), css: [w, h] }
   if (shot === 'how-to-read') {
-    // 先照寬版排好整張，再在頁面裡把分支圖那一格縮放到 557 × 702
-    return { html: page(w, h, stage(panel(done('official'), 1200, 920), 1200), undefined, cfg('how-to-read', [w, h])), css: [w, h] }
+    // 分支圖那一格（含框線）要剛好填滿 557 × 702：找一組面板寬高，讓整張不必裁切（分支圖整段畫得出來），
+    // 而且那一格的長寬比等於 557:702。高度越高格子越瘦，寬度越寬格子越胖
+    const v = done('official')
+    const want = w / h
+    const cell = (W: number, H: number) => {
+      const f = fitDashboard(v, W, H, 1)
+      if (f.crops.length) return undefined
+      const hs = ruleYs(f.source)
+      const vs = ruleXs(f.source)
+      return (vs[1]! - vs[0]!) / (hs[hs.length - 1]! - hs[0]!)
+    }
+    let best: [number, number, number] = [1200, 920, Infinity]
+    for (let W = 1200; W <= 1600 && best[2] > 0.002; W += 20) {
+      // 整張放得下的最矮高度
+      let lo = 500
+      let hi = 2400
+      while (hi - lo > 2) {
+        const mid = (lo + hi) / 2
+        if (cell(W, mid) === undefined) lo = mid
+        else hi = mid
+      }
+      if ((cell(W, hi) ?? 0) < want) continue
+      // 再往高找長寬比剛好的那個高度
+      let a = hi
+      let b = 2400
+      for (let i = 0; i < 30; i++) {
+        const mid = (a + b) / 2
+        if ((cell(W, mid) ?? 0) > want) a = mid
+        else b = mid
+      }
+      const err = Math.abs((cell(W, a) ?? 0) / want - 1)
+      if (err < best[2]) best = [W, a, err]
+    }
+    if (best[2] > 0.01) throw new Error(`how-to-read: no panel size gives a ${w}:${h} graph cell (best ${best.join(', ')})`)
+    const [W, H] = best
+    return { html: page(w, h, stage(panel(v, W, H), W), undefined, cfg('how-to-read', [w, h])), css: [w, h] }
   }
   if (shot === 'layouts-compare') {
     const v = done('official')
     const cols = ([[1100, 'wide'], [760, 'mid'], [400, 'narrow']] as const).map(([W, layout]) => dashboardSvg(v, W, layout))
     const caps = CAPTIONS[lang].layouts
-    // 標題可能換行：依估出的行數留高度，再算面板縮放（兩者互相影響，算幾次就穩定）
+    // 標題分兩行：冒號前是名稱與寬度範圍，冒號後是內容；每行不換行（「(< 620px)」不會被拆開）。
+    // 三欄同一個字級：取讓最長那行放進欄寬的大小（上限 19px），三欄的標題一樣高
+    const split = caps.map(c => {
+      const m = /^(.*?[:：])\s*(.+)$/.exec(c)
+      return m ? [m[1]!, m[2]!] : [c]
+    })
+    const rows = Math.max(...split.map(l => l.length))
     let k = 0.54
+    let size = 19
     let capH = 0
     for (let i = 0; i < 4; i++) {
-      const lines = Math.max(...cols.map((c, j) => Math.ceil(textW(caps[j]!, 19, 0.62) / (c.w * k))))
-      capH = lines * 24 + 12
+      size = Math.min(19, ...split.flatMap((l, j) => l.map(line => (cols[j]!.w * k) / textW(line, 1, SANS_BOLD_EM))))
+      capH = Math.ceil(rows * size * 1.25) + 10
       k = Math.min(0.54, (h - capH - 22) / Math.max(...cols.map(c => c.h)), (w - 40 - 2 * 36) / cols.reduce((s, c) => s + c.w, 0))
     }
+    size = Math.floor(size * 10) / 10
     const body = `<div style="display:flex;gap:36px;padding:12px 20px 0;align-items:flex-start;justify-content:center">${cols
-      .map((c, i) => `<div style="width:${c.w * k}px"><div style="height:${capH}px;width:${c.w * k}px;display:flex;align-items:flex-end;padding-bottom:10px;box-sizing:border-box;font:700 19px/1.25 -apple-system,'PingFang TC','Hiragino Sans','Apple SD Gothic Neo',sans-serif;color:#ede6d6">${caps[i]}</div><img src="${dataUri(c.source)}" style="display:block;width:${c.w * k}px;height:${c.h * k}px"></div>`)
+      .map((c, i) => `<div style="width:${c.w * k}px"><div style="height:${capH}px;width:${c.w * k}px;padding-bottom:10px;box-sizing:border-box;white-space:nowrap;font:700 ${size}px/1.25 -apple-system,'PingFang TC','Hiragino Sans','Apple SD Gothic Neo',sans-serif;color:#ede6d6">${split[i]!.map(l => l.replace(/&/g, '&amp;').replace(/</g, '&lt;')).join('<br>')}</div><img src="${dataUri(c.source)}" style="display:block;width:${c.w * k}px;height:${c.h * k}px"></div>`)
       .join('')}</div>`
     return { html: page(w, h, body, '#181715', plain), css: [w, h] }
   }

@@ -395,6 +395,8 @@ Agent Flow 是常駐在 Claude Code 對話旁的一張純向量 SVG 面板，次
 | ko | 'Apple SD Gothic Neo'、'Noto Sans KR'、'Malgun Gothic'、system-ui | 'AppleMyungjo'、'Noto Serif KR'、'Batang'、再退回內文 | Menlo、'SF Mono'、ui-monospace、'Apple SD Gothic Neo' |
 | en、es、fr、de、pt-BR | system-ui、-apple-system、'Segoe UI'、'Helvetica Neue'、Arial | 'Iowan Old Style'、'Palatino'、Georgia、'Times New Roman' | Menlo、'SF Mono'、ui-monospace |
 
+字寬：版面用估計的字寬決定截短與換行。中文、日文、韓文的拉丁字一律 0.56 em；歐洲語言在分支圖的代理列、任務清單與回報欄改用逐字寬表（`hooks/graph.ts` 的 `SANS_EM`、`SANS_BOLD_EM`、`SERIF_EM`，在 macOS 的 Chrome 以 12–19px、等寬數字實測，取各字級的最大值），因為一律 0.56 em 會把空格、i、l 估得太寬，說明被截得太短。
+
 介紹網頁（`demo/intro*.html`，不是面板）各語言自己的 `--serif`／`--sans`：zh-TW 同上表；ja 用 'Hiragino Mincho ProN'、'Noto Serif JP'、'Yu Mincho' 與 'Hiragino Sans'、'Noto Sans JP'、'Yu Gothic'；ko 用 'Noto Serif KR'、'AppleMyungjo' 與 'Apple SD Gothic Neo'、'Noto Sans KR'、'Malgun Gothic'；英文與歐洲語言的標題用網頁字型 'Noto Serif'（Google Fonts，700），退回 Georgia、'Songti TC'，內文 system-ui、-apple-system、'Segoe UI'、'PingFang TC'。等寬都是 Menlo、'SF Mono'、ui-monospace。
 
 ### Hierarchy

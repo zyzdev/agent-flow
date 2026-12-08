@@ -2,13 +2,15 @@ import { expect, test } from 'claude-code/testing'
 
 import type { FlowAgent, Lang, Task, Theme, Zoom } from '../types'
 
-import { buildGraph, textGraph, textW, wrapLines } from './graph'
+import { SANS_BOLD_EM, SANS_EM, SERIF_EM, buildGraph, textGraph, textW, wrapLines } from './graph'
+import type { Em } from './graph'
 import { criticalOf } from './pert'
 import { gitLines, gitText } from './gitlog'
 import { BAR_EM, PALETTES, THEMES, altText, barBox, chip, fitDashboard, fontsOf, stamp } from './svg'
 import { LEGEND, TERM, cellStyle, colsOf, laneColor, runsOf, toneStyle, wrapCols } from './term'
 import type { View } from './graph'
 import { LANGS, LANG_NAME, langOfLocale, langOfSetting, words } from './i18n'
+import { demoView } from '../demo/scripts/scenes'
 import { SWITCH_NAMES, THEME_NAMES, ZOOM_NAMES, nextTheme, nextZoom } from './register'
 
 const PANE = {
@@ -1634,7 +1636,8 @@ test('每種語言 300 個代理的 SVG 小於 120,000 字', () => {
 })
 
 /** 估出 SVG 每段文字的左右邊界（累加巢狀 translate；旋轉的印不計） */
-const textBoxes = (svg: string, latin: number): { text: string; left: number; right: number }[] => {
+/** latin 為 'eu' 時照每段文字的字型量：公文標題 serif、等寬字、其他 sans（歐洲語言的實測逐字寬） */
+const textBoxes = (svg: string, latin: Em | 'eu'): { text: string; left: number; right: number }[] => {
   const unesc = (s: string) => s.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
   const out: { text: string; left: number; right: number }[] = []
   const stack: number[] = []
@@ -1654,7 +1657,26 @@ const textBoxes = (svg: string, latin: number): { text: string; left: number; ri
     const size = Number(attrs.match(/font-size="([\d.]+)"/)?.[1] ?? 13)
     const anchor = attrs.match(/text-anchor="(\w+)"/)?.[1] ?? 'start'
     const text = unesc(m[3] ?? '')
-    const w = textW(text, size, latin)
+    // 'eu'：逐段（tspan）照字型與字重量，粗體的角色名、一般字重的說明各用各的表
+    const segW = (body: string, attrs2: string): number => {
+      const bold = /font-weight="700"/.test(attrs2)
+      const em = /Iowan/.test(attrs2) ? SERIF_EM : /Menlo/.test(attrs2) ? 0.602 : bold ? SANS_BOLD_EM : SANS_EM
+      return textW(unesc(body), size, em)
+    }
+    let w = 0
+    if (latin !== 'eu') w = textW(text, size, latin)
+    else {
+      const inner = m[3] ?? ''
+      const font = attrs.match(/font-family="[^"]*"/)?.[0] ?? ''
+      const weight = attrs.match(/font-weight="\d+"/)?.[0] ?? ''
+      let rest = inner
+      for (const t of inner.matchAll(/<tspan\b([^>]*)>([^<]*)<\/tspan>/g)) {
+        const tw = t[1]!.match(/font-weight="\d+"/)?.[0] ?? weight
+        w += segW(t[2]!, `${font} ${tw}`)
+        rest = rest.replace(t[0], '')
+      }
+      w += segW(rest, `${font} ${weight}`)
+    }
     const left = dx + x - (anchor === 'middle' ? w / 2 : anchor === 'end' ? w : 0)
     out.push({ text, left, right: left + w })
   }
@@ -1669,7 +1691,7 @@ test('文字估算不超出畫布：8 種語言 × 6 套外觀 × 3 種寬度', 
         for (const w of [400, 800, 1200]) {
           const s = fitDashboard({ ...v, theme }, w, 900, 1).source
           const width = Number(s.match(/viewBox="0 0 ([\d.]+)/)?.[1])
-          const over = textBoxes(s, theme === 'gitlog' ? 0.602 : 0.56).filter(b => b.left < -1 || b.right > width + 1)
+          const over = textBoxes(s, theme === 'gitlog' ? 0.602 : ['zh-TW', 'ja', 'ko'].includes(lang) ? 0.56 : 'eu').filter(b => b.left < -1 || b.right > width + 1)
           for (const b of over) bad.push(`${lang} ${theme} ${w}: ${b.text} [${Math.round(b.left)}, ${Math.round(b.right)}] / ${width}`)
         }
       }
@@ -1739,7 +1761,8 @@ test('派出列：角色名太長（外掛代理類型）時截短，不壓到�
           const s = full.slice(full.indexOf('data-part="graph"'), full.indexOf('data-part="graph-end"'))
           const rows = new Map<string, { text: string; left: number; right: number }[]>()
           for (const m of s.matchAll(/<text\b[^>]*\by="([-\d.]+)"[^>]*>[\s\S]*?<\/text>/g)) {
-            const box = textBoxes(m[0], theme === 'gitlog' ? 0.602 : 0.56)[0]
+            // 量字跟畫面一樣：Git log 是等寬字，歐洲語言的 body 字用實測的逐字寬
+            const box = textBoxes(m[0], theme === 'gitlog' ? 0.602 : ['zh-TW', 'ja', 'ko'].includes(lang) ? 0.56 : 'eu')[0]
             if (box) rows.set(m[1], [...(rows.get(m[1]) ?? []), box])
           }
           for (const [y, boxes] of rows) {
@@ -1766,6 +1789,22 @@ test('派出列：角色名太長（外掛代理類型）時截短，不壓到�
   expect(seen).toBeGreaterThan(300)
   // 寬的時候角色名與說明都在
   expect(withDesc).toBeGreaterThan(0)
+})
+
+test('歐洲語言的 running 截圖：分支圖上四個執行中的代理看得出是哪個（分析 graph.ts、svg.ts 的說明完整）', () => {
+  const bad: string[] = []
+  for (const lang of ['en', 'es', 'fr', 'de', 'pt-BR'] as const) {
+    for (const theme of ['official', 'blueprint', 'standard'] as const) {
+      const v = demoView(lang, 'running', theme)
+      const full = fitDashboard(v, 1200, 920, 1).source
+      const s = full.slice(full.indexOf('data-part="graph"'), full.indexOf('data-part="graph-end"'))
+      for (const a of v.agents.filter(x => x.status === 'running' && /\.ts$/.test(x.description))) if (!s.includes(`</tspan>${a.description}</text>`)) bad.push(`${lang} ${theme}: ${a.description}`)
+      // 執行中的用時寫法整張一致：都寫「執行中」或都只寫時間
+      const runRows = [...s.matchAll(/class="f-run"[^>]*text-anchor="end">([^<]*)<\/text>/g)].map(m => m[1]).filter(x => !x.startsWith(words(lang).graph.taskDoing('').trim()))
+      if (new Set(runRows.map(x => /^\d/.test(x))).size > 1) bad.push(`${lang} ${theme}: mixed ${runRows.join(' | ')}`)
+    }
+  }
+  expect(bad).toEqual([])
 })
 
 test('任務名以數字開頭時，編號與標題之間加該語言的分隔，各外觀、終端機文字版與替代文字一致', () => {
