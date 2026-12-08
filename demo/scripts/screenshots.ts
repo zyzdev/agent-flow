@@ -1,6 +1,6 @@
 // 產生 demo/screenshots/<lang>/*.png：8 種語言 × 9 張。
 // 用法：node demo/scripts/screenshots.ts [--lang ja,ko] [--only running,blocks]
-// 需要 macOS 上的 Google Chrome（或用環境變數 CHROME 指定執行檔）與 Node ≥ 22.18。
+// 需要 macOS 上的 Google Chrome（或用環境變數 CHROME_PATH 指定執行檔）與 Node ≥ 22.18。
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
@@ -281,8 +281,8 @@ function build(lang: Lang, shot: ShotName): Built {
 
 // ---------- Chrome（CDP） ----------
 
-const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-if (!existsSync(CHROME)) throw new Error(`Google Chrome not found at ${CHROME} (set CHROME to its path)`)
+const CHROME = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+if (!existsSync(CHROME)) throw new Error(`Google Chrome not found at ${CHROME} (set CHROME_PATH to its path)`)
 const tmp = mkdtempSync(join(tmpdir(), 'agent-flow-shots-'))
 const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${join(tmp, 'profile')}`, '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--disable-gpu', 'about:blank'], { stdio: 'ignore' })
 

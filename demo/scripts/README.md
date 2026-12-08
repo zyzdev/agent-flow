@@ -4,7 +4,7 @@
 
 ## Requirements
 
-- macOS with Google Chrome installed (set `CHROME` to the executable's path if it is not in `/Applications`)
+- macOS with Google Chrome installed (set `CHROME_PATH` to the executable's path if it is not in `/Applications`)
 - Node.js 22.18 or later (runs the TypeScript files directly; no build step, no dependencies)
 
 ## Usage

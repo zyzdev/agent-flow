@@ -666,7 +666,7 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
       marks.push(taskDot(t, TX, cy, 'completed', 6))
       back.push(path(`M${TX + 12} ${n(cy)} H${n(LX - 8)}`, 's-mute', 1, 'stroke-dasharray="1 4"'))
       // 任務名優先：放不下時先截說明
-      const name = clip(`${pcb ? 'TP' : ''}${seg.num} ${seg.task.subject}`, right - LX, 13)
+      const name = clip(`${pcb ? 'TP' : ''}${numbered(seg.num, seg.task.subject)}`, right - LX, 13)
       const room = right - LX - textW(name, 13) - textW(' · ', 13)
       const full = foldNote(seg, false, v.lang)
       const note = room < 60 ? '' : textW(full, 12) <= room ? full : clip(foldNote(seg, true, v.lang), room, 12)
@@ -691,7 +691,7 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
       const tp = pcb ? `TP${row.num}` : ''
       const TL = LX + (tp ? monoW(tp, 12) + 7 : 0)
       // 要徑圖：任務用國字編號，和事件圈的數字分開
-      const title = tp ? task.subject : pert ? GW.pertTitle(W.eventNumber(row.num - 1), task.subject) : `${row.num} ${task.subject}`
+      const title = tp ? task.subject : pert ? GW.pertTitle(W.eventNumber(row.num - 1), task.subject) : numbered(row.num, task.subject)
       const oneLine = textW(title, 15) * 0.92 + tw + 10 <= right - TL
       const lines2 = oneLine ? [title] : balance(title, right - TL - 8, 15)
       const lastW = textW(lines2[lines2.length - 1] ?? '', 15)
@@ -737,10 +737,14 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
       const time = noted !== base && textW(`${role} · ${a.description}`, 13) + textW(noted, 12) + 12 > right - tx ? base : noted
       if (pert) nodes.push({ x: lx(b.from), y: cy, crit: !!role2 || critLane(b.from, r), how: age !== undefined ? once('pop', 0.4, age, lg) : '' })
       const tw = textW(time, 12) + 12
-      const roleW = textW(`${role} · `, 13)
       const id = tag(a, tx, cy)
-      const desc = clip(a.description, right - tx - id.w - roleW - tw, 13)
-      const label = `${id.body}<text x="${n(tx + id.w)}" y="${n(cy + 4.5)}" class="f-ink" font-size="13"><tspan font-weight="700">${esc(role)}</tspan><tspan class="f-ink2"> · </tspan>${esc(desc)}</text>`
+      // 角色名（外掛的代理類型可能很長）也不能壓到右邊的用時：連說明的開頭都放不下時拿掉說明、截短角色名
+      const avail = right - tx - id.w - tw
+      const roleW = textW(`${role} · `, 13)
+      const short = roleW + textW('……', 13) > avail
+      const who = short ? clip(role, avail, 13) : role
+      const desc = short ? '' : clip(a.description, avail - roleW, 13)
+      const label = `${id.body}<text x="${n(tx + id.w)}" y="${n(cy + 4.5)}" class="f-ink" font-size="13"><tspan font-weight="700">${esc(who)}</tspan>${short ? '' : `<tspan class="f-ink2"> · </tspan>${esc(desc)}`}</text>`
       const timeTxt = pert && role2
         ? txt(right, cy + 4.5, time, 'f-mark', 12, 700, 'text-anchor="end"')
         : txt(right, cy + 4.5, time, timeCls(a), 12, a.status === 'running' ? 700 : 400, 'text-anchor="end"')
@@ -1771,4 +1775,9 @@ export function altText(v: View): string {
     .join(A.branchSep)
   const tasks = W.list(v.tasks.map((task: Task, i) => A.task(i + 1, task.subject, W.taskStatus[task.status])))
   return A.whole({ main: v.main ? mainLabel(v.main, v.lang) : '', live: hl.live, title: hl.title, meta: hl.meta, tasks, branches, alert: hl.alert?.text ?? '' })
+}
+
+/** 分支圖的任務標題前加編號；標題本身以數字開頭（「3 つの…」）時編號後加句點，免得兩個數字讀成一個 */
+function numbered(num: number, subject: string): string {
+  return /^\d/.test(subject) ? `${num}. ${subject}` : `${num} ${subject}`
 }

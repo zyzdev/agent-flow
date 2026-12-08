@@ -369,7 +369,8 @@ test('電路板：焊點只給回報、LED 只給執行中、跨線走底層打�
 })
 
 test('空狀態：主幹起點、一句說明與完整圖例，不顯示 0%', async ($, on) => {
-  on('clock.now', () => ({ value: 1_000 }))
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const source = String((await ui.find({ type: 'Svg' }))?.props.source)
   // 說明會依欄寬換行：把各行接回來比對
@@ -611,7 +612,8 @@ test('暫停與恢復：/agent-flow 關 收起面板、不再記錄，新開的 
 })
 
 test('縮小成 widget 時只顯示一眼看得懂的摘要', async ($, on) => {
-  on('clock.now', () => ({ value: 1_000 }))
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount({
     ...PANE,
     props: { ...PANE.props, placement: 'widget' },
@@ -622,7 +624,8 @@ test('縮小成 widget 時只顯示一眼看得懂的摘要', async ($, on) => {
 })
 
 test('字級指令：大一號、指定、到頂', async ($, on) => {
-  on('clock.now', () => ({ value: 1_000 }))
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const run = async (args: string) =>
     String(((await $.command.run({ command: 'agent-flow-zoom', args } as never)) as { text?: string }).text)
   expect(await run('')).toBe('Agent Flow 字級：大')
@@ -1261,6 +1264,38 @@ test('優先序：指令設定 > language 設定 > zh-TW', async ($, on) => {
   expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
 })
 
+test('session 開始前（還沒決定語言）畫面是英文，不是繁中', async ($, on) => {
+  engine(on, () => 1_000)
+  expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
+})
+
+test('讀設定丟錯、也讀不到系統語言時是英文', async ($, on) => {
+  on('settings.read', () => {
+    throw new Error('folder not trusted')
+  })
+  engine(on, () => 1_000, undefined, { system: false })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
+  expect(await runCmd($, 'agent-flow-lang')).toContain(words('en').replies.langFrom.default)
+})
+
+test('不帶參數的 /agent-flow-lang 回覆畫面正在用的語言與來源，不重讀設定或系統語言', async ($, on) => {
+  let setting = 'english'
+  let reads = 0
+  on('settings.read', () => (reads++, { value: { language: setting } }) as never)
+  on('session.info', () => ({ value: { platform: 'macos' } }) as never)
+  on('process.run', () => (reads++, { value: { exitCode: 0, stdout: '("ja-JP")', stderr: '' } }) as never)
+  engine(on, () => 1_000, undefined, { system: false })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const before = reads
+  setting = 'japanese'
+  const now = await runCmd($, 'agent-flow-lang')
+  expect(now).toContain(LANG_NAME.en)
+  expect(now).toContain(words('en').replies.langFrom.setting)
+  expect(reads).toBe(before)
+  expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
+})
+
 test('什麼都讀不到時是英文', async ($, on) => {
   on('settings.read', () => ({ value: {} }) as never)
   engine(on, () => 1_000, undefined, { system: false })
@@ -1682,6 +1717,41 @@ test('公文的橫式印不溢出畫布：歐洲語言、外掛代理類型（�
     }
   }
   expect(bad).toEqual([])
+})
+
+test('派出列：角色名太長（外掛代理類型）時截短，不壓到右邊的用時', () => {
+  const bad: string[] = []
+  let seen = 0
+  const long = { ...agent('a', 1_000), type: 'superpowers:code-reviewer', description: 'Review the branch' }
+  for (const lang of LANGS) {
+    for (const theme of THEMES) {
+      for (const w of [300, 360, 400, 600]) {
+        const full = fitDashboard({ ...view([long]), lang, theme }, w, 900, 1).source
+        // 只看分支圖：同一列的角色名與用時在同一個座標系
+        const s = full.slice(full.indexOf('data-part="graph"'), full.indexOf('data-part="graph-end"'))
+        const boxes = textBoxes(s, theme === 'gitlog' ? 0.602 : 0.56)
+        const label = boxes.find(b => b.text.startsWith('superpowers'))
+        const time = boxes.find(b => b !== label && /\d+s$/.test(b.text))
+        if (!label || !time) continue
+        seen++
+        if (label.right > time.left - 4) bad.push(`${lang} ${theme} ${w}: "${label.text}" ends ${Math.round(label.right)} > "${time.text}" starts ${Math.round(time.left)}`)
+      }
+    }
+  }
+  expect(bad).toEqual([])
+  expect(seen).toBeGreaterThan(100)
+})
+
+test('任務名以數字開頭時，分支圖的任務編號後面加句點，不會讀成一個數', () => {
+  const t = (subject: string): Task => ({ id: '1', subject, status: 'in_progress', source: 'plan', startedAt: 500 })
+  for (const theme of ['official', 'blueprint', 'standard'] as const) {
+    const s = fitDashboard({ ...view([], [t('3 つのモジュールを並列で分析')]), lang: 'ja', theme }, 1200, 900, 1).source
+    expect([theme, s.includes('>1. 3 つの')]).toEqual([theme, true])
+    expect([theme, s.includes('>1 3 つの')]).toEqual([theme, false])
+  }
+  // 不是數字開頭就照舊（繁中輸出不變）
+  const zh = fitDashboard(view([], [t('盤點專案結構')]), 1200, 900, 1).source
+  expect(zh).toContain('>1 盤點專案結構')
 })
 
 test('參數聯集沒有一詞多指：每種語言的外觀、字級、開關詞都解析到自己的目標', () => {

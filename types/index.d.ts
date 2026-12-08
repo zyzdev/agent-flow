@@ -23,6 +23,8 @@ export type Theme = 'official' | 'blueprint' | 'standard' | 'gitlog' | 'pert' | 
 
 /** 面板的語言 */
 export type Lang = 'zh-TW' | 'en' | 'es' | 'fr' | 'de' | 'pt-BR' | 'ja' | 'ko'
+/** 面板語言的來源：/agent-flow-lang、Claude Code 的 language 設定、系統語言，或預設的英文 */
+export type LangFrom = 'command' | 'setting' | 'system' | 'default'
 
 export type AgentStatus = 'running' | 'completed' | 'failed' | 'stopped'
 
@@ -56,6 +58,8 @@ declare module 'claude-code' {
       paused: boolean
       /** 面板的語言（這個 session 用的；/agent-flow-lang 設定的另存在外掛儲存區） */
       lang: Lang
+      /** lang 是從哪裡決定的（session 開始或 /agent-flow-lang 設定時記下） */
+      langFrom: LangFrom
     }
   }
 }

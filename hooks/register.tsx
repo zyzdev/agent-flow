@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { CoreEngineInterface, Register, StateDollar } from 'claude-code'
 
-import type { FlowAgent, Lang, Task, TaskStatus, Theme, Zoom } from '../types'
+import type { FlowAgent, Lang, LangFrom, Task, TaskStatus, Theme, Zoom } from '../types'
 
 import { MAIN_STALE_MS, buildFlow, buildGraph, headline, keyOf, mainLabel, roleLegend, textGraph, toolWord } from './graph'
 import type { View } from './graph'
@@ -33,7 +33,10 @@ const place = atom({ plugin: 'agent-flow', key: 'place' } as const, '')
 const paused = atom({ plugin: 'agent-flow', key: 'paused' } as const, false)
 const PAUSE_KEY = 'paused'
 // 面板的語言：atom 是這個 session 用的語言（畫面讀它）；外掛儲存區只存 /agent-flow-lang 設定的值（跨 session）
-const language = atom({ plugin: 'agent-flow', key: 'lang' } as const, 'zh-TW' as Lang)
+// session 開始前（語言還沒決定）也用英文，跟「什麼都讀不到」時一致
+const language = atom({ plugin: 'agent-flow', key: 'lang' } as const, 'en' as Lang)
+// 語言是從哪裡決定的；不帶參數的 /agent-flow-lang 照實回報畫面正在用的語言，不重新讀設定
+const languageFrom = atom({ plugin: 'agent-flow', key: 'langFrom' } as const, 'default' as LangFrom)
 const LANG_KEY = 'lang'
 // 面板的格數換成 CSS px：格寬、列高是程式碼字型的字寬與行高，從桌面 app 的實際畫面量得
 const CELL_PX = 8.6
@@ -139,7 +142,6 @@ async function resume($: Pick<CoreEngineInterface, 'state' | 'clock' | 'agent' |
 
 // ---------- 語言 ----------
 
-type LangFrom = 'command' | 'setting' | 'system' | 'default'
 
 /** Claude Code 的 language 設定；讀不到（資料夾未受信任、讀取丟錯）就當沒設定 */
 async function settingLang($: Pick<CoreEngineInterface, 'settings'>): Promise<Lang | undefined> {
@@ -326,8 +328,9 @@ function firstLines(text: string, max = 240): string {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    const { lang } = await resolveLang($)
+    const { lang, from } = await resolveLang($)
     await update($, language, () => lang)
+    await update($, languageFrom, () => from)
     await registerCommands($, lang)
     const folder = String(e.cwd ?? '').replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? ''
     await update($, place, () => folder)
@@ -386,9 +389,8 @@ export const register: Register = on => {
     const cur = await read($, language)
     const arg = e.args.trim()
     if (!arg) {
-      const { lang, from } = await resolveLang($)
-      const W = words(lang)
-      return { text: W.replies.langNow(LANG_NAME[lang], W.replies.langFrom[from], LANG_CODES(W)) }
+      const W = words(cur)
+      return { text: W.replies.langNow(LANG_NAME[cur], W.replies.langFrom[await read($, languageFrom)], LANG_CODES(W)) }
     }
     const want = parseLang(arg)
     if (!want) {
@@ -399,6 +401,7 @@ export const register: Register = on => {
     else await $.store.set(LANG_KEY, want)
     const { lang, from } = await resolveLang($)
     await update($, language, () => lang)
+    await update($, languageFrom, () => from)
     const W = words(lang)
     const text = want === 'auto' ? W.replies.langAuto(LANG_NAME[lang], W.replies.langFrom[from]) : W.replies.langSet(LANG_NAME[lang])
     const fresh = lang === cur || (await registerCommands($, lang, true))
