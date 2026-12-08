@@ -57,7 +57,7 @@ Claude Code を再起動すると有効になります。`/agent-flow` と入力
 
 ## アップデート
 
-現在のバージョン：**0.2.0**
+現在のバージョン：**0.3.0**
 
 ```sh
 claude plugin marketplace update agent-flow

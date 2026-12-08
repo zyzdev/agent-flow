@@ -57,7 +57,7 @@ Claude Code를 다시 시작하면 적용됩니다. `/agent-flow`를 입력하�
 
 ## 업데이트
 
-현재 버전: **0.2.0**
+현재 버전: **0.3.0**
 
 ```sh
 claude plugin marketplace update agent-flow

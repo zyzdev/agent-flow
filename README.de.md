@@ -55,7 +55,7 @@ Mit `/agent-flow-lang <code>` legt man die Sprache des Panels selbst fest (`zh-T
 
 ## Aktualisierung
 
-Aktuelle Version: **0.2.0**
+Aktuelle Version: **0.3.0**
 
 ```sh
 claude plugin marketplace update agent-flow

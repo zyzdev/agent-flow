@@ -55,7 +55,7 @@ Para elegir tú el idioma del panel, usa `/agent-flow-lang <código>` (códigos:
 
 ## Actualización
 
-Versión actual: **0.2.0**
+Versión actual: **0.3.0**
 
 ```sh
 claude plugin marketplace update agent-flow

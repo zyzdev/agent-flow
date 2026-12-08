@@ -55,7 +55,7 @@ To choose the panel language yourself, use `/agent-flow-lang <code>` (codes: `zh
 
 ## Update
 
-Current version: **0.2.0**
+Current version: **0.3.0**
 
 ```sh
 claude plugin marketplace update agent-flow

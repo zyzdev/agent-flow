@@ -55,7 +55,7 @@ claude plugin install agent-flow@agent-flow
 
 ## 更新
 
-目前版本：**0.2.0**
+目前版本：**0.3.0**
 
 ```sh
 claude plugin marketplace update agent-flow
