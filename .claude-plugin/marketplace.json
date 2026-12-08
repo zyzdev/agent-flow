@@ -1,5 +1,6 @@
 {
   "name": "agent-flow",
-  "owner": { "name": "zyzdev" },
+  "owner": { "name": "zyzdev", "url": "https://github.com/zyzdev" },
+  "description": "Agent Flow: watch Claude Code's multi-agent work unfold as a live git branch graph.",
   "plugins": [{ "name": "agent-flow", "source": "./" }]
 }

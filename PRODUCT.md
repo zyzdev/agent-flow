@@ -10,9 +10,9 @@ web
 
 ## Users
 
-主要使用者只有作者本人：在本機用 Claude Code 跑多代理工作時，把 Agent Flow 開在對話旁邊。
+主要使用者是全球用 Claude Code 跑多代理工作的人（作者本人也是其中之一；使用者於 2026-12-08 決定公開給所有人）：在本機跑多代理工作時，把 Agent Flow 開在對話旁邊。他們看得懂 git、subagent 這類技術詞，母語不一定是中文。
 
-次要的觀看者是同事與主管，主要是工程師團隊（看得懂 git、subagent 這類技術詞）。作者在會議或分享會上，用它說明 AI 多代理協作怎麼運作。觀看者不安裝也不操作，只看畫面。
+次要的觀看者是使用者的同事與主管，主要是工程師團隊。使用者在會議或分享會上，用它說明 AI 多代理協作怎麼運作。觀看者不安裝也不操作，只看畫面。
 
 ## Product Purpose
 
@@ -78,12 +78,17 @@ web
 尚未決定：
 
 - 「另外 n 條」合併車道在各版面的實際門檻（規則已定，見上）。
-- 安裝方式：放在 GitHub 的 `zyzdev/agent-flow`，用 `claude plugin marketplace add` 安裝，步驟寫在 README。
+
+發布方式（2026-12-08 已定）：
+
+- 現在：放在 GitHub 的 `zyzdev/agent-flow`，用 `claude plugin marketplace add zyzdev/agent-flow` 安裝，步驟寫在 README。
+- 規劃：送 Anthropic 官方外掛目錄。目錄只對 Claude Code（CLI、桌面 app 的 Code 分頁、VS Code）列出 mod，Cowork 與 claude.ai 看不到。目錄的簡短描述取自 plugin.json（英文）；外掛 `name` 上架後不能改；icon 只在第一次於開發者入口存檔或送審時採用，之後換檔不會更新。
 
 ## Brand Commitments
 
 - 名稱：Agent Flow。
-- 介面文字一律用繁體中文；英文只留給專有名詞（session、Explore、general-purpose 等代理類型名稱）。
+- 介面語言（使用者於 2026-12-08 決定）：支援 8 種語言（zh-TW、en、es、fr、de、pt-BR、ja、ko）。語言依序決定：`/agent-flow-lang` 指令的設定 → Claude Code 的 `language` 設定 → 系統語言 → 都讀不到時用英文。專有名詞（session、Explore、general-purpose 等代理類型名稱）各語言都保留英文。
+- 外掛 icon：`.claude-plugin/icon.png`，正方形 PNG，512～2048 px、小於 2 MB，是官方目錄的列表圖示，第一次送審後就固定，送審前要定稿。
 
 ## Evidence on Hand
 
