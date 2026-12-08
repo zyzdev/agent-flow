@@ -1,0 +1,63 @@
+# Agent Flow
+
+[繁體中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · **日本語** · [한국어](README.ko.md)
+
+**Claude Code のマルチエージェント協調を、git のブランチグラフとしてリアルタイムに描きます。**
+
+> パネルの表示と、`demo/`・`docs/` のガイドは繁体字中国語です。
+
+![実行中の Agent Flow パネル：左にタスク一覧、中央に 4 つのエージェントが同時に動くブランチグラフ、右に報告の要約](demo/screenshots/running.png)
+
+① 今取り組んでいるタスクと進捗　② 同時に動いているエージェント数　③ 点線の円＝このエージェントはまだ実行中　④ メインセッション自身が今やっていること
+
+メインセッションが幹になり、エージェントを送り出すとブランチが分かれ、エージェントが報告するとマージされます。並列での派遣、サブエージェントがさらに送り出す孫エージェント、途中で止めたエージェントも、すべて会話の横の同じパネルに描かれます。
+
+- **誰が何をしているか一目でわかる**：タスク、ブランチグラフ、報告が横に並び、最新のものが常に一番上に来ます。
+- **イベントをリアルタイムにアニメーション**：派遣するとブランチが描かれ、報告すると判子が押されてマージされます。停止・失敗したブランチはマージされません。
+- **6 種類のテーマ**：公文（`official`、デフォルト）、青焼き（`blueprint`）、標準（`standard`）、git log 風（`gitlog`）、クリティカルパス（`pert`）、回路基板（`pcb`）。`/agent-flow-theme` で切り替えます（例：`/agent-flow-theme blueprint`）。引数なしなら次のテーマに切り替わります。
+
+![同じ作業（タスク 5 件、エージェント 6 体を派遣）を 6 種類のテーマで並べた比較](demo/screenshots/themes-compare.png)
+
+## デモと紹介資料
+
+初めての方は、まず [demo/intro.md](demo/intro.md) をご覧ください。
+
+| 資料 | 内容 | 見方 |
+|---|---|---|
+| [demo/intro.md](demo/intro.md) | 詳しい紹介：5 つのエリア、ブランチグラフの読み方、6 種類のテーマと凡例、デモの流れ | GitHub 上でそのまま開けます。画像も表示されます |
+| [demo/intro.html](demo/intro.html) | 同じ紹介の Web 版。サイドに目次があり、投影や勉強会向き | GitHub ではソースしか表示されません。リポジトリを clone（または `demo/` フォルダごとダウンロード）して、ブラウザで `demo/intro.html` を開いてください |
+| [demo/showcase.md](demo/showcase.md) | ライブデモの台本：プロンプトを 1 つ貼るだけで、派遣・並列・孫エージェント・停止の順にパネルが動きます | GitHub 上でそのまま開けます |
+
+## インストール
+
+```sh
+claude plugin marketplace add zyzdev/agent-flow
+claude plugin install agent-flow@agent-flow
+```
+
+Claude Code を再起動すると有効になります。`/agent-flow` と入力するとパネルが開きます。
+
+### デスクトップアプリでのインストール
+
+入力欄の横の + → Plugins → Add marketplace をクリックし、`zyzdev/agent-flow` を貼り付けてから、一覧から agent-flow を追加します。
+
+### ターミナルの条件
+
+ターミナルでは、次の条件を満たしたときだけパネルが会話の横に表示されます。満たさないと、パネルは履歴と入力欄の間に挟まれ、とても低くなります。
+
+- Claude Code をフルスクリーンレイアウトで使う：`~/.zshrc` に `export CLAUDE_CODE_NO_FLICKER=1` を追加し、tmux の中では実行しない
+- ターミナルの幅は 110 桁以上、できれば 144 桁以上
+- macOS 標準のターミナルは初期状態で 80 桁しかないので、先に広げておく
+
+詳細と確認方法は [docs/terminal.md](docs/terminal.md) を参照してください。
+
+## アップデート
+
+現在のバージョン：**0.2.0**
+
+```sh
+claude plugin marketplace update agent-flow
+claude plugin update agent-flow@agent-flow
+```
+
+Claude Code を再起動すると反映されます。Claude Code は `.claude-plugin/plugin.json` のバージョン番号で新しい版があるかを判断するので、リリースのたびにバージョン番号を上げてください。

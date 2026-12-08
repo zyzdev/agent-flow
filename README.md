@@ -1,5 +1,7 @@
 # Agent Flow
 
+**繁體中文** · [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+
 **把 Claude Code 的多代理協作，即時畫成一張 git 分支圖。**
 
 ![執行中的 Agent Flow 面板：左邊任務清單，中間 4 個代理同時在跑的分支圖，右邊回報摘要](demo/screenshots/running.png)
