@@ -349,6 +349,23 @@ function dimLine(x: number, y1: number, y2: number, cls: string): string {
 }
 
 /** 區塊的小標籤 */
+/** 區塊標題佔的寬度（與 sectionTitle 的畫法一致） */
+function sectionTitleW(t: Theme, word: string): number {
+  if (t === 'official') return textW(word, 15)
+  if (t === 'blueprint') return textW(word, 12) + 16
+  if (t === 'gitlog') return textW(word, 14, MONO_EM)
+  if (t === 'pcb') return textW(word, 13) + 16
+  return textW(word, 13)
+}
+
+/** 結果欄標題右邊的「最新在前」：和標題擠在一起時不畫（標題優先） */
+function newestNote(t: Theme, w: number, lang?: Lang): string {
+  const W = words(lang)
+  const note = W.results.newestFirst
+  if (sectionTitleW(t, W.blocks[t].results) + 16 + textW(note, 12, em(t)) > w) return ''
+  return txt(w, 15, note, 'f-ink2', 12, 400, 'text-anchor="end"')
+}
+
 function sectionTitle(t: Theme, word: string, lang?: Lang): { body: string; h: number } {
   if (t === 'official') return { body: `${txt(0, 15, word, 'f-ink', 15, 700, head(t, lang))}${path(`M0 23 H${n(textW(word, 15))}`, 's-rule', 1.5)}`, h: 34 }
   if (t === 'blueprint') {
@@ -1052,7 +1069,7 @@ function tasksBlock(v: View, t: Theme, w: number, cols: number): Part {
 function resultsBlock(f: Flow, v: View, t: Theme, w: number, maxItems: number): Part {
   const W = words(v.lang)
   const st = sectionTitle(t, W.blocks[t].results, v.lang)
-  const out: string[] = [st.body, txt(w, 15, W.results.newestFirst, 'f-ink2', 12, 400, 'text-anchor="end"')]
+  const out: string[] = [st.body, newestNote(t, w, v.lang)]
   const ended = v.agents.filter(a => a.status !== 'running').sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0))
   const des = t === 'pcb' ? designators(v.agents) : undefined
   const cr = t === 'pert' ? criticalOf(v.agents, v.now) : undefined
@@ -1597,7 +1614,7 @@ function composeFramed(v: View, f: Flow, SW: number, layout: Layout, H: number, 
   const tHead = sectionTitle(t, W.blocks[t].tasks, v.lang)
   const rHead = (rw: number) => {
     const st = sectionTitle(t, W.blocks[t].results, v.lang)
-    return { body: st.body + txt(rw, 15, W.results.newestFirst, 'f-ink2', 12, 400, 'text-anchor="end"'), h: st.h }
+    return { body: st.body + newestNote(t, rw, v.lang), h: st.h }
   }
   const vrules: number[] = []
   /** 回報欄＋藍晒圖的標題欄：標題欄放不下時先拿掉；回報只列放得下的筆數，其餘寫「另有 n 筆較早的回報」 */

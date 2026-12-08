@@ -1423,8 +1423,15 @@ test('斷行：重音字不從中間斷、韓文以空白分詞、日文行首�
     // 70px 以上放得下最長的詞（módulos 約 51px）
     const es = wrapLines('Analizar los módulos principales', px, 13, 9).join('|')
     expect([px, es.includes('módulos')]).toEqual([px, true])
+    // 開括號不留在行尾
+    for (const line of wrapLines('Revisar docs de diseño (tiempo limitado)', px, 13, 9)) expect([px, line, /[(（]$/.test(line)]).toEqual([px, line, false])
+    // 比一行長的複合詞在連字號後斷，不從字中間斷
+    const de = wrapLines('Health-Check-Bericht zusammenstellen', px, 13, 9).join('|')
+    if (px >= 120) expect([px, de, /[a-z]\|[a-z]/i.test(de)]).toEqual([px, de, false])
     const ko = wrapLines('세 모듈을 병렬로 분석', px, 13, 9).join('|')
     expect([px, ko.includes('모듈을'), ko.includes('병렬로')]).toEqual([px, true, true])
+    // 長音與小寫假名不掛在行尾：每一行都不超出寬度
+    for (const line of wrapLines('派遣、マージ、処理中、幹の光にそれぞれアニメーションがあり', px, 12, 20)) expect([px, line, textW(line.replace(/[、。）」]$/, ''), 12) <= px + 0.01]).toEqual([px, line, true])
     for (const line of wrapLines('エージェントがモジュールをチェックしてレビューしています', px, 13, 20)) {
       expect([px, line, /^[ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ]/.test(line)]).toEqual([px, line, false])
     }
@@ -1582,4 +1589,23 @@ test('參數聯集沒有一詞多指：每種語言的外觀、字級、開關�
     for (const word of a.on) expect([lang, word, SWITCH_NAMES.get(low(word))]).toEqual([lang, word, 'on'])
     for (const word of a.off) expect([lang, word, SWITCH_NAMES.get(low(word))]).toEqual([lang, word, 'off'])
   }
+})
+
+test('結果欄標題與「最新在前」不重疊：8 種語言 × 6 套外觀 × 3 種寬度，執行中與全部完成', () => {
+  const bad: string[] = []
+  for (const lang of LANGS) {
+    const W = words(lang)
+    for (const v of langViews(lang)) {
+      for (const theme of THEMES) {
+        for (const w of [400, 800, 1200]) {
+          const s = fitDashboard({ ...v, theme }, w, 900, 1).source
+          const boxes = textBoxes(s, theme === 'gitlog' ? 0.602 : 0.56)
+          const title = boxes.find(b => b.text === W.blocks[theme].results)
+          const note = boxes.find(b => b.text === W.results.newestFirst)
+          if (title && note && title.right + 8 > note.left) bad.push(`${lang} ${theme} ${w}: ${Math.round(title.right)} > ${Math.round(note.left)}`)
+        }
+      }
+    }
+  }
+  expect(bad).toEqual([])
 })

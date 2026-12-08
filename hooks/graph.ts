@@ -86,6 +86,10 @@ export function clip(text: string, px: number, size: number, latin = LATIN_EM): 
 
 /** 不放行首的字：句讀、閉括號、長音、小寫假名、引號 */
 const NO_START = /[，。、；：！？）」』〉》,.;:!?)ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ»”]/
+/** 其中可以掛在行尾（超出一點點）的：句讀、閉括號、引號；長音與小寫假名是整個字，不掛，改把前一個字帶下去 */
+const HANG = /[，。、；：！？）」』〉》,.;:!?)»”]/
+/** 不放行尾的字：開括號、開引號（跟著後面的字一起換行） */
+const NO_END = /[（「『〈《(\[“«¿¡]/
 const HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3]/
 /** 這個字屬於哪一種「不從中間斷」的詞：拉丁字（含重音字母、數字、._-/）或韓文 */
 function wordKind(ch: string): 'latin' | 'hangul' | undefined {
@@ -100,13 +104,18 @@ export function wrapLines(text: string, px: number, size: number, maxLines: numb
   let w = 0
   for (const ch of text.replace(/\s+/g, ' ').trim()) {
     const cw = charEm(ch, latin)
-    // 句讀、長音與小寫假名不放行首：塞得下一點點就讓它跟著上一行
-    if (w + cw > max && !(NO_START.test(ch) && w + cw <= max + 1)) {
+    // 句讀不放行首：塞得下一點點就讓它跟著上一行
+    if (w + cw > max && !(HANG.test(ch) && w + cw <= max + 1)) {
       // 拉丁字（含重音字母）與韓文詞不從中間斷：把行尾那個詞整個帶到下一行（24 字以內）
       const kind = wordKind(ch)
       let word = ''
       if (kind) for (const c of [...line].reverse()) if (wordKind(c) === kind) word = c + word; else break
       let carry = word && word.length < line.length && [...word].length <= 24 ? word : ''
+      // 整行就是一個長詞（Health-Check-Bericht）：在最後一個連字號後斷
+      if (!carry && word && word.length === line.length) {
+        const cut = word.lastIndexOf('-', word.length - 2)
+        if (cut > 0) carry = word.slice(cut + 1)
+      }
       // 不放行首的字掛不上行尾（前一個字已經掛著）：把行尾不是行首禁則的那個字連同後面一起帶下去
       if (!carry && NO_START.test(ch)) {
         const chars = [...line]
@@ -114,6 +123,8 @@ export function wrapLines(text: string, px: number, size: number, maxLines: numb
         while (k > 0 && NO_START.test(chars[k]!)) k--
         if (k > 0 && chars.length - k <= 3) carry = chars.slice(k).join('')
       }
+      // 行尾是開括號、開引號：一起帶下去
+      while (carry.length < line.length - 1 && NO_END.test(line[line.length - carry.length - 1]!)) carry = line[line.length - carry.length - 1] + carry
       const full = line
       if (carry) line = line.slice(0, -carry.length)
       lines.push(line)
