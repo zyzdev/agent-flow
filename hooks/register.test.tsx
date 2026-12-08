@@ -2,10 +2,10 @@ import { expect, test } from 'claude-code/testing'
 
 import type { FlowAgent, Lang, Task, Theme, Zoom } from '../types'
 
-import { buildGraph, textGraph } from './graph'
+import { buildGraph, textGraph, textW, wrapLines } from './graph'
 import { criticalOf } from './pert'
 import { gitLines, gitText } from './gitlog'
-import { PALETTES, THEMES, fitDashboard } from './svg'
+import { PALETTES, THEMES, barBox, fitDashboard, fontsOf, stamp } from './svg'
 import { LEGEND, TERM, cellStyle, colsOf, laneColor, runsOf, toneStyle, wrapCols } from './term'
 import type { View } from './graph'
 import { LANGS, LANG_NAME, langOfSetting, words } from './i18n'
@@ -1344,4 +1344,97 @@ test('換語言時指令說明依新語言重新註冊；拆不掉舊的就說�
     expect(seen.slice(5).map(c => c.description)).toEqual(['agentFlow', 'zoom', 'reset', 'theme', 'lang'].map(k => words('en').commands[k as 'lang'].description))
     expect(reply).not.toContain(words('en').replies.langNextSession)
   } else expect(reply).toContain(words('en').replies.langNextSession)
+})
+
+// ---------- 排版：歐洲語言、日韓 ----------
+
+const HAN = /[\u3400-\u9fff]/
+const enTasks = (st: Task['status'][]): Task[] =>
+  ['Survey project structure', 'Analyze three modules in parallel', 'Compile health report'].map((subject, i) => ({ id: String(i + 1), subject, status: st[i] ?? 'pending', source: 'plan', startedAt: st[i] === 'pending' ? undefined : 500 + i * 2_000, doneAt: st[i] === 'completed' ? 2_500 + i * 2_000 : undefined }))
+const enAgent = (id: string, description: string, s: number, e?: number, status?: FlowAgent['status'], parentId?: string): FlowAgent => ({
+  ...agent(id, s, e, status ?? (e ? 'completed' : 'running'), parentId),
+  description,
+  summary: e ? 'Found three files, read all of them, no problems' : undefined,
+})
+const enViews = (): View[] => [
+  // 執行中：回報、失敗、停止、還在跑、孫代理
+  {
+    tasks: enTasks(['completed', 'in_progress', 'pending']),
+    agents: [enAgent('a', 'Analyze graph.ts', 1_000, 2_500), enAgent('b', 'Analyze svg.ts', 3_100, 6_000, 'failed'), enAgent('c', 'Analyze term.ts', 3_200, 7_000, 'stopped'), enAgent('d', 'Review register.tsx', 3_300), enAgent('e', 'Check the tests', 3_400, undefined, undefined, 'd')],
+    now: 9_000,
+    main: { tool: 'Agent' },
+    lang: 'en',
+  },
+  // 全部完成
+  {
+    tasks: enTasks(['completed', 'completed', 'completed']),
+    agents: [enAgent('a', 'Analyze graph.ts', 1_000, 2_500), enAgent('b', 'Analyze svg.ts', 3_100, 6_000, 'failed'), enAgent('c', 'Analyze term.ts', 3_200, 7_000, 'stopped')],
+    now: 9_000,
+    lang: 'en',
+  },
+]
+
+test('英文面板不殘留中文：六套外觀、三種寬度，SVG 與終端機文字裡沒有漢字', () => {
+  for (const v of enViews()) {
+    for (const theme of THEMES) {
+      for (const w of [400, 800, 1300]) {
+        const s = fitDashboard({ ...v, theme }, w, 900, 1).source
+        expect([theme, w, s.match(HAN)?.[0]]).toEqual([theme, w, undefined])
+        expect(s).toContain('lang="en"')
+      }
+      const text = JSON.stringify(textGraph(buildGraph({ ...v, theme }), { ...v, theme }))
+      expect([theme, text.match(HAN)?.[0]]).toEqual([theme, undefined])
+    }
+  }
+})
+
+test('英文介面配中文資料：中文任務名照原樣，介面字是英文，字型堆疊以 sans-serif 收尾', () => {
+  const v: View = { ...view([agent('a', 1_000)], [{ id: '1', subject: '盤點專案結構', status: 'in_progress', source: 'plan', startedAt: 500 }]), lang: 'en', theme: 'official' }
+  const s = fitDashboard(v, 1200, 900, 1).source
+  expect(s).toContain('盤點專案結構')
+  expect(s).toContain(words('en').blocks.official.tasks)
+  expect(fontsOf('en').body.trim().endsWith('sans-serif')).toBe(true)
+})
+
+test('日文面板：lang="ja"，字型堆疊第一個是日文字型', () => {
+  expect(fontsOf('ja').body.startsWith("'Hiragino Sans'")).toBe(true)
+  const s = fitDashboard({ ...view([agent('a', 1_000)]), lang: 'ja' }, 800, 900, 1).source
+  expect(s).toContain(`lang="${words('ja').htmlLang}"`)
+})
+
+test('橫式印：框寬依字寬，字不小於 12px，日韓與繁中維持方印', () => {
+  const bar = stamp('official', 0, 0, 'WITHDRAWN', 'stop', 30, '', 'bar')
+  const width = Number(bar.match(/<rect [^>]* width="([\d.]+)"/)?.[1])
+  expect(width).toBe(Math.round((textW('WITHDRAWN', 13, 0.68) + 13 * 1.2) * 10) / 10)
+  expect(bar).toContain('font-size="13"')
+  const de = barBox('Zurückgezogen')
+  expect(de.text).toBe('ZURÜCKGEZOGEN')
+  expect(de.w).toBeLessThanOrEqual(135)
+  expect(de.font).toBeGreaterThanOrEqual(12)
+  // 方印：與改版前的輸出逐字相同
+  const FONT = "'Songti TC', 'Noto Serif TC', 'PMingLiU', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif"
+  const ch = (y: string, c: string) => `<text x="0" y="${y}" class="f-onmark" font-size="13" font-weight="700" text-anchor="middle" font-family="${FONT}">${c}</text>`
+  expect(stamp('official', 10, 20, '回報', 'mark', 30)).toBe(`<g transform="translate(10 20) rotate(-7)"><rect x="-15" y="-15" width="30" height="30" rx="2.5" class="f-mark"/>${ch('-1', '回')}${ch('11.7', '報')}</g>`)
+})
+
+test('斷行：重音字不從中間斷、韓文以空白分詞、日文行首不放長音與小寫假名', () => {
+  for (let px = 70; px <= 200; px += 6) {
+    // 70px 以上放得下最長的詞（módulos 約 51px）
+    const es = wrapLines('Analizar los módulos principales', px, 13, 9).join('|')
+    expect([px, es.includes('módulos')]).toEqual([px, true])
+    const ko = wrapLines('세 모듈을 병렬로 분석', px, 13, 9).join('|')
+    expect([px, ko.includes('모듈을'), ko.includes('병렬로')]).toEqual([px, true, true])
+    for (const line of wrapLines('エージェントがモジュールをチェックしてレビューしています', px, 13, 20)) {
+      expect([px, line, /^[ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ]/.test(line)]).toEqual([px, line, false])
+    }
+  }
+})
+
+test('公文編號：英文羅馬數字、要徑圖事件圈阿拉伯數字', () => {
+  const [v] = enViews()
+  const official = fitDashboard({ ...v!, theme: 'official' }, 1300, 900, 1).source
+  expect(official).toMatch(/>I\.[ <]/)
+  expect(official).toMatch(/>II\.[ <]/)
+  const pert = fitDashboard({ ...v!, theme: 'pert' }, 1300, 900, 1).source
+  expect(pert).toMatch(/<circle[^>]*\/>\s*<text[^>]*>1</)
 })

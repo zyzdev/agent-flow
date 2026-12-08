@@ -152,8 +152,8 @@ export default {
     blueprint: { trunk: 'Trunk = main session', colors: 'One color per branch', running: 'Running (thick)', done: 'Reported (thin, faded)', failed: 'Revision red = failed', stopped: 'Amber = stopped', dim: 'Duration dimension line', dot: 'Task point' },
     standard: { trunk: 'Trunk = main session', colors: 'One color per branch', merge: 'Merge dot = reported', running: 'Running (hollow ring)', failed: 'Failed', stopped: 'Stopped', dot: 'Task point' },
     gitlog: ['# * reported / merged', '█ running', '! failed', 'x stopped (^C)', '| trunk = main session', '/ \\ _ dispatch and merge, one color per branch'],
-    gap: '  ',
-    roles: 'Roles',
+    gap: '\u2002\u2002',
+    roles: 'Roles:',
   },
 
   alt: {

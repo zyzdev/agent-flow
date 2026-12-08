@@ -84,6 +84,15 @@ export function clip(text: string, px: number, size: number, latin = LATIN_EM): 
   return out
 }
 
+/** 不放行首的字：句讀、閉括號、長音、小寫假名、引號 */
+const NO_START = /[，。、；：！？）」』〉》,.;:!?)ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ»”]/
+const HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3]/
+/** 這個字屬於哪一種「不從中間斷」的詞：拉丁字（含重音字母、數字、._-/）或韓文 */
+function wordKind(ch: string): 'latin' | 'hangul' | undefined {
+  if (HANGUL.test(ch)) return 'hangul'
+  return /[\p{L}\p{N}_.\-/]/u.test(ch) && charEm(ch) < 1 ? 'latin' : undefined
+}
+
 export function wrapLines(text: string, px: number, size: number, maxLines: number, latin = LATIN_EM): string[] {
   const max = px / size
   const lines: string[] = []
@@ -91,11 +100,20 @@ export function wrapLines(text: string, px: number, size: number, maxLines: numb
   let w = 0
   for (const ch of text.replace(/\s+/g, ' ').trim()) {
     const cw = charEm(ch, latin)
-    // 句讀不放行首：塞得下一點點就讓它跟著上一行
-    if (w + cw > max && !(/[，。、；：！？）」』〉》,.;:!?)]/.test(ch) && w + cw <= max + 1)) {
-      // 英文字不從中間斷：把行尾那個字整個帶到下一行
-      const word = /[A-Za-z0-9_.\-/]/.test(ch) ? /[A-Za-z0-9_.\-/]+$/.exec(line)?.[0] : undefined
-      const carry = word && word.length < line.length && word.length <= 16 ? word : ''
+    // 句讀、長音與小寫假名不放行首：塞得下一點點就讓它跟著上一行
+    if (w + cw > max && !(NO_START.test(ch) && w + cw <= max + 1)) {
+      // 拉丁字（含重音字母）與韓文詞不從中間斷：把行尾那個詞整個帶到下一行（24 字以內）
+      const kind = wordKind(ch)
+      let word = ''
+      if (kind) for (const c of [...line].reverse()) if (wordKind(c) === kind) word = c + word; else break
+      let carry = word && word.length < line.length && [...word].length <= 24 ? word : ''
+      // 不放行首的字掛不上行尾（前一個字已經掛著）：把行尾不是行首禁則的那個字連同後面一起帶下去
+      if (!carry && NO_START.test(ch)) {
+        const chars = [...line]
+        let k = chars.length - 1
+        while (k > 0 && NO_START.test(chars[k]!)) k--
+        if (k > 0 && chars.length - k <= 3) carry = chars.slice(k).join('')
+      }
       const full = line
       if (carry) line = line.slice(0, -carry.length)
       lines.push(line)

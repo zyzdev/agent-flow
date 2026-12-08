@@ -2,7 +2,7 @@
 // 主幹在最左、分支只往右長、最新在最上面；六套外觀（公文會簽、藍晒圖、標準 Git 分支圖、
 // 字元圖、要徑圖、電路板）共用同一套版面，只換色票、記號與招牌。只有真實事件會動：一次性的 CSS 動畫依事件的「年紀」
 // 用負的 animation-delay 接上每 2 秒的重畫，過了時效就畫最終狀態，閒置時整張靜止。純向量。
-import type { AgentStatus, FlowAgent, Task, TaskStatus, Theme } from '../types'
+import type { AgentStatus, FlowAgent, Lang, Task, TaskStatus, Theme } from '../types'
 
 import { LATIN_EM, MONO_EM, buildFlow, buildGraph, clip, elapsed, esc, foldNote, headline, mainLabel, roleLegend, roleName, textW, wrapLines } from './graph'
 import type { Branch, Flow, Graph, Headline, View } from './graph'
@@ -59,17 +59,23 @@ export const PALETTES: Record<Theme, { dark: Palette; light: Palette }> = {
 const BODY_FONT = `'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif`
 /** 等寬字：字元圖整張用它，電路板的絲印編號也用它（系統字，不內嵌） */
 const MONO_FONT = `Menlo, 'SF Mono', ui-monospace, 'PingFang TC', monospace`
-/** 整張畫布的字：字元圖是等寬字，其他用內文字 */
-const FONT: Record<Theme, string> = { official: BODY_FONT, blueprint: BODY_FONT, standard: BODY_FONT, gitlog: MONO_FONT, pert: BODY_FONT, pcb: BODY_FONT }
 /** 公文會簽的標題用明體；系統沒有就退回 PingFang TC */
-const HEAD_FONT: Record<Theme, string> = {
-  official: `'Songti TC', 'Noto Serif TC', 'PMingLiU', ${BODY_FONT}`,
-  blueprint: BODY_FONT,
-  standard: BODY_FONT,
-  gitlog: FONT.gitlog,
-  pert: FONT.pert,
-  pcb: FONT.pcb,
+const HEAD_FONT = `'Songti TC', 'Noto Serif TC', 'PMingLiU', ${BODY_FONT}`
+
+const JA_BODY = `'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic', system-ui, sans-serif`
+const KO_BODY = `'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif`
+const EU_BODY = `system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif`
+const FONTS: Record<'zh' | 'ja' | 'ko' | 'eu', { body: string; head: string; mono: string }> = {
+  zh: { body: BODY_FONT, head: HEAD_FONT, mono: MONO_FONT },
+  ja: { body: JA_BODY, head: `'Hiragino Mincho ProN', 'Noto Serif JP', 'Yu Mincho', ${JA_BODY}`, mono: `Menlo, 'SF Mono', ui-monospace, 'Hiragino Sans', monospace` },
+  ko: { body: KO_BODY, head: `'AppleMyungjo', 'Noto Serif KR', 'Batang', ${KO_BODY}`, mono: `Menlo, 'SF Mono', ui-monospace, 'Apple SD Gothic Neo', monospace` },
+  eu: { body: EU_BODY, head: `'Iowan Old Style', 'Palatino', Georgia, 'Times New Roman', serif`, mono: `Menlo, 'SF Mono', ui-monospace, monospace` },
 }
+/** 各語言的字型堆疊：該語言自己的字型放第一位，不借別的語言的字形。公文標題用 head，字元圖用 mono，其他用 body */
+export function fontsOf(lang: Lang = 'zh-TW'): { body: string; head: string; mono: string } {
+  return FONTS[lang === 'zh-TW' ? 'zh' : lang === 'ja' ? 'ja' : lang === 'ko' ? 'ko' : 'eu']
+}
+
 /** 一次性動畫的時效（秒）：超過就畫成靜止的最終狀態 */
 const ONE_SHOT = 1.6
 /** 統一的減速曲線，不回彈 */
@@ -130,8 +136,8 @@ const anim = (body: string, how: string) => (how ? `<g class="tbx" ${how}>${body
 function txt(x: number, y: number, s: string, cls: string, size: number, weight = 400, extra = ''): string {
   return `<text x="${n(x)}" y="${n(y)}" class="${cls}" font-size="${size}"${weight !== 400 ? ` font-weight="${weight}"` : ''}${extra ? ` ${extra}` : ''}>${esc(s)}</text>`
 }
-const head = (t: Theme) => (t === 'official' ? `font-family="${HEAD_FONT.official}"` : '')
-const mono = `font-family="${MONO_FONT}"`
+const head = (t: Theme, lang?: Lang) => (t === 'official' ? `font-family="${fontsOf(lang).head}"` : '')
+const mono = (lang?: Lang) => `font-family="${fontsOf(lang).mono}"`
 /** 等寬字的寬度估計（拉丁字 0.602 em） */
 const monoW = (s: string, size: number) => [...s].length * 0.602 * size
 /** 等寬字混中文的寬度：中文 1 em、其他 0.602 em */
@@ -148,25 +154,52 @@ export function designators(agents: FlowAgent[]): Map<string, string> {
 const path = (d: string, cls: string, w: number, extra = '') =>
   `<path d="${d}" fill="none" class="${cls}" stroke-width="${w}"${extra.includes('stroke-linecap') ? '' : ' stroke-linecap="round"'} stroke-linejoin="round"${extra ? ` ${extra}` : ''}/>`
 
-/** 公文的印：兩字直排的方印（回報＝朱紅實心；退件、撤回＝外框） */
-function stamp(t: Theme, x: number, y: number, word: string, tone: 'mark' | 'fail' | 'stop', size = 30, how = ''): string {
-  const h = size / 2
-  const font = Math.max(12, Math.round(size * 0.42))
-  const box =
-    tone === 'mark'
-      ? `<rect x="${-h}" y="${-h}" width="${size}" height="${size}" rx="2.5" class="f-mark"/>`
-      : `<rect x="${n(-h + 1)}" y="${n(-h + 1)}" width="${size - 2}" height="${size - 2}" rx="2.5" class="f-bg s-${tone}" stroke-width="2"/>`
+type Tone = 'mark' | 'fail' | 'stop'
+/** 橫式橡皮章的字級與框：字轉大寫、框寬依字寬（大寫字以 0.68 em 估），超過 size × 4.5 就縮字（最小 12） */
+export function barBox(word: string, size = 30): { text: string; font: number; w: number; h: number } {
+  const text = word.toUpperCase()
+  let font = Math.max(12, Math.round(size * 0.42))
+  const width = (f: number) => textW(text, f, 0.68) + f * 1.2
+  while (font > 12 && width(font) > size * 4.5) font--
+  return { text, font, w: width(font), h: Math.round(font * 1.9) }
+}
+
+/**
+ * 公文的印。seal：兩字直排的方印（中、日、韓）；bar：橫式橡皮章（歐洲語言），大寫字橫排在雙線框裡。
+ * 回報＝朱紅實心，退件、撤回＝外框；都以 (x, y) 為中心、斜 −7°
+ */
+export function stamp(t: Theme, x: number, y: number, word: string, tone: Tone, size = 30, how = '', shape: 'seal' | 'bar' = 'seal', lang?: Lang): string {
   const ink = tone === 'mark' ? 'f-onmark' : `f-${tone}`
-  const [a = '', b = ''] = [...word]
-  const chars = `${txt(0, -font * 0.08, a, ink, font, 700, `text-anchor="middle" ${head(t)}`)}${txt(0, font * 0.9, b, ink, font, 700, `text-anchor="middle" ${head(t)}`)}`
-  const inner = `${box}${chars}`
+  let inner: string
+  if (shape === 'bar') {
+    const b = barBox(word, size)
+    const [hw, hh] = [b.w / 2, b.h / 2]
+    const outer =
+      tone === 'mark'
+        ? `<rect x="${n(-hw)}" y="${n(-hh)}" width="${n(b.w)}" height="${n(b.h)}" rx="2" class="f-mark s-mark" stroke-width="2"/>`
+        : `<rect x="${n(-hw)}" y="${n(-hh)}" width="${n(b.w)}" height="${n(b.h)}" rx="2" class="f-bg s-${tone}" stroke-width="2"/>`
+    const line = `<rect x="${n(-hw + 3)}" y="${n(-hh + 3)}" width="${n(b.w - 6)}" height="${n(b.h - 6)}" rx="1" fill="none" class="${tone === 'mark' ? 's-onmark' : `s-${tone}`}" stroke-width="1"/>`
+    inner = `${outer}${line}${txt(0, b.font * 0.36, b.text, ink, b.font, 700, `text-anchor="middle" ${head(t, lang)}`)}`
+  } else {
+    const h = size / 2
+    const font = Math.max(12, Math.round(size * 0.42))
+    const box =
+      tone === 'mark'
+        ? `<rect x="${-h}" y="${-h}" width="${size}" height="${size}" rx="2.5" class="f-mark"/>`
+        : `<rect x="${n(-h + 1)}" y="${n(-h + 1)}" width="${size - 2}" height="${size - 2}" rx="2.5" class="f-bg s-${tone}" stroke-width="2"/>`
+    const [a = '', b = ''] = [...word]
+    const chars = `${txt(0, -font * 0.08, a, ink, font, 700, `text-anchor="middle" ${head(t, lang)}`)}${txt(0, font * 0.9, b, ink, font, 700, `text-anchor="middle" ${head(t, lang)}`)}`
+    inner = `${box}${chars}`
+  }
   return `<g transform="translate(${n(x)} ${n(y)}) rotate(-7)">${how ? `<g class="tbx" ${how}>${inner}</g>` : inner}</g>`
 }
 
-/** 一行兩字的小印：結果欄用 */
-function chip(x: number, y: number, word: string, tone: 'mark' | 'fail' | 'stop', t: Theme): string {
-  const box = tone === 'mark' ? `<rect x="${n(x)}" y="${n(y)}" width="32" height="19" rx="2" class="f-mark"/>` : `<rect x="${n(x + 0.75)}" y="${n(y + 0.75)}" width="30.5" height="17.5" rx="2" class="f-bg s-${tone}" stroke-width="1.5"/>`
-  return `${box}${txt(x + 16, y + 14, word, tone === 'mark' ? 'f-onmark' : `f-${tone}`, 12, 700, `text-anchor="middle" ${head(t)}`)}`
+/** 一行的小印（結果欄、現況列的警示）：seal 寬 32；bar 依字寬，字轉大寫。回傳畫好的字與寬度 */
+export function chip(x: number, y: number, word: string, tone: Tone, t: Theme, shape: 'seal' | 'bar' = 'seal', lang?: Lang): { svg: string; w: number } {
+  const text = shape === 'bar' ? word.toUpperCase() : word
+  const w = shape === 'bar' ? Math.max(32, textW(text, 12, 0.68) + 12) : 32
+  const box = tone === 'mark' ? `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="19" rx="2" class="f-mark"/>` : `<rect x="${n(x + 0.75)}" y="${n(y + 0.75)}" width="${n(w - 1.5)}" height="17.5" rx="2" class="f-bg s-${tone}" stroke-width="1.5"/>`
+  return { svg: `${box}${txt(x + w / 2, y + 14, text, tone === 'mark' ? 'f-onmark' : `f-${tone}`, 12, 700, `text-anchor="middle" ${head(t, lang)}`)}`, w }
 }
 
 /** 任務點：待辦、進行中、完成三種，每套外觀各有一組 */
@@ -239,8 +272,10 @@ function runTail(t: Theme, x: number, y: number, paint: string): string {
 }
 
 /** 合併記號（已回報）：公文蓋朱印、藍晒圖一個合併點、標準是實心圓點 */
-function mergeMark(t: Theme, x: number, y: number, lane: number, how = '', W: Words = words()): string {
-  if (t === 'official') return stamp(t, x, y, W.end.official.completed, 'mark', 28, how)
+function mergeMark(t: Theme, x: number, y: number, lane: number, how = '', lang?: Lang): string {
+  const W = words(lang)
+  // 橫式印太寬，不壓在分支線上：線上只畫一個朱點，印蓋在這一列的標籤後面（見 graphBlock）
+  if (t === 'official') return W.stamp === 'bar' ? anim(`<circle cx="${n(x)}" cy="${n(y)}" r="6" class="f-mark s-bg" stroke-width="2"/>`, how) : stamp(t, x, y, W.end.official.completed, 'mark', 28, how, 'seal', lang)
   const c = `cx="${n(x)}" cy="${n(y)}"`
   if (t === 'blueprint') return anim(`<circle ${c} r="5" class="f-ink s-bg" stroke-width="2"/>`, how)
   // 字元圖：一個粗的 *
@@ -252,8 +287,18 @@ function mergeMark(t: Theme, x: number, y: number, lane: number, how = '', W: Wo
 }
 
 /** 沒有合回的尾端：失敗、停止 */
-function endMark(t: Theme, x: number, y: number, st: 'failed' | 'stopped', how = '', W: Words = words()): string {
-  if (t === 'official') return stamp(t, x, y, W.end.official[st], st === 'failed' ? 'fail' : 'stop', 28, how)
+function endMark(t: Theme, x: number, y: number, st: 'failed' | 'stopped', how = '', lang?: Lang): string {
+  const W = words(lang)
+  if (t === 'official') {
+    if (W.stamp !== 'bar') return stamp(t, x, y, W.end.official[st], st === 'failed' ? 'fail' : 'stop', 28, how, 'seal', lang)
+    // 橫式印：線尾一個空心記號（退件圓、撤回方），印蓋在標籤後面
+    return anim(
+      st === 'failed'
+        ? `<circle cx="${n(x)}" cy="${n(y)}" r="6" class="f-bg s-fail" stroke-width="2.5"/>`
+        : `<rect x="${n(x - 5.5)}" y="${n(y - 5.5)}" width="11" height="11" class="f-bg s-stop" stroke-width="2.5"/>`,
+      how,
+    )
+  }
   const c = `cx="${n(x)}" cy="${n(y)}"`
   if (t === 'blueprint') {
     return anim(
@@ -304,8 +349,8 @@ function dimLine(x: number, y1: number, y2: number, cls: string): string {
 }
 
 /** 區塊的小標籤 */
-function sectionTitle(t: Theme, word: string): { body: string; h: number } {
-  if (t === 'official') return { body: `${txt(0, 15, word, 'f-ink', 15, 700, head(t))}${path(`M0 23 H${n(textW(word, 15))}`, 's-rule', 1.5)}`, h: 34 }
+function sectionTitle(t: Theme, word: string, lang?: Lang): { body: string; h: number } {
+  if (t === 'official') return { body: `${txt(0, 15, word, 'f-ink', 15, 700, head(t, lang))}${path(`M0 23 H${n(textW(word, 15))}`, 's-rule', 1.5)}`, h: 34 }
   if (t === 'blueprint') {
     const w = textW(word, 12) + 16
     return { body: `<rect x="0.5" y="0.5" width="${n(w)}" height="21" class="s-rule" fill="none" stroke-width="1"/>${txt(8, 15.5, word, 'f-ink2', 12, 700)}`, h: 32 }
@@ -400,7 +445,7 @@ function gitBlock(g: Graph, v: View, w: number, o: GraphOpts): Part {
         return
       }
       if (c.mark === 'fail' || c.mark === 'stop') {
-        marks.push(endMark(t, x, cy, c.mark === 'fail' ? 'failed' : 'stopped', '', W))
+        marks.push(endMark(t, x, cy, c.mark === 'fail' ? 'failed' : 'stopped', '', v.lang))
         return
       }
       const bold = c.mark === 'task' || c.mark === 'commit' || c.ch === '*'
@@ -536,7 +581,7 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
   /** 電路板：代理的絲印編號，寫在標籤前面；回傳畫好的字與佔掉的寬度 */
   const tag = (a: FlowAgent, x: number, cy: number) => {
     const id = des?.get(a.id)
-    return id ? { body: txt(x, cy + 4.5, id, 'f-ink2', 12, 700, mono), w: monoW(id, 12) + 7 } : { body: '', w: 0 }
+    return id ? { body: txt(x, cy + 4.5, id, 'f-ink2', 12, 700, mono(v.lang)), w: monoW(id, 12) + 7 } : { body: '', w: 0 }
   }
   // 公文的印比記號大：代理的列高一點，連續兩個印才不會疊在一起
   const SP = t === 'official' ? 34 : 30
@@ -559,7 +604,7 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
       : t === 'blueprint'
         ? `<circle cx="${TX}" cy="${n(cy)}" r="10" fill="none" class="s-ink" stroke-width="2.5"/><circle cx="${TX}" cy="${n(cy)}" r="5" class="f-ink"/>`
         : pcb
-          ? `<rect x="${TX - 12}" y="${n(cy - 7)}" width="24" height="14" class="f-bg s-ink" stroke-width="1.2"/>${txt(TX, cy + 4.3, 'U1', 'f-ink', 12, 700, `text-anchor="middle" ${mono}`)}`
+          ? `<rect x="${TX - 12}" y="${n(cy - 7)}" width="24" height="14" class="f-bg s-ink" stroke-width="1.2"/>${txt(TX, cy + 4.3, 'U1', 'f-ink', 12, 700, `text-anchor="middle" ${mono(v.lang)}`)}`
           : `<circle cx="${TX}" cy="${n(cy)}" r="8" class="f-l0"/>`
   const originLabel = (cy: number) =>
     v.main
@@ -606,7 +651,7 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
       const room = right - LX - textW(name, 13) - textW(' · ', 13)
       const full = foldNote(seg, false, v.lang)
       const note = room < 60 ? '' : textW(full, 12) <= room ? full : clip(foldNote(seg, true, v.lang), room, 12)
-      texts.push(`<text x="${n(LX)}" y="${n(cy + 4.5)}" class="f-ink2" font-size="13"><tspan font-weight="700" ${head(t)}>${esc(name)}</tspan>${note ? `<tspan> · </tspan><tspan font-size="12">${esc(note)}</tspan>` : ''}</text>`)
+      texts.push(`<text x="${n(LX)}" y="${n(cy + 4.5)}" class="f-ink2" font-size="13"><tspan font-weight="700" ${head(t, v.lang)}>${esc(name)}</tspan>${note ? `<tspan> · </tspan><tspan font-size="12">${esc(note)}</tspan>` : ''}</text>`)
       y += 30
       r = seg.from
       continue
@@ -638,7 +683,7 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
       if (pert) nodes.push({ x: TX, y: cy, crit: true, how: age !== undefined ? once('pop', 0.4, age, lg) : '' })
       else marks.push(anim(taskDot(t, TX, cy, task.status), age !== undefined ? once('pop', 0.4, age, lg) : ''))
       back.push(path(`M${TX + 13} ${n(cy)} H${n(LX - 8)}`, 's-mute', 1, 'stroke-dasharray="3 4"'))
-      const body = (tp ? txt(LX, cy + 5, tp, 'f-ink2', 12, 400, mono) : '') + lines2.map((l, k) => txt(TL, cy + 5.5 + k * 21, l, doing ? 'f-ink' : 'f-ink2', 15, 700, head(t))).join('')
+      const body = (tp ? txt(LX, cy + 5, tp, 'f-ink2', 12, 400, mono(v.lang)) : '') + lines2.map((l, k) => txt(TL, cy + 5.5 + k * 21, l, doing ? 'f-ink' : 'f-ink2', 15, 700, head(t, v.lang))).join('')
       const timeY = cy + 4.5 + (lines2.length - 1 + (timeBelow ? 1 : 0)) * 21
       const timeTxt = time ? txt(right, timeY, doing ? GW.taskDoing(time) : time, doing ? runCls : 'f-ink2', 12, doing ? 700 : 400, 'text-anchor="end"') : ''
       texts.push(fadeIn ? `<g${fadeIn}>${body}${timeTxt}</g>` : body + timeTxt)
@@ -692,14 +737,24 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
     const tone = a.status === 'failed' ? 'f-fail' : a.status === 'stopped' ? 'f-stop' : 'f-ink2'
     const why = a.summary ?? (a.status === 'completed' ? '' : a.description)
     const id = tag(a, tx, cy)
-    const out: string[] = [id.body, txt(tx + id.w, cy + 4.5, `${role} ${word}`, tone, 13, 700)]
+    // 公文的橫式印：角色名後面蓋一個印（印太寬，不壓在分支線上）
+    const bar = t === 'official' && W.stamp === 'bar' && a.status !== 'running'
+    const sealWord = W.end.official[a.status === 'running' ? 'completed' : a.status]
+    const box = bar ? barBox(sealWord, 28) : undefined
+    const out: string[] = [id.body, txt(tx + id.w, cy + 4.5, bar ? role : `${role} ${word}`, tone, 13, 700)]
+    if (box) {
+      const sx = tx + id.w + textW(role, 13) + 10 + box.w / 2
+      out.push(stamp(t, sx, cy, sealWord, a.status === 'completed' ? 'mark' : a.status === 'failed' ? 'fail' : 'stop', 28, age !== undefined ? once('stamp', 0.5, age, 0.4 + lg) : '', 'bar', v.lang))
+    }
     let extra = 0
     if (o.inline) {
       // 窄版：摘要寫在下一行，最多兩行
       if (why) {
+        // 橫式印比字高、又斜著蓋，摘要往下讓 8px 才不壓到印
+        const drop = box ? 8 : 0
         const ls = wrapLines(why, right - tx, 12, 2)
-        ls.forEach((l, k) => out.push(txt(tx, cy + 22 + k * 17, l, a.status === 'completed' ? 'f-ink2' : tone, 12)))
-        extra = ls.length * 17
+        ls.forEach((l, k) => out.push(txt(tx, cy + 22 + drop + k * 17, l, a.status === 'completed' ? 'f-ink2' : tone, 12)))
+        extra = ls.length * 17 + drop
       }
     }
     texts.push(fadeIn ? `<g${fadeIn}>${out.join('')}</g>` : out.join(''))
@@ -789,9 +844,9 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
         const fill = ln.cls.replace(/^s-/, 'f-')
         marks.push(anim(`<path d="M${n(tip.x)} ${n(tip.y)} L${n(bs.x - uy * 5)} ${n(bs.y + ux * 5)} L${n(bs.x + uy * 5)} ${n(bs.y - ux * 5)} Z" class="${fill}"/>`, eAge !== undefined ? once('fade', 0.3, eAge, 0.4 + eLag) : ''))
       } else lines.push(path(merge, ln.cls, ln.w, drawn(0.45, eLag, eAge)))
-      if (!pert) marks.push(mergeMark(t, xI, ye, b.lane, eAge !== undefined ? once(t === 'official' ? 'stamp' : 'pop', t === 'official' ? 0.5 : 0.35, eAge, 0.4 + eLag) : '', W))
+      if (!pert) marks.push(mergeMark(t, xI, ye, b.lane, eAge !== undefined ? once(t === 'official' ? 'stamp' : 'pop', t === 'official' ? 0.5 : 0.35, eAge, 0.4 + eLag) : '', v.lang))
     } else {
-      marks.push(endMark(t, xL, ye, st === 'failed' ? 'failed' : 'stopped', eAge !== undefined ? once(t === 'official' ? 'stamp' : 'pop', 0.4, eAge, eLag) : '', W))
+      marks.push(endMark(t, xL, ye, st === 'failed' ? 'failed' : 'stopped', eAge !== undefined ? once(t === 'official' ? 'stamp' : 'pop', 0.4, eAge, eLag) : '', v.lang))
     }
   }
 
@@ -874,8 +929,13 @@ function band(hl: Headline, f: Flow, v: View, t: Theme, w: number, narrow: boole
     if (l2) side.push(txt(w, l1 ? 40 : 18, clip(l2, room, 13), 'f-ink2', 13, 400, 'text-anchor="end"'))
     sideW = side.length ? Math.max(textW(l1, 13), textW(clip(l2, room, 13), 13)) + 24 : 0
   }
-  const sealW = finale && t === 'official' ? 92 : board ? monoW(board, 13) + 24 : sideW
-  if (board) out.push(txt(w, 18, board, 'f-ink', 13, 700, `text-anchor="end" ${mono}`))
+  // 結案印：方印固定佔右上角 92；橫式印放得下就在標題右邊，否則蓋在中繼資訊下面
+  const closing = finale && t === 'official' && W.stamp === 'bar' ? barBox(W.closed, 44) : undefined
+  // 放右邊的條件：標題一行放得下，中繼資訊也不必截斷
+  const closingSide =
+    !!closing && w - closing.w - 20 >= textW(hl.title, size) + 8 && !metaLines(hl.meta, w - closing.w - 20, em(t)).some(l => l.endsWith('…'))
+  const sealW = finale && t === 'official' ? (closing ? (closingSide ? closing.w + 20 : 0) : 92) : board ? monoW(board, 13) + 24 : sideW
+  if (board) out.push(txt(w, 18, board, 'f-ink', 13, 700, `text-anchor="end" ${mono(v.lang)}`))
   out.push(...side)
   const title = hl.live ? W.band.now(hl.title) : hl.title
   // 字元圖：標題前面是提示符 ~/專案名 $
@@ -885,7 +945,7 @@ function band(hl: Headline, f: Flow, v: View, t: Theme, w: number, narrow: boole
   const tl = wrapLines(title, w - sealW - promptW, size, 2, em(t))
   const titleBody =
     (prompt ? txt(0, y + size, prompt, 'f-ink2', size, 700) : '') +
-    tl.map((l, k) => txt(promptW, y + size + k * size * 1.35, l, 'f-ink', size, 700, head(t))).join('')
+    tl.map((l, k) => txt(promptW, y + size + k * size * 1.35, l, 'f-ink', size, 700, head(t, v.lang))).join('')
   out.push(finale && doneAge !== undefined && t === 'standard' ? `<g class="tbx" ${once('grow', 0.6, doneAge)}>${titleBody}</g>` : titleBody)
   y += size + (tl.length - 1) * size * 1.35 + 8
   // 公文：簽於哪個專案，靠右寫在第一行中繼資訊的同一行
@@ -893,20 +953,21 @@ function band(hl: Headline, f: Flow, v: View, t: Theme, w: number, narrow: boole
   const fieldW = field ? textW(field, 12) + 24 : 0
   metaLines(hl.meta, w - sealW - fieldW, em(t)).forEach((l, k) => {
     out.push(txt(0, y + 15, l, 'f-ink2', 13))
-    if (k === 0 && field) out.push(txt(w, y + 15, field, 'f-ink2', 12, 400, `text-anchor="end" ${head(t)}`))
+    if (k === 0 && field) out.push(txt(w, y + 15, field, 'f-ink2', 12, 400, `text-anchor="end" ${head(t, v.lang)}`))
     y += 20
   })
   if (hl.alert) {
     y += 4
     const tone = hl.alert.tone
     const cls = tone === 'fail' ? 'f-fail' : 'f-stop'
+    const alertChip = chip(0, y + 1, W.end.official[tone === 'fail' ? 'failed' : 'stopped'], tone, t, W.stamp, v.lang)
     const ls = wrapLines(hl.alert.text, w - 26, 13, narrow ? 2 : 1, em(t))
     out.push(
       t === 'official'
-        ? chip(0, y + 1, W.end.official[tone === 'fail' ? 'failed' : 'stopped'], tone, t)
-        : endMark(t, 8, y + 10.5, tone === 'fail' ? 'failed' : 'stopped', '', W),
+        ? alertChip.svg
+        : endMark(t, 8, y + 10.5, tone === 'fail' ? 'failed' : 'stopped', '', v.lang),
     )
-    const lx = t === 'official' ? 40 : 24
+    const lx = t === 'official' ? alertChip.w + 8 : 24
     // 字元圖的失敗：墊 failbg（淺色紅字、深色反白）
     const rev = t === 'gitlog' && tone === 'fail'
     wrapLines(hl.alert.text, w - lx, 13, narrow ? 2 : 1, em(t)).forEach((l, k) =>
@@ -922,8 +983,17 @@ function band(hl: Headline, f: Flow, v: View, t: Theme, w: number, narrow: boole
     y += 24
   }
   if (finale && t === 'official') {
-    out.push(stamp(t, w - 42, 40, W.closed, 'mark', 64, doneAge !== undefined ? once('stamp', 0.6, doneAge, 0.1) : ''))
-    y = Math.max(y, 80)
+    const how = doneAge !== undefined ? once('stamp', 0.6, doneAge, 0.1) : ''
+    if (!closing) {
+      out.push(stamp(t, w - 42, 40, W.closed, 'mark', 64, how, 'seal', v.lang))
+      y = Math.max(y, 80)
+    } else if (closingSide) {
+      out.push(stamp(t, w - closing.w / 2 - 6, 22, W.closed, 'mark', 44, how, 'bar', v.lang))
+      y = Math.max(y, closing.h + 16)
+    } else {
+      out.push(stamp(t, w - closing.w / 2 - 6, y + closing.h / 2 + 6, W.closed, 'mark', 44, how, 'bar', v.lang))
+      y += closing.h + 16
+    }
   }
   return { body: out.join(''), h: y }
 }
@@ -932,7 +1002,7 @@ function band(hl: Headline, f: Flow, v: View, t: Theme, w: number, narrow: boole
 
 function tasksBlock(v: View, t: Theme, w: number, cols: number): Part {
   const W = words(v.lang)
-  const st = sectionTitle(t, W.blocks[t].tasks)
+  const st = sectionTitle(t, W.blocks[t].tasks, v.lang)
   const out: string[] = [st.body]
   if (!v.tasks.length) {
     out.push(txt(0, st.h + 14, W.tasks.empty, 'f-ink2', 13))
@@ -964,9 +1034,9 @@ function tasksBlock(v: View, t: Theme, w: number, cols: number): Part {
       out.push(txt(x + 9, y0 + 14.3, W.eventNumber(i), task.status === 'completed' ? 'f-bg' : task.status === 'in_progress' ? 'f-ink' : 'f-ink2', 12, 700, 'text-anchor="middle"'))
     } else {
       out.push(taskDot(t, x + 7, y0 + 10, task.status, 6.5))
-      out.push(t === 'pcb' ? txt(x + 22, y0 + 15, num, 'f-ink2', 12, 400, mono) : txt(x + 22, y0 + 15, num, cls, 14, weight, head(t)))
+      out.push(t === 'pcb' ? txt(x + 22, y0 + 15, num, 'f-ink2', 12, 400, mono(v.lang)) : txt(x + 22, y0 + 15, num, cls, 14, weight, head(t, v.lang)))
     }
-    ls.forEach((l, k) => out.push(txt(x + 22 + nw, y0 + 15 + k * 20, l, cls, 14, weight, head(t))))
+    ls.forEach((l, k) => out.push(txt(x + 22 + nw, y0 + 15 + k * 20, l, cls, 14, weight, head(t, v.lang))))
     // 字元圖：每行 20px、項目之間空一行，對齊報表紙
     colY[c] = t === 'gitlog' ? y0 + ls.length * 20 + 20 : y0 + 10 + ls.length * 20 + 6
   })
@@ -975,7 +1045,7 @@ function tasksBlock(v: View, t: Theme, w: number, cols: number): Part {
 
 function resultsBlock(f: Flow, v: View, t: Theme, w: number, maxItems: number): Part {
   const W = words(v.lang)
-  const st = sectionTitle(t, W.blocks[t].results)
+  const st = sectionTitle(t, W.blocks[t].results, v.lang)
   const out: string[] = [st.body, txt(w, 15, W.results.newestFirst, 'f-ink2', 12, 400, 'text-anchor="end"')]
   const ended = v.agents.filter(a => a.status !== 'running').sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0))
   const des = t === 'pcb' ? designators(v.agents) : undefined
@@ -990,17 +1060,18 @@ function resultsBlock(f: Flow, v: View, t: Theme, w: number, maxItems: number): 
   for (const a of ended.slice(0, maxItems)) {
     const tone = a.status === 'completed' ? 'mark' : a.status === 'failed' ? 'fail' : 'stop'
     const markX = 0
-    if (t === 'official') out.push(chip(markX, y, W.end.official[a.status === 'running' ? 'completed' : a.status], tone, t))
+    const ch = t === 'official' ? chip(markX, y, W.end.official[a.status === 'running' ? 'completed' : a.status], tone, t, W.stamp, v.lang) : undefined
+    if (ch) out.push(ch.svg)
     else if (t === 'pert') void 0
     else if (t === 'gitlog') {
       const word = a.status === 'completed' ? 'ok' : a.status === 'failed' ? 'ERR' : '^C'
       out.push(a.status === 'failed' ? `<rect x="-2" y="${n(y)}" width="${n(monoW(word, 13) + 4)}" height="19" class="f-failbg"/>${txt(0, y + 14, word, 'f-failtx', 13, 700)}` : txt(0, y + 14, word, a.status === 'completed' ? 'f-ink' : 'f-ink2', 13, 700))
     }
-    else if (a.status === 'completed') out.push(mergeMark(t, 8, y + 9.5, 1, '', W))
-    else out.push(endMark(t, 8, y + 9.5, a.status === 'failed' ? 'failed' : 'stopped', '', W))
+    else if (a.status === 'completed') out.push(mergeMark(t, 8, y + 9.5, 1, '', v.lang))
+    else out.push(endMark(t, 8, y + 9.5, a.status === 'failed' ? 'failed' : 'stopped', '', v.lang))
     const id = des?.get(a.id) ?? ''
-    if (id) out.push(txt(24, y + 14, id, 'f-ink2', 12, 700, mono))
-    const lx = t === 'official' ? 42 : t === 'pert' ? 0 : t === 'gitlog' ? 34 : 24 + (id ? monoW(id, 12) + 7 : 0)
+    if (id) out.push(txt(24, y + 14, id, 'f-ink2', 12, 700, mono(v.lang)))
+    const lx = ch ? ch.w + 10 : t === 'pert' ? 0 : t === 'gitlog' ? 34 : 24 + (id ? monoW(id, 12) + 7 : 0)
     const time = agentTime(a, v.now)
     const tw = textW(time, 12, em(t)) + 10
     const role = roleName(a.type, v.lang)
@@ -1049,7 +1120,7 @@ function titleBlock(f: Flow, v: View, w: number): Part {
     `<rect x="${n(x0 + 0.75)}" y="0.75" width="${n(W - 1.5)}" height="${rowH * 3 - 1.5}" fill="none" class="s-ink" stroke-width="1.5"/>`,
     path(`M${n(x0)} ${rowH} H${n(w)} M${n(x0)} ${rowH * 2} H${n(w)} M${n(x0 + W / 2)} ${rowH} V${rowH * 3}`, 's-rule', 1),
     txt(x0 + 10, 20, T.project, 'f-ink2', 12),
-    txt(x0 + 46, 20, clip(v.place || T.local, W - 56, 13), 'f-ink', 13, 700),
+    txt(x0 + 22 + textW(T.project, 12), 20, clip(v.place || T.local, W - 32 - textW(T.project, 12), 13), 'f-ink', 13, 700),
   ]
   cells.forEach(([k, val], i) => {
     const cx = x0 + (i % 2) * (W / 2)
@@ -1065,7 +1136,17 @@ function legend(v: View, t: Theme, w: number): Part {
   const LG = W.legend
   const L = (d: string, cls: string, wd: number, extra = '') => path(d, cls, wd, extra)
   const trunk = lineOf(t, 'l0', 'trunk')
-  const items: [string, string][] =
+  // 公文的印：方印佔 30 寬；橫式印依字寬
+  const seal = (word: string, tone: Tone): [string, number] => {
+    if (W.stamp !== 'bar') return [stamp(t, 12, 9, word, tone, 26, '', 'seal', v.lang), 30]
+    const b = barBox(word, 26)
+    return [stamp(t, b.w / 2 + 1, 9, word, tone, 26, '', 'bar', v.lang), b.w + 10]
+  }
+  const sealItem = (word: string, tone: Tone, label: string): [string, string, number] => {
+    const [svg, sw] = seal(word, tone)
+    return [svg, label, sw]
+  }
+  const items: [string, string, number?][] =
     t === 'official'
       ? [
           [L('M0 9 H18', trunk.cls, trunk.w), LG.official.trunk],
@@ -1073,9 +1154,9 @@ function legend(v: View, t: Theme, w: number): Part {
           [taskDot(t, 9, 9, 'in_progress', 6.5), LG.official.doing],
           [taskDot(t, 9, 9, 'completed', 6.5), LG.official.done],
           [runTail(t, 9, 9, 'l1'), LG.official.running],
-          [stamp(t, 12, 9, W.end.official.completed, 'mark', 26), LG.official.seal],
-          [stamp(t, 12, 9, W.end.official.failed, 'fail', 26), LG.official.reject],
-          [stamp(t, 12, 9, W.end.official.stopped, 'stop', 26), LG.official.withdraw],
+          sealItem(W.end.official.completed, 'mark', LG.official.seal),
+          sealItem(W.end.official.failed, 'fail', LG.official.reject),
+          sealItem(W.end.official.stopped, 'stop', LG.official.withdraw),
         ]
       : t === 'pert'
         ? [
@@ -1134,14 +1215,15 @@ function legend(v: View, t: Theme, w: number): Part {
     out.push(`<text x="0" y="${y + 13}" class="f-ink2" font-size="12">${raw(l)}</text>`)
     y += 18
   }
-  for (const [sym, label] of comment.length ? [] : items) {
-    const off = sym ? 30 : 0
+  for (const [sym, label, symW] of comment.length ? [] : items) {
+    const off = sym ? (symW ?? 30) : 0
     const iw = off + textW(label, 12) + 20
     if (x > 0 && x + iw - 20 > w) {
       x = 0
       y += t === 'official' ? 34 : 28
     }
-    out.push(`<g transform="translate(${n(x)} ${y})">${sym}${txt(off, 13.5, label, 'f-ink2', 12)}</g>`)
+    // 窄到一項都放不下時截斷說明，不超出畫布
+    out.push(`<g transform="translate(${n(x)} ${y})">${sym}${txt(off, 13.5, clip(label, w - x - off, 12), 'f-ink2', 12)}</g>`)
     x += iw
   }
   if (!comment.length) y += 26
@@ -1226,7 +1308,7 @@ function compose(v: View, f: Flow, W: number, layout: Layout, fold: number, fill
   y = snapRow(t, y + 20)
   const g = f.graph
   const titled = (word: string, p: Part): Part => {
-    const st = sectionTitle(t, word)
+    const st = sectionTitle(t, word, v.lang)
     return { body: `${st.body}${at(0, st.h, p.body)}`, h: st.h + p.h }
   }
   if (narrow) {
@@ -1300,7 +1382,7 @@ function shell(v: View, f: Flow, W: number, H: number, parts: string[]): string 
   const t = themeOf(v)
   const doneAge = f.allDone ? ageOf(v.now, f.endAt) : undefined
   const flip = t === 'blueprint' && doneAge !== undefined ? ` style="animation: negative 1.6s linear ${n(-doneAge)}s both"` : ''
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(W)} ${n(H)}" width="${n(W)}" height="${n(H)}" font-family="${FONT[t]}"${flip}>
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(W)} ${n(H)}" width="${n(W)}" height="${n(H)}" font-family="${t === 'gitlog' ? fontsOf(v.lang).mono : fontsOf(v.lang).body}" lang="${words(v.lang).htmlLang}"${flip}>
 ${style(t)}
 <rect width="${n(W)}" height="${n(H)}" class="f-bg"/>
 ${frame(t, W, H)}
@@ -1504,10 +1586,10 @@ function composeFramed(v: View, f: Flow, SW: number, layout: Layout, H: number, 
     parts.push(windowed(bodyY ? `<g transform="translate(0 ${n(-bodyY)})">${body}</g>` : body, x, y0 + head.h, w, viewH, off))
   }
   const g = f.graph
-  const gHead = sectionTitle(t, W.blocks[t].graph)
-  const tHead = sectionTitle(t, W.blocks[t].tasks)
+  const gHead = sectionTitle(t, W.blocks[t].graph, v.lang)
+  const tHead = sectionTitle(t, W.blocks[t].tasks, v.lang)
   const rHead = (rw: number) => {
-    const st = sectionTitle(t, W.blocks[t].results)
+    const st = sectionTitle(t, W.blocks[t].results, v.lang)
     return { body: st.body + txt(rw, 15, W.results.newestFirst, 'f-ink2', 12, 400, 'text-anchor="end"'), h: st.h }
   }
   const vrules: number[] = []
