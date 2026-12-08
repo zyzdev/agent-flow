@@ -164,7 +164,7 @@
 | `/agent-flow off` | 一時停止：パネルを閉じて記録を止めます。新しく開いたセッションも一時停止のままです |
 | `/agent-flow-theme [official\|blueprint\|standard\|gitlog\|pert\|pcb]` | テーマを切り替えます。引数なしなら次のテーマに切り替わります |
 | `/agent-flow-zoom [s\|m\|l\|xl\|+\|-]` | 文字サイズを変えます（投影時は `l` か `xl` がよく使われます） |
-| `/agent-flow-lang [zh-TW\|en\|es\|fr\|de\|pt-BR\|ja\|ko\|auto]` | パネルの言語を切り替えます。`auto` で自動（Claude Code の `language` 設定、次にシステムの言語）に戻ります |
+| `/agent-flow-lang [zh-TW\|en\|es\|fr\|de\|pt-BR\|ja\|ko\|auto]` | パネルの言語を切り替えます。`auto` で自動（Claude Code の `language` 設定、次にシステムの言語（macOS のみ））に戻ります |
 | `/agent-flow-reset` | 記録したタスクとエージェントを消去します |
 
 ### 発表者メモ

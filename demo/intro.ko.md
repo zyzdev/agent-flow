@@ -164,7 +164,7 @@
 | `/agent-flow off` | 일시 정지: 패널을 닫고 기록을 멈춥니다. 새로 연 세션도 일시 정지 상태를 유지합니다 |
 | `/agent-flow-theme [official\|blueprint\|standard\|gitlog\|pert\|pcb]` | 테마를 바꿉니다. 인수 없이 실행하면 다음 테마로 넘어갑니다 |
 | `/agent-flow-zoom [s\|m\|l\|xl\|+\|-]` | 글자 크기를 바꿉니다(프로젝터로 보여 줄 때는 `l`이나 `xl`을 많이 씁니다) |
-| `/agent-flow-lang [zh-TW\|en\|es\|fr\|de\|pt-BR\|ja\|ko\|auto]` | 패널 언어를 바꿉니다. `auto`는 자동(Claude Code의 `language` 설정, 그다음 시스템 언어)으로 돌아갑니다 |
+| `/agent-flow-lang [zh-TW\|en\|es\|fr\|de\|pt-BR\|ja\|ko\|auto]` | 패널 언어를 바꿉니다. `auto`는 자동(Claude Code의 `language` 설정, 그다음 시스템 언어(macOS만))으로 돌아갑니다 |
 | `/agent-flow-reset` | 기록된 작업과 에이전트를 지웁니다 |
 
 ### 발표자 노트

@@ -51,9 +51,9 @@ Claude Code를 다시 시작하면 적용됩니다. `/agent-flow`를 입력하�
 
 ### 패널 언어
 
-패널 언어는 `/agent-flow-lang`으로 정한 값이 있으면 그것을, 없으면 Claude Code의 `language` 설정을, 그것도 없으면 시스템 언어를 따릅니다. 어느 것도 읽을 수 없으면 영어로 표시됩니다.
+패널 언어는 `/agent-flow-lang`으로 정한 값이 있으면 그것을, 없으면 Claude Code의 `language` 설정을, 그것도 없으면 시스템 언어(macOS만)를 따릅니다. 어느 것도 읽을 수 없으면 영어로 표시됩니다.
 
-직접 고르려면 `/agent-flow-lang <코드>`를 입력하세요(코드: `zh-TW`, `en`, `es`, `fr`, `de`, `pt-BR`, `ja`, `ko`). 예: `/agent-flow-lang ko`. `/agent-flow-lang auto`를 입력하면 다시 자동(Claude Code의 설정, 그다음 시스템 언어)으로 돌아갑니다.
+직접 고르려면 `/agent-flow-lang <코드>`를 입력하세요(코드: `zh-TW`, `en`, `es`, `fr`, `de`, `pt-BR`, `ja`, `ko`). 예: `/agent-flow-lang ko`. `/agent-flow-lang auto`를 입력하면 다시 자동(Claude Code의 설정, 그다음 시스템 언어(macOS만))으로 돌아갑니다.
 
 ## 업데이트
 

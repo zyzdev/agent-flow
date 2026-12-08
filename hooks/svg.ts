@@ -155,11 +155,13 @@ const path = (d: string, cls: string, w: number, extra = '') =>
   `<path d="${d}" fill="none" class="${cls}" stroke-width="${w}"${extra.includes('stroke-linecap') ? '' : ' stroke-linecap="round"'} stroke-linejoin="round"${extra ? ` ${extra}` : ''}/>`
 
 type Tone = 'mark' | 'fail' | 'stop'
-/** 橫式橡皮章的字級與框：字轉大寫、框寬依字寬（大寫字以 0.68 em 估），超過 size × 4.5 就縮字（最小 12） */
+/** 橫式印的大寫襯線粗體字寬（em）：以 'Iowan Old Style' 700 實測最寬的 WITHDRAWN（0.80 em）為準 */
+export const BAR_EM = 0.81
+/** 橫式橡皮章的字級與框：字轉大寫、框寬依字寬（BAR_EM 估），超過 size × 4.5 就縮字（最小 12） */
 export function barBox(word: string, size = 30): { text: string; font: number; w: number; h: number } {
   const text = word.toUpperCase()
   let font = Math.max(12, Math.round(size * 0.42))
-  const width = (f: number) => textW(text, f, 0.68) + f * 1.2
+  const width = (f: number) => textW(text, f, BAR_EM) + f * 1.2
   while (font > 12 && width(font) > size * 4.5) font--
   return { text, font, w: width(font), h: Math.round(font * 1.9) }
 }
@@ -197,7 +199,7 @@ export function stamp(t: Theme, x: number, y: number, word: string, tone: Tone, 
 /** 一行的小印（結果欄、現況列的警示）：seal 寬 32；bar 依字寬，字轉大寫。回傳畫好的字與寬度 */
 export function chip(x: number, y: number, word: string, tone: Tone, t: Theme, shape: 'seal' | 'bar' = 'seal', lang?: Lang): { svg: string; w: number } {
   const text = shape === 'bar' ? word.toUpperCase() : word
-  const w = shape === 'bar' ? Math.max(32, textW(text, 12, 0.68) + 12) : 32
+  const w = shape === 'bar' ? Math.max(32, textW(text, 12, BAR_EM) + 12) : 32
   const box = tone === 'mark' ? `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="19" rx="2" class="f-mark"/>` : `<rect x="${n(x + 0.75)}" y="${n(y + 0.75)}" width="${n(w - 1.5)}" height="17.5" rx="2" class="f-bg s-${tone}" stroke-width="1.5"/>`
   return { svg: `${box}${txt(x + w / 2, y + 14, text, tone === 'mark' ? 'f-onmark' : `f-${tone}`, 12, 700, `text-anchor="middle" ${head(t, lang)}`)}`, w }
 }
@@ -761,18 +763,25 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
     // 窄版放不下「角色 狀態」時，狀態字改寫在下一行（摘要的第一行）；寬版放不下就截斷
     const room = right - tx - id.w
     const lead = !bar && o.inline && textW(`${role} ${word}`, 13) > room ? word : ''
-    const first = clip(bar || lead ? role : `${role} ${word}`, room, 13)
+    // 橫式印放在角色名後面，角色名截短讓出位子（間距 10，斜 −7° 再多留 4）；
+    // 窄版連短短的角色名都放不下時，印改蓋在下一行行首
+    const beside = box ? room - box.w - 14 : room
+    const below = !!box && o.inline && beside < Math.min(textW(role, 13), 36)
+    const first = clip(bar || lead ? role : `${role} ${word}`, box && !below ? Math.max(0, beside) : room, 13)
     const out: string[] = [id.body, txt(tx + id.w, cy + 4.5, first, tone, 13, 700)]
     if (box) {
-      const sx = tx + id.w + textW(role, 13) + 10 + box.w / 2
-      out.push(stamp(t, sx, cy, sealWord, a.status === 'completed' ? 'mark' : a.status === 'failed' ? 'fail' : 'stop', 28, age !== undefined ? once('stamp', 0.5, age, 0.4 + lg) : '', 'bar', v.lang))
+      const sx = below ? tx + box.w / 2 + 2 : tx + id.w + textW(first, 13) + 10 + box.w / 2
+      const sy = below ? cy + 12 + box.h / 2 : cy
+      out.push(stamp(t, sx, sy, sealWord, a.status === 'completed' ? 'mark' : a.status === 'failed' ? 'fail' : 'stop', 28, age !== undefined ? once('stamp', 0.5, age, 0.4 + lg) : '', 'bar', v.lang))
     }
     let extra = 0
     if (o.inline) {
+      // 印蓋在下一行時，那一行的高度先算進去
+      if (below) extra = box!.h + 6
       // 窄版：摘要寫在下一行，最多兩行
       if (why || lead) {
-        // 橫式印比字高、又斜著蓋，摘要往下讓 8px 才不壓到印
-        const drop = box ? 8 : 0
+        // 橫式印比字高、又斜著蓋，摘要往下讓 8px 才不壓到印；印在下一行就讓出整個印高
+        const drop = box ? (below ? box.h + 6 : 8) : 0
         const ls = why ? wrapLines(why, right - tx, 12, 2) : []
         if (lead) out.push(txt(tx, cy + 22 + drop, clip(lead, right - tx, 12), tone, 12, 700))
         const top = lead ? 17 : 0

@@ -5,7 +5,7 @@ import type { FlowAgent, Lang, Task, Theme, Zoom } from '../types'
 import { buildGraph, textGraph, textW, wrapLines } from './graph'
 import { criticalOf } from './pert'
 import { gitLines, gitText } from './gitlog'
-import { PALETTES, THEMES, barBox, fitDashboard, fontsOf, stamp } from './svg'
+import { BAR_EM, PALETTES, THEMES, barBox, chip, fitDashboard, fontsOf, stamp } from './svg'
 import { LEGEND, TERM, cellStyle, colsOf, laneColor, runsOf, toneStyle, wrapCols } from './term'
 import type { View } from './graph'
 import { LANGS, LANG_NAME, langOfLocale, langOfSetting, words } from './i18n'
@@ -1444,14 +1444,38 @@ test('日文面板：lang="ja"，字型堆疊第一個是日文字型', () => {
   expect(s).toContain(`lang="${words('ja').htmlLang}"`)
 })
 
+// 歐洲語言印文的實際字寬（每 1px 字級的寬度）：macOS Chrome 以 'Iowan Old Style' 700 量的
+const STAMP_INK: Record<string, number> = {
+  WITHDRAWN: 7.21, RECHAZADO: 6.96, ZURÜCKGEZOGEN: 9.99, INFORMADO: 6.83, ABGELEHNT: 6.6, RELATADO: 5.84, REPORTED: 5.81,
+  'CASO ENCERRADO': 10.11, RAPPORTÉ: 5.73, RETIRADO: 5.7, 'EXPEDIENTE CERRADO': 12.48, 'AKTE GESCHLOSSEN': 11.01,
+  INDEFERIDO: 6.83, BERICHTET: 6.12, REJECTED: 5.39, 'CASE CLOSED': 7.37, RETIRÉ: 3.93, 'DOSSIER CLOS': 7.77, REJETÉ: 3.83,
+}
+
+test('橫式印與小印的框裝得下實際的字（襯線粗體大寫）', () => {
+  const words8 = LANGS.filter(l => words(l).stamp === 'bar').flatMap(l => [...Object.values(words(l).end.official), words(l).closed].map(w => w.toUpperCase()))
+  expect([...new Set(words8)].sort()).toEqual(Object.keys(STAMP_INK).sort())
+  const bad: string[] = []
+  for (const [word, ink] of Object.entries(STAMP_INK)) {
+    for (const size of [28, 30, 34, 44]) {
+      const b = barBox(word, size)
+      // 內框線在外框往內 3px，字左右各留 1px
+      if (ink * b.font > b.w - 8) bad.push(`stamp ${word} @${size}: ${Math.round(ink * b.font)} > ${Math.round(b.w - 8)}`)
+    }
+    // 結果欄的小印：12px 字，框線 1.5px，字左右各留 2px
+    const c = chip(0, 0, word, 'stop', 'official', 'bar')
+    if (ink * 12 > c.w - 7) bad.push(`chip ${word}: ${Math.round(ink * 12)} > ${Math.round(c.w - 7)}`)
+  }
+  expect(bad).toEqual([])
+})
+
 test('橫式印：框寬依字寬，字不小於 12px，日韓與繁中維持方印', () => {
   const bar = stamp('official', 0, 0, 'WITHDRAWN', 'stop', 30, '', 'bar')
   const width = Number(bar.match(/<rect [^>]* width="([\d.]+)"/)?.[1])
-  expect(width).toBe(Math.round((textW('WITHDRAWN', 13, 0.68) + 13 * 1.2) * 10) / 10)
+  expect(width).toBe(Math.round((textW('WITHDRAWN', 13, BAR_EM) + 13 * 1.2) * 10) / 10)
   expect(bar).toContain('font-size="13"')
   const de = barBox('Zurückgezogen')
   expect(de.text).toBe('ZURÜCKGEZOGEN')
-  expect(de.w).toBeLessThanOrEqual(135)
+  expect(de.w).toBeLessThanOrEqual(145)
   expect(de.font).toBeGreaterThanOrEqual(12)
   // 方印：與改版前的輸出逐字相同
   const FONT = "'Songti TC', 'Noto Serif TC', 'PMingLiU', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif"
@@ -1613,6 +1637,47 @@ test('文字估算不超出畫布：8 種語言 × 6 套外觀 × 3 種寬度', 
           const over = textBoxes(s, theme === 'gitlog' ? 0.602 : 0.56).filter(b => b.left < -1 || b.right > width + 1)
           for (const b of over) bad.push(`${lang} ${theme} ${w}: ${b.text} [${Math.round(b.left)}, ${Math.round(b.right)}] / ${width}`)
         }
+      }
+    }
+  }
+  expect(bad).toEqual([])
+})
+
+/** 公文的印（translate(x y) rotate(-7) 的群組）：疊上外層的 translate，回傳斜過之後的左右邊界 */
+const stampBoxes = (svg: string): { text: string; left: number; right: number }[] => {
+  const out: { text: string; left: number; right: number }[] = []
+  const stack: number[] = []
+  let dx = 0
+  const cos = Math.cos((7 * Math.PI) / 180)
+  const sin = Math.sin((7 * Math.PI) / 180)
+  const re = /<g\b[^>]*?(\/?)>|<\/g>/g
+  for (let m = re.exec(svg); m; m = re.exec(svg)) {
+    if (m[0] === '</g>') { dx = stack.pop() ?? 0; continue }
+    if (m[1]) continue
+    stack.push(dx)
+    const tr = m[0].match(/transform="translate\(([-\d.]+)[ ,]+[-\d.]+\)( rotate\(-7\))?/)
+    if (!tr) continue
+    if (!tr[2]) { dx += Number(tr[1]); continue }
+    const rect = svg.slice(re.lastIndex).match(/<rect x="[-\d.]+" y="[-\d.]+" width="([\d.]+)" height="([\d.]+)"/)
+    const text = svg.slice(re.lastIndex).match(/<text\b[^>]*>([^<]*)<\/text>/)?.[1] ?? ''
+    const [w, h] = [Number(rect?.[1] ?? 0), Number(rect?.[2] ?? 0)]
+    const half = (w / 2) * cos + (h / 2) * sin
+    const cx = dx + Number(tr[1])
+    out.push({ text, left: cx - half, right: cx + half })
+  }
+  return out
+}
+
+test('公文的橫式印不溢出畫布：歐洲語言、外掛代理類型（長角色名）、巢狀，窄到寬', () => {
+  const bad: string[] = []
+  for (const lang of LANGS.filter(l => words(l).stamp === 'bar')) {
+    for (const base of langViews(lang)) {
+      // 外掛的代理類型沒有對應的角色名，直接用原字串，最長
+      const v: View = { ...base, agents: base.agents.map((a, i) => (i % 2 ? { ...a, type: 'superpowers:code-reviewer' } : a)) }
+      for (const w of [300, 360, 400, 600, 800, 1200]) {
+        const s = fitDashboard({ ...v, theme: 'official' }, w, 900, 1).source
+        const width = Number(s.match(/viewBox="0 0 ([\d.]+)/)?.[1])
+        for (const b of stampBoxes(s)) if (b.left < -1 || b.right > width + 1) bad.push(`${lang} ${w}: ${b.text} [${Math.round(b.left)}, ${Math.round(b.right)}] / ${width}`)
       }
     }
   }

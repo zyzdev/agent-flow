@@ -164,7 +164,7 @@ Depois da demonstração, você pode passar pelos seis temas, aumentar o tamanho
 | `/agent-flow off` | Pausa: esconde o painel e para de registrar; novas sessões também continuam pausadas |
 | `/agent-flow-theme [official\|blueprint\|standard\|gitlog\|pert\|pcb]` | Troca o tema; sem argumento, passa para o próximo |
 | `/agent-flow-zoom [s\|m\|l\|xl\|+\|-]` | Muda o tamanho da fonte (`l` ou `xl` são comuns em projeção) |
-| `/agent-flow-lang [zh-TW\|en\|es\|fr\|de\|pt-BR\|ja\|ko\|auto]` | Muda o idioma do painel; `auto` volta ao automático: a configuração `language` do Claude Code, depois o idioma do sistema |
+| `/agent-flow-lang [zh-TW\|en\|es\|fr\|de\|pt-BR\|ja\|ko\|auto]` | Muda o idioma do painel; `auto` volta ao automático: a configuração `language` do Claude Code, depois o idioma do sistema (só no macOS) |
 | `/agent-flow-reset` | Limpa as tarefas e os agentes registrados |
 
 ### Notas do apresentador

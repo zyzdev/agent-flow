@@ -51,7 +51,7 @@ claude plugin install agent-flow@agent-flow
 
 ### 面板語言
 
-面板跟著 Claude Code 的 `language` 設定換語言；沒設定時跟系統語言（macOS），兩者都讀不到就是英文。要自己指定，用 `/agent-flow-lang` 加語言代碼（`zh-TW`、`en`、`es`、`fr`、`de`、`pt-BR`、`ja`、`ko`），例如 `/agent-flow-lang zh-TW`；`/agent-flow-lang auto` 改回自動。
+面板跟著 Claude Code 的 `language` 設定換語言；沒設定時跟系統語言（僅 macOS），兩者都讀不到就是英文。要自己指定，用 `/agent-flow-lang` 加語言代碼（`zh-TW`、`en`、`es`、`fr`、`de`、`pt-BR`、`ja`、`ko`），例如 `/agent-flow-lang zh-TW`；`/agent-flow-lang auto` 改回自動。
 
 ## 更新
 

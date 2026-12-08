@@ -51,7 +51,7 @@ Détails et vérification : [docs/terminal.fr.md](docs/terminal.fr.md).
 
 ### Langue du panneau
 
-Pour choisir la langue du panneau, tapez `/agent-flow-lang <code>` (codes : `zh-TW`, `en`, `es`, `fr`, `de`, `pt-BR`, `ja`, `ko`), par exemple `/agent-flow-lang fr`. Sinon, le panneau suit le réglage `language` de Claude Code, puis la langue du système ; si aucun des deux n'est lisible, il est en anglais. `/agent-flow-lang auto` revient au choix automatique (réglage de Claude Code, puis langue du système).
+Pour choisir la langue du panneau, tapez `/agent-flow-lang <code>` (codes : `zh-TW`, `en`, `es`, `fr`, `de`, `pt-BR`, `ja`, `ko`), par exemple `/agent-flow-lang fr`. Sinon, le panneau suit le réglage `language` de Claude Code, puis la langue du système (macOS uniquement) ; si aucun des deux n'est lisible, il est en anglais. `/agent-flow-lang auto` revient au choix automatique (réglage de Claude Code, puis langue du système).
 
 ## Mise à jour
 

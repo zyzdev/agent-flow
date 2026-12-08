@@ -164,7 +164,7 @@ Nach der Demo kann man durch die sechs Designs schalten, die Schrift vergrößer
 | `/agent-flow off` | Pausiert: blendet das Panel aus und stoppt die Aufzeichnung; auch neue Sessions bleiben pausiert |
 | `/agent-flow-theme [official\|blueprint\|standard\|gitlog\|pert\|pcb]` | Wechselt das Design; ohne Argument zum nächsten |
 | `/agent-flow-zoom [s\|m\|l\|xl\|+\|-]` | Ändert die Schriftgröße (beim Präsentieren sind `l` oder `xl` üblich) |
-| `/agent-flow-lang [zh-TW\|en\|es\|fr\|de\|pt-BR\|ja\|ko\|auto]` | Ändert die Sprache des Panels; `auto` stellt wieder auf automatisch (Claude-Code-Einstellung `language`, sonst Systemsprache) |
+| `/agent-flow-lang [zh-TW\|en\|es\|fr\|de\|pt-BR\|ja\|ko\|auto]` | Ändert die Sprache des Panels; `auto` stellt wieder auf automatisch (Claude-Code-Einstellung `language`, sonst Systemsprache (nur macOS)) |
 | `/agent-flow-reset` | Löscht die aufgezeichneten Aufgaben und Agenten |
 
 ### Hinweise für Vortragende

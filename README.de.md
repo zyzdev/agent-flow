@@ -51,7 +51,7 @@ Details und Prüfung: [docs/terminal.de.md](docs/terminal.de.md).
 
 ### Sprache des Panels
 
-Mit `/agent-flow-lang <code>` legt man die Sprache des Panels selbst fest (`zh-TW`, `en`, `es`, `fr`, `de`, `pt-BR`, `ja`, `ko`), z. B. `/agent-flow-lang de`. Ohne diese Wahl folgt das Panel der Claude-Code-Einstellung `language`, sonst der Systemsprache; lässt sich keins davon lesen, ist es Englisch. `/agent-flow-lang auto` stellt wieder auf automatisch (Claude-Code-Einstellung, dann Systemsprache).
+Mit `/agent-flow-lang <code>` legt man die Sprache des Panels selbst fest (`zh-TW`, `en`, `es`, `fr`, `de`, `pt-BR`, `ja`, `ko`), z. B. `/agent-flow-lang de`. Ohne diese Wahl folgt das Panel der Claude-Code-Einstellung `language`, sonst der Systemsprache (nur macOS); lässt sich keins davon lesen, ist es Englisch. `/agent-flow-lang auto` stellt wieder auf automatisch (Claude-Code-Einstellung, dann Systemsprache (nur macOS)).
 
 ## Aktualisierung
 

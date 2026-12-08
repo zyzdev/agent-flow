@@ -51,7 +51,7 @@ Details and how to check: [docs/terminal.md](docs/terminal.md).
 
 ### Panel language
 
-To choose the panel language yourself, use `/agent-flow-lang <code>` (codes: `zh-TW`, `en`, `es`, `fr`, `de`, `pt-BR`, `ja`, `ko`), e.g. `/agent-flow-lang en`. Without it, the panel follows Claude Code's `language` setting, otherwise the system language; if none of these can be read, it is in English. `/agent-flow-lang auto` goes back to automatic (Claude Code's setting, then the system language).
+To choose the panel language yourself, use `/agent-flow-lang <code>` (codes: `zh-TW`, `en`, `es`, `fr`, `de`, `pt-BR`, `ja`, `ko`), e.g. `/agent-flow-lang en`. Without it, the panel follows Claude Code's `language` setting, otherwise the system language (macOS only); if none of these can be read, it is in English. `/agent-flow-lang auto` goes back to automatic (Claude Code's setting, then the system language (macOS only)).
 
 ## Update
 

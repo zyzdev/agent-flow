@@ -51,7 +51,7 @@ Detalhes e como conferir: [docs/terminal.pt-BR.md](docs/terminal.pt-BR.md).
 
 ### Idioma do painel
 
-Para escolher o idioma do painel, use `/agent-flow-lang <código>` (códigos: `zh-TW`, `en`, `es`, `fr`, `de`, `pt-BR`, `ja`, `ko`), por exemplo `/agent-flow-lang pt-BR`. Sem isso, o painel segue a configuração `language` do Claude Code e, na falta dela, o idioma do sistema; se nada disso puder ser lido, fica em inglês. `/agent-flow-lang auto` volta ao automático (a configuração do Claude Code, depois o idioma do sistema).
+Para escolher o idioma do painel, use `/agent-flow-lang <código>` (códigos: `zh-TW`, `en`, `es`, `fr`, `de`, `pt-BR`, `ja`, `ko`), por exemplo `/agent-flow-lang pt-BR`. Sem isso, o painel segue a configuração `language` do Claude Code e, na falta dela, o idioma do sistema (só no macOS); se nada disso puder ser lido, fica em inglês. `/agent-flow-lang auto` volta ao automático (a configuração do Claude Code, depois o idioma do sistema (só no macOS)).
 
 ## Atualização
 

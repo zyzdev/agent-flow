@@ -164,7 +164,7 @@
 | `/agent-flow 關` | 暫停：收起面板、不再記錄，新開的 session 也維持暫停 |
 | `/agent-flow-theme [公文\|藍晒圖\|標準\|字元圖\|要徑圖\|電路板]` | 切換外觀；不帶參數就依序換 |
 | `/agent-flow-zoom [小\|中\|大\|特大\|+\|-]` | 調整字級（投影時常用「大」或「特大」） |
-| `/agent-flow-lang [zh-TW\|en\|es\|fr\|de\|pt-BR\|ja\|ko\|auto]` | 切換面板語言；`auto` 跟隨 Claude Code 的 `language` 設定，沒有再跟系統語言 |
+| `/agent-flow-lang [zh-TW\|en\|es\|fr\|de\|pt-BR\|ja\|ko\|auto]` | 切換面板語言；`auto` 跟隨 Claude Code 的 `language` 設定，沒有再跟系統語言（僅 macOS） |
 | `/agent-flow-reset` | 清掉已記錄的任務和代理 |
 
 ### 講者備註

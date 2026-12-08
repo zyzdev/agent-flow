@@ -164,7 +164,7 @@ After the demo, you can switch through the six themes, increase the font size, a
 | `/agent-flow off` | Pauses: hides the panel and stops recording; new sessions stay paused too |
 | `/agent-flow-theme [official\|blueprint\|standard\|gitlog\|pert\|pcb]` | Switches the theme; with no argument, cycles to the next one |
 | `/agent-flow-zoom [s\|m\|l\|xl\|+\|-]` | Changes the font size (`l` or `xl` are common when projecting) |
-| `/agent-flow-lang [zh-TW\|en\|es\|fr\|de\|pt-BR\|ja\|ko\|auto]` | Changes the panel language; `auto` goes back to automatic (Claude Code's `language` setting, then the system language) |
+| `/agent-flow-lang [zh-TW\|en\|es\|fr\|de\|pt-BR\|ja\|ko\|auto]` | Changes the panel language; `auto` goes back to automatic (Claude Code's `language` setting, then the system language (macOS only)) |
 | `/agent-flow-reset` | Clears the recorded tasks and agents |
 
 ### Speaker notes

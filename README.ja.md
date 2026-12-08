@@ -51,9 +51,9 @@ Claude Code を再起動すると有効になります。`/agent-flow` と入力
 
 ### パネルの言語
 
-パネルの言語は、`/agent-flow-lang` で設定していればそれに、なければ Claude Code の `language` 設定に、それもなければシステムの言語に従います。どれも読み取れない場合は英語になります。
+パネルの言語は、`/agent-flow-lang` で設定していればそれに、なければ Claude Code の `language` 設定に、それもなければシステムの言語（macOS のみ）に従います。どれも読み取れない場合は英語になります。
 
-自分で選ぶときは `/agent-flow-lang <コード>` を使います（コード：`zh-TW`、`en`、`es`、`fr`、`de`、`pt-BR`、`ja`、`ko`）。たとえば日本語なら `/agent-flow-lang ja` です。`/agent-flow-lang auto` で自動（Claude Code の設定、次にシステムの言語）に戻ります。
+自分で選ぶときは `/agent-flow-lang <コード>` を使います（コード：`zh-TW`、`en`、`es`、`fr`、`de`、`pt-BR`、`ja`、`ko`）。たとえば日本語なら `/agent-flow-lang ja` です。`/agent-flow-lang auto` で自動（Claude Code の設定、次にシステムの言語（macOS のみ））に戻ります。
 
 ## アップデート
 
