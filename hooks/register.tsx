@@ -1,12 +1,13 @@
 import { atom, read, update } from 'claude-code'
 import type { CoreEngineInterface, Register, StateDollar } from 'claude-code'
 
-import type { FlowAgent, Task, TaskStatus, Theme, Zoom } from '../types'
+import type { FlowAgent, Lang, LangFrom, Task, TaskStatus, Theme, Zoom } from '../types'
 
 import { MAIN_STALE_MS, buildFlow, buildGraph, headline, keyOf, mainLabel, roleLegend, textGraph, toolWord } from './graph'
 import type { View } from './graph'
-import { LEGEND, TERM, runsOf, toneStyle, wrapCols } from './term'
-import { THEMES, THEME_WORD, altText, fitDashboard } from './svg'
+import { TERM, runsOf, toneStyle, wrapCols } from './term'
+import { THEMES, altText, fitDashboard } from './svg'
+import { LANGS, LANG_NAME, argTable, langOfLocale, langOfSetting, parseLang, words } from './i18n'
 
 const PANE = 'agent-flow'
 const TITLE = 'Agent Flow'
@@ -31,46 +32,39 @@ const place = atom({ plugin: 'agent-flow', key: 'place' } as const, '')
 // 存在外掛自己的儲存區（跨 session），新開的 session 也維持暫停；atom 是這個 session 的副本，讀起來快
 const paused = atom({ plugin: 'agent-flow', key: 'paused' } as const, false)
 const PAUSE_KEY = 'paused'
+// 面板的語言：atom 是這個 session 用的語言（畫面讀它）；外掛儲存區只存 /agent-flow-lang 設定的值（跨 session）
+// session 開始前（語言還沒決定）也用英文，跟「什麼都讀不到」時一致
+const language = atom({ plugin: 'agent-flow', key: 'lang' } as const, 'en' as Lang)
+// 語言是從哪裡決定的；不帶參數的 /agent-flow-lang 照實回報畫面正在用的語言，不重新讀設定
+const languageFrom = atom({ plugin: 'agent-flow', key: 'langFrom' } as const, 'default' as LangFrom)
+const LANG_KEY = 'lang'
 // 面板的格數換成 CSS px：格寬、列高是程式碼字型的字寬與行高，從桌面 app 的實際畫面量得
 const CELL_PX = 8.6
 const ROW_PX = 19.5
 // 偏好的縮放：字級越大，同樣的面板放得下的版面越少
 const ZOOM_SCALE: Record<Zoom, number> = { S: 0.85, M: 1, L: 1.2, XL: 1.4 }
-const ZOOM_WORD: Record<Zoom, string> = { S: '小', M: '中', L: '大', XL: '特大' }
 
-function nextZoom(cur: Zoom, arg: string): Zoom {
-  const a = arg.trim().toLowerCase()
-  const named: Record<string, Zoom> = { s: 'S', '小': 'S', m: 'M', '中': 'M', l: 'L', '大': 'L', xl: 'XL', '特大': 'XL' }
-  const hit = named[a]
-  if (hit) return hit
+// 指令參數：8 種語言的詞加上固定的英文別名（小寫）；舊的中文詞在 zh-TW 字典裡，照樣有效
+const EN_THEMES: Record<Theme, string[]> = { official: ['official'], blueprint: ['blueprint'], standard: ['standard', 'git'], gitlog: ['gitlog'], pert: ['pert'], pcb: ['pcb'] }
+const EN_ZOOMS: Record<Zoom | '+' | '-', string[]> = { S: ['s'], M: ['m'], L: ['l'], XL: ['xl'], '+': ['+'], '-': ['-'] }
+const EN_SWITCH: Record<'on' | 'off', string[]> = { on: ['on'], off: ['off'] }
+export const THEME_NAMES = argTable(w => w.args.themes, EN_THEMES)
+export const ZOOM_NAMES = argTable<Zoom | '+' | '-'>(w => ({ ...w.args.zooms, '+': w.args.bigger, '-': w.args.smaller }), EN_ZOOMS)
+export const SWITCH_NAMES = argTable(w => ({ on: w.args.on, off: w.args.off }), EN_SWITCH)
+
+export function nextZoom(cur: Zoom, arg: string): Zoom {
+  const hit = ZOOM_NAMES.get(arg.trim().toLowerCase())
+  if (hit && hit !== '+' && hit !== '-') return hit
   const i = ZOOMS.indexOf(cur)
-  const step = a === '-' || a === '小一點' ? -1 : 1
+  const step = hit === '-' ? -1 : 1
   return ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, i + step))] ?? cur
-}
-
-const THEME_NAMES: Record<string, Theme> = {
-  公文: 'official',
-  公文會簽: 'official',
-  official: 'official',
-  藍晒圖: 'blueprint',
-  藍曬圖: 'blueprint',
-  blueprint: 'blueprint',
-  標準: 'standard',
-  'git': 'standard',
-  standard: 'standard',
-  字元圖: 'gitlog',
-  gitlog: 'gitlog',
-  要徑圖: 'pert',
-  pert: 'pert',
-  電路板: 'pcb',
-  pcb: 'pcb',
 }
 
 /** 不帶參數依序切換；帶名稱就直接換。認不得的名稱回 undefined */
 export function nextTheme(cur: Theme, arg: string): Theme | undefined {
   const a = arg.trim().toLowerCase()
   if (!a) return THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length] ?? 'official'
-  return THEME_NAMES[a]
+  return THEME_NAMES.get(a)
 }
 
 async function changeTasks($: StateDollar, change: (list: Task[]) => Task[]) {
@@ -117,11 +111,9 @@ function startTick($: Pick<CoreEngineInterface, 'state' | 'clock' | 'agent'>) {
 }
 
 /** /agent-flow 的參數：空白或「開」＝on，「關」＝off，其他認不得 */
-function switchOf(arg: string): 'on' | 'off' | undefined {
+export function switchOf(arg: string): 'on' | 'off' | undefined {
   const a = arg.trim().toLowerCase()
-  if (!a || a === '開' || a === 'on' || a === '打開' || a === '恢復') return 'on'
-  if (a === '關' || a === 'off' || a === '關閉' || a === '暫停') return 'off'
-  return undefined
+  return a ? SWITCH_NAMES.get(a) : 'on'
 }
 
 /** 暫停：存進外掛儲存區（跨 session）、停掉計時器、收起面板；回傳原本是不是已經暫停 */
@@ -147,6 +139,75 @@ async function resume($: Pick<CoreEngineInterface, 'state' | 'clock' | 'agent' |
   await $.ui.open({ id: PANE, title: TITLE })
   return was
 }
+
+// ---------- 語言 ----------
+
+
+/** Claude Code 的 language 設定；讀不到（資料夾未受信任、讀取丟錯）就當沒設定 */
+async function settingLang($: Pick<CoreEngineInterface, 'settings'>): Promise<Lang | undefined> {
+  try {
+    const got: unknown = await $.settings.read({ key: 'language' })
+    const value = got && typeof got === 'object' && 'language' in got ? (got as { language: unknown }).language : got
+    return langOfSetting(value)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * 系統語言：只讀 macOS 的 AppleLanguages 第一個（偏好語言清單）。
+ * Intl 不用：外掛環境裡它不反映系統（實測系統語言 zh-Hant-TW 的 Mac 給 en-US）。
+ * 其他平台、讀取失敗或對應不到都當沒設定。
+ */
+async function systemLang($: Pick<CoreEngineInterface, 'session' | 'process'>): Promise<Lang | undefined> {
+  try {
+    const { platform } = await $.session.info()
+    if (platform !== 'macos') return undefined
+    const r = await $.process.run(['defaults', 'read', '-g', 'AppleLanguages'], { timeoutMs: 3000 })
+    if (r.exitCode !== 0) return undefined
+    return langOfLocale(/[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]+)*/.exec(r.stdout)?.[0])
+  } catch {
+    return undefined
+  }
+}
+
+/** 決定語言：/agent-flow-lang 設定的 > Claude Code 的 language 設定 > 系統語言 > 英文。儲存區的值認不得時當作沒設定 */
+export async function resolveLang($: Pick<CoreEngineInterface, 'store' | 'settings' | 'session' | 'process'>): Promise<{ lang: Lang; from: LangFrom }> {
+  const stored = await $.store.get(LANG_KEY)
+  const set = typeof stored === 'string' ? parseLang(stored) : undefined
+  if (set && set !== 'auto') return { lang: set, from: 'command' }
+  const follow = await settingLang($)
+  if (follow) return { lang: follow, from: 'setting' }
+  const system = await systemLang($)
+  if (system) return { lang: system, from: 'system' }
+  return { lang: 'en', from: 'default' }
+}
+
+// 已註冊的指令：換語言時拆掉、依新語言的說明再註冊（模組變數在重新載入時會重來）
+let commands: { dispose?: () => unknown }[] = []
+
+/** 依語言註冊指令；回傳 false 表示這個 runtime 拆不掉舊的，說明要等下次 session */
+async function registerCommands($: Pick<CoreEngineInterface, 'command'>, lang: Lang, again = false): Promise<boolean> {
+  if (again) {
+    if (!commands.length || commands.some(c => typeof c.dispose !== 'function')) return false
+    try {
+      for (const c of commands) await c.dispose?.()
+    } catch {
+      return false
+    }
+  }
+  const C = words(lang).commands
+  commands = [
+    await $.command.register({ name: 'agent-flow', ...C.agentFlow }),
+    await $.command.register({ name: 'agent-flow-zoom', ...C.zoom }),
+    await $.command.register({ name: 'agent-flow-reset', ...C.reset }),
+    await $.command.register({ name: 'agent-flow-theme', ...C.theme }),
+    await $.command.register({ name: 'agent-flow-lang', ...C.lang }),
+  ] as { dispose?: () => unknown }[]
+  return true
+}
+
+const LANG_CODES = (w: ReturnType<typeof words>) => w.list([...LANGS])
 
 // ---------- 任務清單的更新 ----------
 
@@ -267,25 +328,10 @@ function firstLines(text: string, max = 240): string {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await $.command.register({
-      name: 'agent-flow',
-      description: '打開 Agent Flow 面板（任務／代理工作流程／進度）；帶「關」暫停記錄並收起面板，再輸入一次就恢復',
-      argumentHint: '[開|關]',
-    })
-    await $.command.register({
-      name: 'agent-flow-zoom',
-      description: '調整 Agent Flow 的字級：大、中、小、特大，或 + / -',
-      argumentHint: '[+|-|小|中|大|特大]',
-    })
-    await $.command.register({
-      name: 'agent-flow-reset',
-      description: '清空 Agent Flow 面板記錄的任務與代理',
-    })
-    await $.command.register({
-      name: 'agent-flow-theme',
-      description: '切換 Agent Flow 的外觀：公文、藍晒圖、標準、字元圖、要徑圖、電路板；不帶參數就依序換',
-      argumentHint: '[公文|藍晒圖|標準|字元圖|要徑圖|電路板]',
-    })
+    const { lang, from } = await resolveLang($)
+    await update($, language, () => lang)
+    await update($, languageFrom, () => from)
+    await registerCommands($, lang)
     const folder = String(e.cwd ?? '').replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? ''
     await update($, place, () => folder)
 
@@ -301,38 +347,65 @@ export const register: Register = on => {
 
   // /agent-flow [開|關]：不帶參數或「開」＝打開面板（暫停中一併恢復）；「關」＝暫停
   on('command.run', { command: 'agent-flow' }, async ($, e) => {
+    const R = words(await read($, language)).replies
     const want = switchOf(e.args)
-    if (!want) return { text: `認不得「${e.args.trim()}」。可以用：開、關（或 on、off）；不帶參數就是打開。` }
+    if (!want) return { text: R.switchUnknown(e.args.trim()) }
     if (want === 'off') {
       const was = await pause($)
-      return { text: was ? 'Agent Flow 本來就暫停中。輸入 /agent-flow 恢復。' : 'Agent Flow 已暫停：面板收起，不再記錄任務與代理（新開的 session 也維持暫停）。輸入 /agent-flow 恢復。' }
+      return { text: was ? R.alreadyPaused : R.paused }
     }
     const was = await resume($)
 
-    return { text: was ? 'Agent Flow 已恢復記錄，面板已打開。' : 'Agent Flow 面板已打開。' }
+    return { text: was ? R.resumed : R.opened }
   })
 
   on('command.run', { command: 'agent-flow-zoom' }, async ($, e) => {
     const cur = await read($, zoom)
     const set = await update($, zoom, z => nextZoom(z ?? cur, e.args))
 
-    return { text: `Agent Flow 字級：${ZOOM_WORD[set]}${set === 'XL' ? '（最大）' : set === 'S' ? '（最小）' : ''}` }
+    const W = words(await read($, language))
+    return { text: W.replies.zoom(W.zooms[set], set === 'XL' ? 'max' : set === 'S' ? 'min' : '') }
   })
 
   on('command.run', { command: 'agent-flow-reset' }, async $ => {
     await update($, tasks, () => [])
     await update($, agents, () => [])
 
-    return { text: 'Agent Flow 已清空。' }
+    return { text: words(await read($, language)).replies.reset }
   })
 
   on('command.run', { command: 'agent-flow-theme' }, async ($, e) => {
     const cur = await read($, theme)
     const want = nextTheme(cur, e.args)
-    if (!want) return { text: `認不得「${e.args.trim()}」。可以用：公文、藍晒圖、標準、字元圖、要徑圖、電路板（或 official、blueprint、standard、gitlog、pert、pcb）。` }
+    const W = words(await read($, language))
+    if (!want) return { text: W.replies.themeUnknown(e.args.trim()) }
     await update($, theme, () => want)
 
-    return { text: `Agent Flow 外觀：${THEME_WORD[want]}` }
+    return { text: W.replies.theme(W.themes[want]) }
+  })
+
+  // /agent-flow-lang [代碼|名稱|auto]：不帶參數說明目前語言與來源；auto 回到跟隨 Claude Code 的 language 設定
+  on('command.run', { command: 'agent-flow-lang' }, async ($, e) => {
+    const cur = await read($, language)
+    const arg = e.args.trim()
+    if (!arg) {
+      const W = words(cur)
+      return { text: W.replies.langNow(LANG_NAME[cur], W.replies.langFrom[await read($, languageFrom)], LANG_CODES(W)) }
+    }
+    const want = parseLang(arg)
+    if (!want) {
+      const W = words(cur)
+      return { text: W.replies.langUnknown(arg, LANG_CODES(W)) }
+    }
+    if (want === 'auto') await $.store.delete(LANG_KEY)
+    else await $.store.set(LANG_KEY, want)
+    const { lang, from } = await resolveLang($)
+    await update($, language, () => lang)
+    await update($, languageFrom, () => from)
+    const W = words(lang)
+    const text = want === 'auto' ? W.replies.langAuto(LANG_NAME[lang], W.replies.langFrom[from]) : W.replies.langSet(LANG_NAME[lang])
+    const fresh = lang === cur || (await registerCommands($, lang, true))
+    return { text: fresh ? text : `${text}${W.replies.langNextSession}` }
   })
 
   // 主 session 的處理中：只算主迴圈（事件沒有 agentId）。子代理的事件不動這個狀態。
@@ -361,8 +434,8 @@ export const register: Register = on => {
     if (e.agentId || (await read($, paused))) return next(e)
     const at = await $.clock.now()
     // 只在這一輪還沒結束時更新：晚到的工具事件不會把結束的主 session 又喚醒
-    await update($, main, m => (m.on ? { on: true, tool: toolWord(e.tool), at } : m))
-    // 工具名一直留到下一個工具或這一輪結束，不在工具之間來回閃
+    await update($, main, m => (m.on ? { on: true, tool: e.tool, at } : m))
+    // 存原本的工具名，畫面依語言翻成白話；工具名一直留到下一個工具或這一輪結束，不在工具之間來回閃
     const ran = await next(e)
 
     return ran
@@ -472,11 +545,13 @@ export const register: Register = on => {
     const els = $.ui.resolve(e)
     const { Box, Text } = els
     // 暫停中被打開（例如從介面重新開啟面板）：只說明怎麼恢復，不畫舊的資料
+    const lang = await read($, language)
+    const W = words(lang)
     if (await read($, paused)) {
       return (
         <Box flexDirection="column">
-          <Text bold>Agent Flow 已暫停</Text>
-          <Text dimColor>不記錄任務與代理。輸入 /agent-flow 恢復。</Text>
+          <Text bold>{W.pane.pausedTitle}</Text>
+          <Text dimColor>{W.pane.pausedNote}</Text>
         </Box>
       )
     }
@@ -489,7 +564,7 @@ export const register: Register = on => {
     const look = await read($, theme)
     const folder = await read($, place)
     const working = m.on && clock - m.at <= MAIN_STALE_MS
-    const view: View = { tasks: taskList, agents: agentList, now: clock, main: working ? { tool: m.tool } : undefined, theme: look, place: folder }
+    const view: View = { tasks: taskList, agents: agentList, now: clock, main: working ? { tool: m.tool ? toolWord(m.tool, lang) : '' } : undefined, theme: look, place: folder, lang }
     const graph = buildGraph(view)
     const flow = buildFlow(view, graph)
     const hl = headline(flow, view)
@@ -499,8 +574,8 @@ export const register: Register = on => {
     // 介面不會依標記尺寸開框，要明確給 CSS px；留一點餘裕免得出現捲軸
     const slotW = Math.max(240, Math.floor(e.props.bodyColumns * CELL_PX) - 8)
     const slotH = Math.max(200, Math.floor(e.props.scroll.bodyRows * ROW_PX) - 8)
-    const mainWord = working ? `主 session：${mainLabel(m)}` : ''
-    const state = flow.running.length || working ? '進行中' : '待命'
+    const mainWord = view.main ? W.pane.main(mainLabel(view.main, lang)) : ''
+    const state = flow.running.length || working ? W.pane.busy : W.pane.idle
 
     // ---- 縮小成 widget：一眼看懂 ----
     const glance = (
@@ -509,7 +584,7 @@ export const register: Register = on => {
           ◆ Agent Flow · {state}
         </Text>
         <Text bold wrap="truncate-end">
-          {hl.live ? `現在：${hl.title}` : hl.title}
+          {hl.live ? W.band.now(hl.title) : hl.title}
         </Text>
         <Text dimColor wrap="truncate-end">
           {hl.meta}
@@ -553,7 +628,7 @@ export const register: Register = on => {
           ))}
       </Box>
     ))
-    const roles = roleLegend(agentList)
+    const roles = roleLegend(agentList, lang)
     const alert = hl.alert
     const text = (
       <Box flexDirection="column">
@@ -568,7 +643,7 @@ export const register: Register = on => {
         </Text>
         <Box flexDirection="column" borderStyle="round" borderColor={TERM[look].frame} paddingX={1}>
           <Text bold wrap="wrap">
-            {hl.live ? `現在　${hl.title}` : hl.title}
+            {hl.live ? W.term.now(hl.title) : hl.title}
           </Text>
           <Text dimColor wrap="wrap">
             {hl.meta}
@@ -580,21 +655,21 @@ export const register: Register = on => {
           ) : (
             hl.report && (
               <Text wrap="truncate-end">
-                <Text dimColor>最新回報　</Text>
+                <Text dimColor>{W.term.latest}</Text>
                 {hl.report.text}
               </Text>
             )
           )}
         </Box>
         <Box flexDirection="column" borderStyle="round" borderColor={TERM[look].frame} paddingX={1}>
-          {graph.rows.length || graph.live ? lines : [<Text dimColor>主 session 是主幹；派出代理就分出一條分支，回報時合併回來。</Text>]}
+          {graph.rows.length || graph.live ? lines : [<Text dimColor>{W.emptyNote}</Text>]}
         </Box>
         <Text dimColor wrap="wrap">
-          {LEGEND[look]}
+          {W.termLegend[look]}
         </Text>
         {roles.length > 0 && (
           <Text dimColor wrap="wrap">
-            角色　{roles.join('　')}
+            {W.term.roles(roles)}
           </Text>
         )}
       </Box>

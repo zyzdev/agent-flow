@@ -384,6 +384,21 @@ Agent Flow 是常駐在 Claude Code 對話旁的一張純向量 SVG 面板，次
 
 **Character:** 公文會簽的標題、任務名、區塊標題與印文用明體，像簽呈；字元圖整張用等寬字，像終端機與連續報表紙；電路板只有絲印編號（U1、A1、TP1）與右上角專案名用等寬字；其餘文字與藍晒圖、標準、要徑圖全部用 PingFang TC。
 
+### 各語言的字型堆疊
+
+上面寫的是繁體中文。面板換語言時（`hooks/svg.ts` 的 `fontsOf`），字級與層級不變，只換字型堆疊；該語言自己的字型放第一位，不借別的語言的字形（日文不用繁中字型畫漢字）。
+
+| 語言 | 內文（Body） | 公文會簽標題（Display） | 等寬（字元圖） |
+|---|---|---|---|
+| zh-TW | 'PingFang TC'、'Noto Sans TC'、'Microsoft JhengHei'、system-ui | 'Songti TC'、'Noto Serif TC'、'PMingLiU'、再退回內文 | Menlo、'SF Mono'、ui-monospace、'PingFang TC' |
+| ja | 'Hiragino Sans'、'Hiragino Kaku Gothic ProN'、'Noto Sans JP'、'Yu Gothic'、system-ui | 'Hiragino Mincho ProN'、'Noto Serif JP'、'Yu Mincho'、再退回內文 | Menlo、'SF Mono'、ui-monospace、'Hiragino Sans' |
+| ko | 'Apple SD Gothic Neo'、'Noto Sans KR'、'Malgun Gothic'、system-ui | 'AppleMyungjo'、'Noto Serif KR'、'Batang'、再退回內文 | Menlo、'SF Mono'、ui-monospace、'Apple SD Gothic Neo' |
+| en、es、fr、de、pt-BR | system-ui、-apple-system、'Segoe UI'、'Helvetica Neue'、Arial | 'Iowan Old Style'、'Palatino'、Georgia、'Times New Roman' | Menlo、'SF Mono'、ui-monospace |
+
+字寬：版面用估計的字寬決定截短與換行。中文、日文、韓文的拉丁字一律 0.56 em；歐洲語言在分支圖的代理列、任務清單與回報欄改用逐字寬表（`hooks/graph.ts` 的 `SANS_EM`、`SANS_BOLD_EM`、`SERIF_EM`，在 macOS 的 Chrome 以 12–19px、等寬數字實測，取各字級的最大值），因為一律 0.56 em 會把空格、i、l 估得太寬，說明被截得太短。
+
+介紹網頁（`demo/intro*.html`，不是面板）各語言自己的 `--serif`／`--sans`：zh-TW 同上表；ja 用 'Hiragino Mincho ProN'、'Noto Serif JP'、'Yu Mincho' 與 'Hiragino Sans'、'Noto Sans JP'、'Yu Gothic'；ko 用 'Noto Serif KR'、'AppleMyungjo' 與 'Apple SD Gothic Neo'、'Noto Sans KR'、'Malgun Gothic'；英文與歐洲語言的標題用網頁字型 'Noto Serif'（Google Fonts，700），退回 Georgia、'Songti TC'，內文 system-ui、-apple-system、'Segoe UI'、'PingFang TC'。等寬都是 Menlo、'SF Mono'、ui-monospace。
+
 ### Hierarchy
 - **Finale**（700, 30px, 行高 1.35）：全部完成時現況的結算標題，最多兩行。
 - **Headline**（700, 20px, 行高 1.35）：現況標題（「現在：任務名」），最多兩行。
@@ -536,7 +551,7 @@ Agent Flow 是常駐在 Claude Code 對話旁的一張純向量 SVG 面板，次
 - **Do** 分出與合回只用水平、垂直與 45° 斜線；跨多條分支時先水平走，最後一段才斜。
 - **Do** 每個動畫對應一個真實事件，1.6 秒內演完，用負的 `animation-delay` 接上每 2 秒的重畫。
 - **Do** 保持純向量 SVG，明確給 CSS px 寬高，數字用 `tabular-nums`。
-- **Do** 介面文字用繁體中文，英文只留給 session、代理類型名等專有名詞。
+- **Do** 介面文字一律從 `hooks/i18n/<lang>.ts` 字典取（8 種語言）；新增文字時 8 份字典一起加。代理類型名（Explore、general-purpose）等專有名詞不翻。
 - **Do** 公文會簽的明體一律帶完整退路；'Songti TC' 在桌面 app 面板裡是否真的可用（簡報的待實測項目）目前只在瀏覽器截圖裡驗證過，面板內尚未確認。
 
 ### Don't:

@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Présentation d'Agent Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@700&display=swap">
+<style>
+/* Layout: a fixed git log --graph style table of contents on the left (one commit per section; a chapter with subsections is a branch),
+   and one long scrolling page on the right, with each screenshot in the same section as its table and notes. The look follows the panel's dark Official theme; the screenshots are dark too, so the page has a dark mode only. */
+:root {
+  color-scheme: dark;
+  --bg: #1d1b18;        /* ink background */
+  --ink: #ede6d6;       /* off-white ink: headings, body text */
+  --ink2: #b5ac9b;      /* secondary ink: captions, table headers, contents */
+  --mute: #7b7366;      /* faint ink: lines and scrollbars only, never text */
+  --rule: #d98a78;      /* frame red: dividers and chapter heading underlines */
+  --hair: #3a352d;      /* table row lines */
+  --band: #2c2924;      /* band behind the current contents entry, inline code background */
+  --mark: #ec5a40;      /* vermilion: only for the Reported seal */
+  --note: #ffd84d;
+  --scrim: rgb(14 13 11 / 0.88);  /* backdrop of the enlarged view */      /* screenshot annotation yellow: only for the numbers */
+  --l1: #8fb0e6; --l2: #7fc4a3; --l3: #d9a86a; --l4: #c3a0dc;  /* branch colors: indigo, pine green, ochre, purple */
+
+  --serif: 'Noto Serif', Georgia, 'Songti TC', serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', 'PingFang TC', sans-serif;
+  --mono: Menlo, 'SF Mono', ui-monospace, monospace;
+
+  /* about 16px at 1440×900, about 21px when projected at 1920×1080 */
+  font-size: clamp(14px, calc(0.75vw + 0.6vh), 24px);
+  --t-display: 3.4rem;
+  --t-h2: 2.4rem;
+  --t-h3: 1.7rem;
+  --t-lead: 1.55rem;
+  --t-body: 1.25rem;
+  --t-table: 1.15rem;
+  --t-small: 1.05rem;
+  --rail-w: clamp(240px, 19vw, 340px);
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--t-body);
+  line-height: 1.6;
+}
+::selection { background: var(--rule); color: var(--bg); }
+[hidden] { display: none !important; }
+* { box-sizing: border-box; scrollbar-color: var(--mute) transparent; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+
+.deck {
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  align-items: start;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* ── Contents ─────────────────────────── */
+.rail {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2em;
+  padding-block: 4.5vh 3vh;
+  padding-right: 1.25rem;
+  border-right: 1px solid var(--rule);
+  font-size: clamp(12px, 1.6vh, 17px);
+}
+.rail-name {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.45em;
+  line-height: 1.3;
+}
+.rail .rail-toggle { display: none; }
+.log {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.log li {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  line-height: 1.75;
+  white-space: nowrap;
+}
+.log li:not(.band) { z-index: 1; }
+.g {
+  font-family: var(--mono);
+  white-space: pre;
+  flex: 0 0 4.4ch;
+  padding-left: 0.6ch;
+  color: var(--ink);
+}
+.g b { font-weight: 700; }
+.c1 { color: var(--l1); } .c2 { color: var(--l2); } .c3 { color: var(--l3); } .c4 { color: var(--l4); }
+.log a {
+  color: var(--ink2);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 0.5em;
+}
+.log a:hover { color: var(--ink); }
+.log a[aria-current="true"] { color: var(--ink); font-weight: 700; }
+.log .band {
+  position: absolute;
+  z-index: 0;
+  display: block;
+  left: 0; right: 0; top: 0;
+  height: 1.75em;
+  background: var(--band);
+  transform: translateY(0);
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.hint { margin: auto 0 0; color: var(--ink2); font-size: 0.95em; line-height: 1.45; }
+.rail-toggle {
+  place-items: center;
+  height: 2.4em;
+  padding: 0 0.8em;
+  font: inherit;
+  background: none;
+  color: var(--ink);
+  border: 1px solid var(--ink2);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+/* ── Body ─────────────────────────────── */
+main {
+  min-width: 0;
+  padding-inline: 3.6vw 1vw;
+  padding-block: 4.5vh 20vh;
+  display: flex;
+  flex-direction: column;
+  gap: 16vh;
+}
+.chapter, .cover {
+  display: flex;
+  flex-direction: column;
+  gap: 3.2vh;
+  max-width: 78rem;
+}
+.sub {
+  display: flex;
+  flex-direction: column;
+  gap: 3vh;
+  margin-top: 8vh;
+}
+[id] { scroll-margin-top: 4vh; }
+h1, h2, h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+h1 { font-size: var(--t-display); max-width: 22em; word-break: keep-all; }
+h2 {
+  font-size: var(--t-h2);
+  align-self: flex-start;
+  padding-bottom: 0.18em;
+  border-bottom: 2px solid var(--rule);
+}
+h3 { font-size: var(--t-h3); }
+h4 { margin: 0; font-size: var(--t-body); font-weight: 700; }
+p { margin: 0; }
+.lead { max-width: 40em; }
+.lead.big { font-size: var(--t-lead); line-height: 1.6; max-width: 28em; }
+ul.big {
+  list-style: none;
+  margin: 0;
+  padding-left: 1.6em;
+  font-size: var(--t-lead);
+  line-height: 1.55;
+  max-width: 28em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7em;
+}
+ul.big li { position: relative; }
+ul.big li::before {
+  content: "*";
+  position: absolute;
+  left: -1.6em;
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--lane, var(--ink));
+}
+ul.notes {
+  margin: 0;
+  padding-left: 1.1em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  max-width: 44em;
+}
+ul.notes li::marker { color: var(--rule); }
+.quiet { color: var(--ink2); font-size: var(--t-small); max-width: 52em; }
+strong { font-weight: 700; color: var(--ink); }
+.nobr { white-space: nowrap; }
+code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  background: var(--band);
+  padding: 0.05em 0.35em;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+/* Screenshots and side-by-side pairs */
+figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  min-width: 0;
+}
+figure img {
+  display: block;
+  align-self: flex-start;  /* figure is a vertical flex; by default it stretches the image to full width, which distorts it once the height is capped */
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 82vh;
+  border-radius: 2px;
+}
+.cover figure img, figure.short img { align-self: center; }
+.cover figure figcaption, figure.short figcaption { text-align: center; }
+figure.short img { max-height: 92vh; }  /* requested: make these two as wide as possible, filling the content column */
+/* Cover: give the image all the height left after the top margin, title, gap and caption, so title, image and caption fit on the first screen */
+.cover figure img { max-height: calc(100vh - 7.7vh - var(--t-display) * 1.25 - 3.6rem); }
+figcaption { color: var(--ink2); font-size: var(--t-small); line-height: 1.45; }
+.synthetic { color: var(--ink2); white-space: nowrap; }
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 2fr);
+  gap: 2.6vw;
+  align-items: start;
+}
+.pair.portrait { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.pair.even { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.pair.even td:nth-child(2) { width: 40%; }
+.pair.blocks { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.pair > * { min-width: 0; }
+.alias { display: block; color: var(--ink2); font-size: 0.92em; }
+
+/* Tables */
+.table-wrap { min-width: 0; overflow-x: auto; }
+table {
+  border-collapse: collapse;
+  font-size: var(--t-table);
+  line-height: 1.45;
+  width: 100%;
+}
+table.dense { font-size: var(--t-small); }
+th {
+  text-align: left;
+  font-weight: 700;
+  color: var(--ink2);
+  border-bottom: 1.5px solid var(--rule);
+  padding: 0.35em 0.7em 0.45em 0;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+td {
+  padding: 0.55em 0.7em 0.55em 0;
+  border-bottom: 1px solid var(--hair);
+  vertical-align: top;
+}
+tr:last-child td { border-bottom: 0; }
+td.k { color: var(--ink2); white-space: nowrap; }
+td.k strong { color: var(--ink); }
+td.num { width: 1%; }
+.n {
+  display: inline-grid;
+  place-items: center;
+  width: 1.55em;
+  height: 1.55em;
+  border-radius: 50%;
+  background: var(--note);
+  color: var(--bg);
+  font-weight: 700;
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Official-theme seals: vermilion only for Reported */
+.stamp {
+  display: inline-block;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 0.82em;
+  line-height: 1.25;
+  padding: 0.02em 0.28em;
+  border-radius: 2.5px;
+  transform: rotate(-3deg);
+  margin-inline: 0.1em;
+}
+.stamp.ok { background: var(--mark); color: var(--bg); }
+.stamp.rej { border: 1.5px solid var(--ink); color: var(--ink); }
+.stamp.wd { border: 1.5px solid var(--ink2); color: var(--ink2); }
+
+/* Commands and prompt */
+.demo-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+  gap: 2.6vw;
+  align-items: start;
+}
+.steps { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 1em; }
+.steps li::marker { color: var(--ink2); font-variant-numeric: tabular-nums; }
+.cmds { list-style: none; margin: 0.5em 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.45em; }
+.cmds li { display: flex; align-items: center; gap: 0.7em; flex-wrap: wrap; }
+.cmds code { font-size: 1em; padding: 0.15em 0.45em; }
+.copy {
+  font: inherit;
+  font-size: var(--t-small);
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--ink2);
+  border-radius: 2px;
+  padding: 0.15em 0.7em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.copy:hover { border-color: var(--ink); background: var(--band); }
+/* Theme comparison image: click any cell to enlarge */
+.skins { position: relative; align-self: center; max-width: 100%; line-height: 0; }
+.skin {
+  position: absolute;
+  left: calc(var(--c) * 100% / 3);
+  top: calc(var(--r) * 50%);
+  width: calc(100% / 3);
+  height: 50%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+.skin span {
+  opacity: 0;
+  margin: 0.5em;
+  padding: 0.25em 0.6em;
+  font: inherit;
+  font-size: var(--t-small);
+  line-height: 1.3;
+  color: var(--bg);
+  background: var(--ink);
+  border-radius: 2px;
+  transition: opacity 0.15s;
+}
+.skin:hover, .skin:focus-visible { box-shadow: inset 0 0 0 3px var(--ink); outline: 0; }
+.skin:hover span, .skin:focus-visible span { opacity: 1; }
+.skin-view {
+  width: min(94vw, calc((94vh - 5.5rem) * 1.25));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+}
+.skin-view::backdrop { background: var(--scrim); }
+.skin-inner { padding: 0.9rem 1.1rem 1.1rem; }
+.skin-bar { display: flex; align-items: baseline; gap: 0.4em 1em; flex-wrap: wrap; margin-bottom: 0.8rem; }
+.skin-bar h3 { font-size: var(--t-h3); }
+.skin-count { color: var(--ink2); font-variant-numeric: tabular-nums; }
+.skin-nav { margin-left: auto; display: flex; gap: 0.5em; flex-wrap: wrap; }
+.skin-img {
+  width: 100%;
+  aspect-ratio: 1200 / 960;
+  background: url("screenshots/fr/themes-compare.png") 0 0 / 300% 200% no-repeat;
+}
+.prompt { min-width: 0; display: flex; flex-direction: column; gap: 0.6em; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; flex-wrap: wrap; color: var(--ink2); font-size: var(--t-small); }
+pre {
+  margin: 0;
+  max-height: 78vh;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  background: var(--band);
+  border: 1px solid var(--hair);
+  border-radius: 2px;
+  padding: 1em 1.2em;
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .log .band { transition: none; }
+  .skin span { transition: none; }
+}
+
+/* ── Narrow screens: contents collapse into a fixed top bar ── */
+@media (max-width: 760px) {
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    z-index: 10;
+    background: var(--bg);
+  }
+  body { font-size: var(--t-small); }
+  .deck { grid-template-columns: minmax(0, 1fr); }
+  .rail {
+    z-index: 6;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em 1em;
+    padding-block: 12px;
+    padding-right: 0;
+    background: var(--bg);
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+    font-size: 15px;
+  }
+  .rail-name { flex: 1 1 auto; font-size: 1.15em; }
+  .rail .rail-toggle { display: inline-grid; }
+  .hint { display: none; }
+  .log {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0; right: 0;
+    z-index: 5;
+    max-height: 70vh;
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    padding-block: 0.5em;
+  }
+  .rail.open .log { display: block; }
+  main { padding-inline: 4px; padding-block: 20px 30vh; gap: 72px; }
+  [id] { scroll-margin-top: 76px; }
+  .sub { margin-top: 40px; }
+  h1 { font-size: 2rem; }
+  h2 { font-size: 1.6rem; }
+  h3 { font-size: 1.3rem; }
+  .lead.big, ul.big { font-size: 1.15rem; }
+  .pair, .pair.portrait, .pair.even, .pair.blocks, .demo-cols { grid-template-columns: minmax(0, 1fr); }
+  figure img, .cover figure img, figure.short img { width: 100%; max-height: none; }
+  table.stack thead { display: none; }
+  table.stack tr { display: block; padding-block: 0.7em; border-bottom: 1px solid var(--line, var(--rule)); }
+  table.stack td { display: block; border: 0; padding: 0.15em 0; }
+  table.stack td.num { display: inline-block; }
+  table.stack code { white-space: normal; overflow-wrap: anywhere; }
+  table.stack td[data-label]:not(.num):not(.k)::before { content: attr(data-label) " : "; color: var(--ink2); }
+  table, table.dense { font-size: 0.95rem; }
+  pre { max-height: 60vh; }
+}
+</style>
+</head>
+<body>
+
+<div class="deck">
+  <nav class="rail" id="rail" aria-label="Sommaire">
+    <p class="rail-name">Présentation d'Agent Flow</p>
+    <button class="rail-toggle" id="rail-toggle" type="button" aria-expanded="false" aria-controls="log">Sommaire</button>
+    <ol class="log" id="log">
+      <li class="band" id="band" aria-hidden="true"></li>
+      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#top" aria-current="true">Couverture</a></li>
+      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#what">1. Qu'est-ce que c'est</a></li>
+      <li aria-hidden="true"><span class="g">|<span class="c1">\</span></span></li>
+      <li><span class="g" aria-hidden="true">| <b class="c1">*</b></span><a href="#blocks">2. Cinq zones et mise en page</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c1">*</b></span><a href="#layouts">Mise en page selon la largeur</a></li>
+      <li aria-hidden="true"><span class="g">|<span class="c1">/</span></span></li>
+      <li aria-hidden="true"><span class="g">|<span class="c2">\</span></span></li>
+      <li><span class="g" aria-hidden="true">| <b class="c2">*</b></span><a href="#graph">3. Lire le graphe de branches</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c2">*</b></span><a href="#reading">Comment le lire</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c2">*</b></span><a href="#running">Pendant le travail</a></li>
+      <li aria-hidden="true"><span class="g">|<span class="c2">/</span></span></li>
+      <li aria-hidden="true"><span class="g">|<span class="c3">\</span></span></li>
+      <li><span class="g" aria-hidden="true">| <b class="c3">*</b></span><a href="#themes">4. Thèmes et légendes</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c3">*</b></span><a href="#legends">Légendes comparées</a></li>
+      <li aria-hidden="true"><span class="g">|<span class="c3">/</span></span></li>
+      <li aria-hidden="true"><span class="g">|<span class="c4">\</span></span></li>
+      <li><span class="g" aria-hidden="true">| <b class="c4">*</b></span><a href="#demo">5. Démo</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c4">*</b></span><a href="#commands">Commandes et prompt</a></li>
+      <li aria-hidden="true"><span class="g">|<span class="c4">/</span></span></li>
+      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#appendix">Annexe : commandes</a></li>
+      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#notes">Notes de l'orateur</a></li>
+    </ol>
+    <p class="hint">Cliquez sur le sommaire ou utilisez ← → pour passer d'une section à l'autre</p>
+  </nav>
+
+  <main id="main">
+
+    <header class="cover" id="top">
+      <h1>Agent Flow : le travail multi-agents dessiné en direct</h1>
+      <figure>
+        <img src="screenshots/fr/theme-official.png" width="2400" height="1840" alt="Le panneau Agent Flow dans le thème Officiel par défaut, à la fin d'une démo : la barre d'état en haut affiche « Tout est terminé » avec un sceau DOSSIER CLOS ; en dessous, trois colonnes : « Points à traiter », « Circuit de visa » avec des sceaux RAPPORTÉ et un tampon RETIRÉ, et « Avis de visa »">
+        <figcaption>Thème Officiel (par défaut), une fois tout terminé<span class="synthetic"> · Données simulées</span></figcaption>
+      </figure>
+    </header>
+
+    <section class="chapter" aria-labelledby="what">
+      <h2 id="what">1. Qu'est-ce qu'Agent Flow ?</h2>
+      <ul class="big">
+        <li>Un mod pour Claude Code : un panneau qui s'ouvre à côté de la conversation</li>
+        <li>Dessine en direct le travail que la session principale confie à des sous-agents (subagents) : lesquels ont été lancés, lesquels tournent encore, ce que chacun a rapporté</li>
+      </ul>
+    </section>
+
+    <section class="chapter" style="--lane: var(--l1)" aria-labelledby="blocks">
+      <h2 id="blocks">2. Les cinq zones et la mise en page</h2>
+
+      <h3>Les cinq zones</h3>
+      <p class="lead">Pensez git : la session principale est main, lancer un agent = ouvrir une branche, un rapport = la fusionner.</p>
+      <div class="pair blocks">
+        <figure>
+          <img src="screenshots/fr/blocks.png" width="2400" height="1840" alt="Les cinq zones du panneau dans le thème Officiel, encadrées en jaune avec leurs étiquettes : 1 Barre d'état, 2 Tâches, 3 Graphe de branches, 4 Résultats, 5 Légende">
+          <figcaption>Thème Officiel, mise en page large<span class="synthetic"> · Données simulées</span></figcaption>
+        </figure>
+      <div class="table-wrap">
+        <table class="dense stack">
+          <thead><tr><th>N°</th><th>Zone<span class="alias">Nom dans le thème Officiel</span></th><th>Ce qu'elle affiche</th></tr></thead>
+          <tbody>
+            <tr><td class="num"><span class="n">1</span></td><td class="k"><strong>Barre d'état</strong></td><td>La tâche en cours et le nombre d'agents actifs ; à la fin, « Tout est terminé » et les totaux (tâches, agents, durée)</td></tr>
+            <tr><td class="num"><span class="n">2</span></td><td class="k"><strong>Tâches</strong><span class="alias">Points à traiter</span></td><td>Les étapes en lesquelles la session principale a découpé le travail</td></tr>
+            <tr><td class="num"><span class="n">3</span></td><td class="k"><strong>Graphe de branches</strong><span class="alias">Circuit de visa</span></td><td>Comme <code>git log --graph</code> : lancement, parallèle, petits-enfants agents (imbriqués), rapports, arrêt / échec ; voir le chapitre 3 pour la lecture</td></tr>
+            <tr><td class="num"><span class="n">4</span></td><td class="k"><strong>Résultats</strong><span class="alias">Avis de visa</span></td><td>Un résumé du rapport de chaque agent, le plus récent en premier</td></tr>
+            <tr><td class="num"><span class="n">5</span></td><td class="k"><strong>Légende</strong></td><td>Le sens des traits et des marques ; les types d'agents (par ex. Explorateur = Explore)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </div>
+
+      <div class="sub">
+        <h3 id="layouts">La mise en page s'adapte à la largeur</h3>
+        <figure class="short">
+          <img src="screenshots/fr/layouts-compare.png" width="2676" height="1560" alt="Les mêmes données dans trois mises en page côte à côte, avec leurs titres jaunes : « Large (≥ 1000px) : trois colonnes », « Moyenne (620–1000px) : tâches en haut », « Étroite (< 620px) : graphe de branches en haut »">
+          <figcaption>De gauche à droite : large, moyenne, étroite<span class="synthetic"> · Données simulées</span></figcaption>
+        </figure>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Largeur du panneau</th><th>Disposition</th><th>Idéal pour</th></tr></thead>
+            <tbody>
+              <tr><td class="k"><strong>Large</strong> (environ 1000px et plus)</td><td>Tâches | Graphe de branches | Résultats</td><td>Projection, plein écran</td></tr>
+              <tr><td class="k"><strong>Moyenne</strong> (environ 620–1000px)</td><td>Tâches en haut ; graphe de branches | résultats en dessous</td><td>Un panneau un peu élargi</td></tr>
+              <tr><td class="k"><strong>Étroite</strong> (moins d'environ 620px)</td><td>Graphe de branches en haut, tâches en dessous ; résumés des rapports à côté de chaque branche</td><td>Barre latérale au quotidien</td></tr>
+              <tr><td class="k"><strong>Réduit en mini-fenêtre</strong></td><td>Une seule ligne de résumé</td><td>Quand vous ne voulez pas être distrait</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="notes">
+          <li><strong>Les points de rupture suivent la taille de police :</strong> le tableau ci-dessus correspond à la taille par défaut ; en Très grand, il faut environ 1400px pour trois colonnes.</li>
+          <li><strong>Quand la place manque :</strong> pas de défilement, pas de texte réduit ; chaque zone n'affiche que sa partie la plus récente.</li>
+          <li><strong>Panneau trop bas :</strong> la légende disparaît en premier.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="chapter" style="--lane: var(--l2)" aria-labelledby="graph">
+      <h2 id="graph">3. Lire le graphe de branches</h2>
+      <p class="lead big">La ligne droite tout à gauche est le tronc (la session principale) ; les lignes qui partent vers la droite sont <span class="nobr">les branches des agents.</span></p>
+
+      <div class="sub">
+        <h3 id="reading">Comment le lire</h3>
+        <div class="pair portrait">
+          <figure>
+            <img src="screenshots/fr/how-to-read.png" width="1114" height="1404" alt="La zone « Circuit de visa » du thème Officiel, avec des numéros jaunes de 1 à 7 sur le tronc, une branche, un sceau RAPPORTÉ, des branches parallèles, un petit-enfant agent et un tampon RETIRÉ">
+            <figcaption>Thème Officiel ; les numéros renvoient au tableau<span class="synthetic"> · Données simulées</span></figcaption>
+          </figure>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>N°</th><th>Ce que vous voyez</th><th>Ce que cela signifie</th></tr></thead>
+              <tbody>
+                <tr><td class="num"><span class="n">1</span></td><td>Le point tout en bas et le tronc</td><td>La session principale (main)</td></tr>
+                <tr><td class="num"><span class="n">2</span></td><td>Une branche qui se détache du tronc</td><td>Un sous-agent est lancé (« Inventorier la structure du projet »)</td></tr>
+                <tr><td class="num"><span class="n">3</span></td><td>Retour dans le tronc avec un sceau rouge <span class="stamp ok">RAPPORTÉ</span></td><td>L'agent remet son résultat à la session principale</td></tr>
+                <tr><td class="num"><span class="n">4</span></td><td>Plusieurs branches qui montent côte à côte</td><td>3 agents qui tournent en parallèle</td></tr>
+                <tr><td class="num"><span class="n">5</span></td><td>Une branche qui se détache d'une branche</td><td>Un petit-enfant agent lancé par le sous-agent « Coordonner l'inventaire des tests »</td></tr>
+                <tr><td class="num"><span class="n">6</span></td><td>Retour dans sa branche parente</td><td>Le résultat va à l'agent parent, pas à la session principale</td></tr>
+                <tr><td class="num"><span class="n">7</span></td><td>Une branche coupée en chemin avec un tampon <span class="stamp wd">RETIRÉ</span></td><td>L'agent a été arrêté en cours de route et n'a rien remis</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <h4>À savoir aussi :</h4>
+        <ul class="big">
+          <li><strong>Lisez de bas en haut :</strong> le bas est le point de départ ; plus on monte, plus c'est récent.</li>
+          <li><strong>Les nœuds du tronc sont des tâches :</strong> des carrés dans le thème Officiel, avec le nom de la tâche et sa <span class="nobr">durée.</span></li>
+        </ul>
+        <p class="lead">Pour les autres marques, consultez la <strong>légende</strong> en bas du panneau.</p>
+      </div>
+
+      <div class="sub">
+        <h3 id="running">Pendant le travail</h3>
+        <div class="pair even">
+          <figure>
+            <img src="screenshots/fr/running.png" width="2400" height="1840" alt="Le thème Officiel en cours d'exécution (« En cours : Analyser trois modules en parallèle », 4 agents actifs), avec des numéros jaunes de 1 à 4 sur la barre d'état, la ligne « En cours » du graphe, les cercles en pointillés des agents actifs et l'état de la session principale">
+            <figcaption>3 agents + 1 petit-enfant agent actifs en même temps ; les numéros renvoient au tableau<span class="synthetic"> · Données simulées</span></figcaption>
+          </figure>
+          <div class="table-wrap">
+            <table class="dense">
+              <thead><tr><th>N°</th><th>Ce que vous voyez</th><th>Ce que cela signifie</th></tr></thead>
+              <tbody>
+                <tr><td class="num"><span class="n">1</span></td><td>La barre d'état affiche « En cours : Analyser trois modules en parallèle »</td><td>La tâche en cours ; ligne suivante : quelle tâche, combien d'agents actifs</td></tr>
+                <tr><td class="num"><span class="n">2</span></td><td>La ligne du haut du graphe : « En cours · 4 agents actifs en même temps »</td><td>Chaque branche active se prolonge jusqu'à cette ligne</td></tr>
+                <tr><td class="num"><span class="n">3</span></td><td>Un cercle en pointillés au bout d'une branche</td><td>L'agent est en cours ; l'animation « en traitement » tourne en continu</td></tr>
+                <tr><td class="num"><span class="n">4</span></td><td>À côté du début du tronc : « session principale · lancement d'agents »</td><td>Ce que fait la session principale ; un point lumineux remonte le tronc</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" style="--lane: var(--l3)" aria-labelledby="themes">
+      <h2 id="themes">4. Thèmes et légendes</h2>
+      <p class="lead"><code>/agent-flow-theme</code> passe d'un thème à l'autre parmi six : même contenu, style de dessin différent.</p>
+      <figure class="short themes">
+        <div class="skins">
+          <img src="screenshots/fr/themes-compare.png" width="3600" height="1920" alt="La même exécution terminée (« Tout est terminé ») dans les six thèmes côte à côte : en haut Officiel, Plan bleu, Graphe Git standard ; en bas Git log, Chemin critique, Circuit imprimé">
+          <button type="button" class="skin" data-skin="0" style="--c:0;--r:0" aria-label="Agrandir : Officiel"><span>Officiel · Agrandir</span></button>
+          <button type="button" class="skin" data-skin="1" style="--c:1;--r:0" aria-label="Agrandir : Plan bleu"><span>Plan bleu · Agrandir</span></button>
+          <button type="button" class="skin" data-skin="2" style="--c:2;--r:0" aria-label="Agrandir : Graphe Git standard"><span>Graphe Git standard · Agrandir</span></button>
+          <button type="button" class="skin" data-skin="3" style="--c:0;--r:1" aria-label="Agrandir : Git log"><span>Git log · Agrandir</span></button>
+          <button type="button" class="skin" data-skin="4" style="--c:1;--r:1" aria-label="Agrandir : Chemin critique"><span>Chemin critique · Agrandir</span></button>
+          <button type="button" class="skin" data-skin="5" style="--c:2;--r:1" aria-label="Agrandir : Circuit imprimé"><span>Circuit imprimé · Agrandir</span></button>
+        </div>
+        <figcaption>En haut : Officiel, Plan bleu, Graphe Git standard ; en bas : Git log, Chemin critique, Circuit imprimé<span class="synthetic"> · Données simulées</span> · Cliquez pour agrandir</figcaption>
+      </figure>
+      <dialog class="skin-view" id="skin-view" aria-labelledby="skin-name">
+        <div class="skin-inner">
+          <div class="skin-bar">
+            <h3 id="skin-name">Officiel</h3>
+            <span class="skin-count" id="skin-count">1 / 6</span>
+            <span class="synthetic">Données simulées</span>
+            <span class="skin-nav">
+              <button type="button" class="copy" id="skin-prev">← Précédent</button>
+              <button type="button" class="copy" id="skin-next">Suivant →</button>
+              <button type="button" class="copy" id="skin-close">Fermer (Échap)</button>
+            </span>
+          </div>
+          <div class="skin-img" id="skin-img" role="img" aria-label="Thème Officiel, données simulées"></div>
+        </div>
+      </dialog>
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th>Thème</th><th>Style</th><th>Noms des zones</th><th>Particularités</th><th>Quand tout est terminé</th></tr></thead>
+          <tbody>
+            <tr><td class="k"><strong>Officiel</strong> (par défaut)<br><code>official</code></td><td>Document administratif avec visas</td><td>Points à traiter / Circuit de visa / Avis de visa</td><td>Un sceau rouge <span class="stamp ok">RAPPORTÉ</span> au point de fusion des branches</td><td>Un grand sceau DOSSIER CLOS</td></tr>
+            <tr><td class="k"><strong>Plan bleu</strong><br><code>blueprint</code></td><td>Dessin technique</td><td>Tâches / Graphe de branches / Résultats</td><td>Lignes de cote de durée, un cartouche</td><td>Le panneau passe une fois en négatif</td></tr>
+            <tr><td class="k"><strong>Graphe Git standard</strong><br><code>standard</code></td><td>Un graphe de branches git classique</td><td>Tâches / Branches / Résultats</td><td>Des points, aucune décoration</td><td>Le titre « Tout est terminé » s'affiche en grandissant</td></tr>
+            <tr><td class="k"><strong>Git log</strong><br><code>gitlog</code></td><td>Caractères de <code>git log --graph --color</code> + papier listing en continu</td><td># Tâches / # Branches / # Rapports</td><td>La colonne Rapports indique <code>ok</code> / <code>ERR</code> / <code>^C</code></td><td>Une ligne d'invite de plus et un curseur fixe</td></tr>
+            <tr><td class="k"><strong>Chemin critique</strong><br><code>pert</code></td><td>Diagramme fléché PERT</td><td>Tâches / Réseau / Rapports</td><td>Met en évidence le chemin critique et la marge</td><td>Le chemin critique est retracé une fois</td></tr>
+            <tr><td class="k"><strong>Circuit imprimé</strong><br><code>pcb</code></td><td>Pistes de circuit imprimé</td><td>Tâches / Pistes / Rapports</td><td>Pistes à 45° ; agents numérotés A1, A2… dans l'ordre de lancement</td><td>Toutes les pistes « s'allument » une fois ensemble</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sub">
+        <h3 id="legends">Légendes comparées</h3>
+        <figure>
+          <img src="screenshots/fr/legends-compare.png" width="2400" height="1356" alt="Les légendes des six thèmes empilées, de haut en bas : Officiel, Plan bleu, Graphe Git standard, Git log, Chemin critique, Circuit imprimé, chacune suivie de la ligne des rôles (Explorateur = Explore, Polyvalent = general-purpose)">
+          <figcaption>De haut en bas : Officiel, Plan bleu, Graphe Git standard, Git log, Chemin critique, Circuit imprimé<span class="synthetic"> · Données simulées</span></figcaption>
+        </figure>
+        <p class="quiet">Les tableaux ci-dessous décrivent le mode sombre ; en mode clair, le tronc et les cadres des sceaux du thème Officiel deviennent couleur encre, et Git log passe sur du papier listing à bandes vertes.</p>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>Signification</th><th>Officiel</th><th>Plan bleu</th><th>Graphe Git standard</th></tr></thead>
+            <tbody>
+              <tr><td class="k"><strong>Session principale</strong></td><td>Trait épais blanc cassé</td><td>Trait épais blanc</td><td>Trait bleu</td></tr>
+              <tr><td class="k"><strong>Agent lancé</strong></td><td>Une couleur chacun</td><td>Une couleur chacun</td><td>Une couleur chacun</td></tr>
+              <tr><td class="k"><strong>En cours</strong></td><td>Cercle en pointillés au bout</td><td>Trait épais, terminé par un cercle barré d'une croix</td><td>Cercle vide au bout</td></tr>
+              <tr><td class="k"><strong>Rapporté</strong></td><td>Sceau rouge <span class="stamp ok">RAPPORTÉ</span></td><td>Plus fin et plus pâle, terminé par un petit disque plein</td><td>Point de fusion plein</td></tr>
+              <tr><td class="k"><strong>Échec</strong></td><td>Tampon <span class="stamp rej">REJETÉ</span></td><td>Trait rouge avec ✗</td><td>✗ blanc sur fond rouge</td></tr>
+              <tr><td class="k"><strong>Arrêté</strong></td><td>Tampon <span class="stamp wd">RETIRÉ</span> à cadre gris</td><td>Trait ambre avec une barre transversale</td><td>Carré ambre</td></tr>
+              <tr><td class="k"><strong>Tâche</strong></td><td>Carré (cadre épais en cours, plein une fois terminé)</td><td>Cercle (point plein à l'intérieur une fois terminé)</td><td>Disque plein</td></tr>
+              <tr><td class="k"><strong>Propre à ce thème</strong></td><td>—</td><td>Lignes de cote de durée</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="lead">Les trois derniers se distinguent davantage : Git log n'utilise que des caractères à chasse fixe ; dans Chemin critique et Circuit imprimé, les branches n'ont pas de couleur propre et se distinguent par leur position.</p>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>Signification</th><th>Git log</th><th>Chemin critique</th><th>Circuit imprimé</th></tr></thead>
+            <tbody>
+              <tr><td class="k"><strong>Session principale</strong></td><td><code>|</code></td><td>Trait épais couleur chemin critique (le tronc est toujours sur le chemin critique)</td><td>La piste la plus épaisse, partant d'un boîtier « U1 »</td></tr>
+              <tr><td class="k"><strong>Agent lancé</strong></td><td>Se détache avec <code>/</code>, une couleur par voie</td><td>Trait fin couleur encre ; sur le chemin critique, trait épais couleur chemin critique</td><td>Une piste, toutes de la même couleur</td></tr>
+              <tr><td class="k"><strong>En cours</strong></td><td>Curseur <code>█</code></td><td>Disque plein au bout ; en pointillés sur le chemin critique (chemin critique provisoire)</td><td>Une LED s'allume au bout</td></tr>
+              <tr><td class="k"><strong>Rapporté</strong></td><td>Fusion <code>*</code></td><td>Flèche vers un cercle d'événement, marquée « remis »</td><td>Soudure dorée</td></tr>
+              <tr><td class="k"><strong>Échec</strong></td><td><code>!</code> sur un bloc de couleur</td><td>✕, marqué « interrompu (échec) »</td><td>✕ rouge, marqué « circuit ouvert (échec) »</td></tr>
+              <tr><td class="k"><strong>Arrêté</strong></td><td><code>x</code>, avec <code>^C</code> devant le libellé</td><td>Barre à extrémité plate, marquée « arrêté »</td><td>Pastille vide, marquée « soudure sèche (arrêté) »</td></tr>
+              <tr><td class="k"><strong>Tâche</strong></td><td><code>*</code> sur le tronc ; la liste utilise <code>[x]</code> / <code>[&gt;]</code> / <code>[ ]</code></td><td>Cercles d'événement ; la liste affiche des numéros dans des cercles</td><td>Pastilles carrées, numérotées TP1, TP2…</td></tr>
+              <tr><td class="k"><strong>Propre à ce thème</strong></td><td>Perforations d'entraînement et lignes de découpe</td><td>Marge : de combien un agent peut finir plus tard sans retarder le lot</td><td>Pistes de la face inférieure : en pointillés aux croisements, avec un via à chaque extrémité</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" style="--lane: var(--l4)" aria-labelledby="demo">
+      <h2 id="demo">5. Démo</h2>
+      <p class="lead">Déroulez en direct le script <code>demo/showcase.fr.md</code> : un bilan de santé en lecture seule, environ 3–5 minutes.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Étape</th><th>Dans le panneau</th><th>Point clé</th></tr></thead>
+          <tbody>
+            <tr><td class="k"><strong>0</strong> Créer la liste</td><td>5 étapes apparaissent dans la zone Tâches ; l'étape 1 s'allume</td><td>D'abord découper en 5 étapes</td></tr>
+            <tr><td class="k"><strong>1</strong> Lancement unique</td><td>Une branche se détache puis rejoint le tronc après le rapport</td><td>Lancement = branche, rapport = fusion</td></tr>
+            <tr><td class="k"><strong>2</strong> Lancement en parallèle</td><td>3 branches côte à côte ; la ligne du haut indique qu'elles tournent en même temps</td><td>3 en même temps, sans file d'attente</td></tr>
+            <tr><td class="k"><strong>2c</strong> Petit-enfant agent</td><td>Une autre branche se détache de « Coordonner l'inventaire des tests » et la rejoint, pas le tronc</td><td>Le résultat va à l'agent parent</td></tr>
+            <tr><td class="k"><strong>3</strong> Arrêt en cours de route</td><td>La branche est coupée en chemin, sans trait de fusion</td><td>Rien de remis = aucune fusion dessinée</td></tr>
+            <tr><td class="k"><strong>4</strong> La session principale fait la synthèse</td><td>Aucune nouvelle branche ; seul le tronc est actif</td><td>La session principale intègre elle-même les résultats</td></tr>
+            <tr><td class="k"><strong>5</strong> Fin</td><td>La barre d'état affiche « Tout est terminé » ; le thème Officiel appose DOSSIER CLOS</td><td>Tout reste sur un seul écran</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="quiet">L'état « échec » ne se reproduit pas de façon fiable ; si on vous le demande, montrez la légende.</p>
+      <p class="lead">Après la démo : changer de thème → augmenter la taille de police → réduire en mini-fenêtre (une seule ligne de résumé).</p>
+
+      <div class="sub">
+        <h3 id="commands">Commandes et prompt</h3>
+        <div class="demo-cols">
+          <ol class="steps">
+            <li>Ouvrez une nouvelle session Claude Code dans le dossier agent-flow (l'onglet Code de l'application de bureau est recommandé).</li>
+            <li>Saisissez, dans l'ordre :
+              <ul class="cmds">
+                <li><code id="cmd-reset">/agent-flow-reset</code><button class="copy" type="button" data-copy="cmd-reset">Copier</button></li>
+                <li><code id="cmd-open">/agent-flow</code><button class="copy" type="button" data-copy="cmd-open">Copier</button></li>
+                <li><code id="cmd-zoom">/agent-flow-zoom l</code><button class="copy" type="button" data-copy="cmd-zoom">Copier</button></li>
+                <li><code id="cmd-theme">/agent-flow-theme official</code><button class="copy" type="button" data-copy="cmd-theme">Copier</button></li>
+              </ul>
+            </li>
+            <li>Élargissez le panneau jusqu'à trois colonnes (environ 1200px en taille de police Grand).</li>
+            <li>Collez le prompt et envoyez-le.</li>
+          </ol>
+          <div class="prompt">
+            <div class="prompt-head"><span>Prompt (tiré de <code>demo/showcase.fr.md</code>)</span><button class="copy" type="button" data-copy="prompt-text">Copier tout le prompt</button></div>
+            <pre id="prompt-text">Ceci est une démo en direct du panneau Agent Flow. Suis exactement les étapes ci-dessous. Chaque étape sert à faire dessiner un effet précis au panneau : ne fusionne pas d'étapes, n'en saute aucune et ne modifie aucun fichier (lecture seule).
+
+[Outil de liste de tâches] Utilise mcp__ccd_turn__update_plan s'il est disponible ; sinon TaskCreate / TaskUpdate ; sinon TodoWrite.
+[Modèle des agents] Sauf indication contraire, chaque agent que tu lances utilise haiku, pour que les rapports reviennent vite.
+
+Étape 0 : crée une liste de 5 tâches, avec l'étape 1 en cours et les autres en attente :
+  1. Inventorier la structure du projet
+  2. Analyser trois modules en parallèle
+  3. Scan des docs de conception (temps limité)
+  4. Compiler le rapport de bilan de santé
+  5. Conclure
+
+Étape 1 (lancement unique → fusion) : lance 1 agent Explore avec la description « Inventorier la structure du projet ». Demande-lui de lister les fichiers d'agent-flow avec une ligne sur le rôle de chacun, dans un rapport de 5 lignes maximum. Quand il a rendu son rapport, marque l'étape 1 comme terminée et l'étape 2 comme en cours.
+
+Étape 2 (lancement en parallèle + petit-enfant agent) : dans « un seul et même message », lance les 3 agents ci-dessous d'un coup pour qu'ils tournent en même temps :
+  a. Un agent Explore, description « Analyser graph.ts » : lis hooks/graph.ts et explique en 3 lignes comment il dispose les agents en branches git.
+  b. Un agent Explore, description « Analyser svg.ts » : lis hooks/svg.ts et explique en 3 lignes quelles animations existent et à quel événement chacune correspond.
+  c. Un agent general-purpose (modèle : sonnet), description « Coordonner l'inventaire des tests » : il ne doit lire aucun fichier lui-même ; il lance à son tour 1 petit-enfant agent Explore (description « Lister les noms des tests », modèle haiku) qui lit hooks/register.test.tsx et liste les noms de tous les tests. Une fois le rapport du petit-enfant reçu, il le condense en 3 lignes et te fait son rapport.
+Quand les 3 ont rendu leur rapport, marque l'étape 2 comme terminée et l'étape 3 comme en cours.
+
+Étape 3 (arrêt en cours de route) : lance 1 agent Explore avec la description « Scan approfondi de DESIGN.md ». Demande-lui de vérifier, règle par règle, que chaque règle de DESIGN.md est implémentée dans hooks/svg.ts (c'est volontairement long). Après l'avoir lancé, lis toi-même les 20 premières lignes de PRODUCT.md, puis arrête immédiatement cet agent avec TaskStop (si TaskStop est un outil différé, charge-le d'abord avec ToolSearch). N'attends pas son rapport. Après l'arrêt, marque l'étape 3 comme terminée et l'étape 4 comme en cours.
+
+Étape 4 (faite par la session principale elle-même) : ne lance aucun agent. À partir des rapports précédents, rédige toi-même dans la conversation un résumé du bilan de santé de 8 lignes maximum. N'inclus que ce que les rapports ont réellement dit ; pour l'agent arrêté, écris exactement « Arrêté, non terminé ». Ensuite, marque l'étape 4 comme terminée et l'étape 5 comme en cours.
+
+Étape 5 : marque l'étape 5 comme terminée, et termine par une seule phrase : « Démo terminée ».</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" aria-labelledby="appendix">
+      <h2 id="appendix">Annexe</h2>
+      <h3>Commandes</h3>
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th>Commande</th><th>Effet</th></tr></thead>
+          <tbody>
+            <tr><td class="k"><code>/agent-flow</code></td><td>Ouvre le panneau (et le relance s'il est en pause)</td></tr>
+            <tr><td class="k"><code>/agent-flow off</code></td><td>Met en pause : masque le panneau, arrête l'enregistrement ; les nouvelles sessions restent aussi en pause</td></tr>
+            <tr><td class="k"><code>/agent-flow-theme [official|blueprint|standard|gitlog|pert|pcb]</code></td><td>Change de thème ; sans argument, passe au suivant</td></tr>
+            <tr><td class="k"><code>/agent-flow-zoom [s|m|l|xl|+|-]</code></td><td>Change la taille de police (<code>l</code> ou <code>xl</code> en projection)</td></tr>
+            <tr><td class="k"><code>/agent-flow-lang [zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]</code></td><td>Change la langue du panneau ; <code>auto</code> suit le réglage <code>language</code> de Claude Code</td></tr>
+            <tr><td class="k"><code>/agent-flow-reset</code></td><td>Efface les tâches et les agents enregistrés</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sub">
+        <h3 id="notes">Notes de l'orateur</h3>
+        <ul class="big">
+          <li>Toutes les captures ont été dessinées par les fonctions de rendu du panneau à partir de données simulées (mode sombre) ; les cadres jaunes et les numéros ont été ajoutés ensuite. Les rapports et les textes de progression ne sont pas de vrais rapports d'agents.</li>
+          <li>Ne les présentez pas en public comme de « vrais écrans de démo » ; au besoin, remplacez-les par des captures d'une exécution en direct.</li>
+          <li>Source des données : les événements de Claude Code lui-même (lancements / rapports d'agents, outils de tâches comme TaskCreate / TodoWrite) ; la sortie du terminal n'est pas analysée.</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+(() => {
+  // On narrow screens, stack multi-column tables row by row, with the column name before each cell
+  document.querySelectorAll('table.stack').forEach((t) => {
+    const names = Array.from(t.querySelectorAll('thead th')).map((th) => th.textContent.trim());
+    t.querySelectorAll('tbody tr').forEach((tr) => {
+      Array.from(tr.children).forEach((td, i) => { if (names[i]) td.dataset.label = names[i]; });
+    });
+  });
+})();
+(() => {
+  const links = Array.from(document.querySelectorAll('.log a[href^="#"]'));
+  const targets = links.map((a) => document.getElementById(a.getAttribute('href').slice(1)));
+  const log = document.getElementById('log');
+  const band = document.getElementById('band');
+  const rail = document.getElementById('rail');
+  const toggle = document.getElementById('rail-toggle');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const last = links.length - 1;
+  let cur = -1;
+  let ticking = false;
+
+  function placeBand() {
+    const li = links[Math.max(cur, 0)].closest('li');
+    band.style.transform = 'translateY(' + li.offsetTop + 'px)';
+    band.style.height = li.offsetHeight + 'px';
+    const top = li.offsetTop, bottom = top + li.offsetHeight;
+    if (top < log.scrollTop) log.scrollTop = top - li.offsetHeight;
+    else if (bottom > log.scrollTop + log.clientHeight) log.scrollTop = bottom - log.clientHeight + li.offsetHeight;
+  }
+
+  function mark(i) {
+    if (i === cur) return;
+    const first = cur === -1;
+    cur = i;
+    links.forEach((a, k) => {
+      if (k === i) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    });
+    if (first) {
+      band.style.transition = 'none';
+      placeBand();
+      void band.offsetHeight;
+      band.style.transition = '';
+    } else {
+      placeBand();
+    }
+  }
+
+  // Current section: the last one whose heading has scrolled into the top 30% of the viewport; the last section once scrolled to the bottom
+  function current() {
+    const doc = document.documentElement;
+    if (window.scrollY + window.innerHeight >= doc.scrollHeight - 4) return last;
+    const line = window.innerHeight * 0.3;
+    let i = 0;
+    targets.forEach((t, k) => { if (t.getBoundingClientRect().top <= line) i = k; });
+    return i;
+  }
+
+  window.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { ticking = false; mark(current()); });
+  }, { passive: true });
+
+  function go(i) {
+    i = Math.max(0, Math.min(last, i));
+    targets[i].scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
+    mark(i);
+    try { history.replaceState(null, '', '#' + targets[i].id); } catch (e) { /* skip when the viewer does not allow it */ }
+  }
+
+  links.forEach((a, k) => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    rail.classList.remove('open');
+    toggle.setAttribute('aria-expanded', 'false');
+    go(k);
+  }));
+
+  toggle.addEventListener('click', () => {
+    const open = rail.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', String(open));
+    if (open) placeBand();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (document.querySelector('dialog[open]')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(current() + 1); }
+    else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const i = current();
+      // If already past the start of this section, go back to its start first
+      go(targets[i].getBoundingClientRect().top < -8 ? i : i - 1);
+    }
+  });
+
+  window.addEventListener('resize', placeBand);
+
+  document.querySelectorAll('[data-copy]').forEach((b) => {
+    const label = b.textContent;
+    b.addEventListener('click', () => {
+      const el = document.getElementById(b.dataset.copy);
+      const done = (text) => { b.textContent = text; setTimeout(() => { b.textContent = label; }, 2200); };
+      const select = () => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const s = window.getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+        done('Sélectionné, copiez-le manuellement');
+      };
+      try {
+        navigator.clipboard.writeText(el.textContent).then(() => done('Copié'), select);
+      } catch (e) { select(); }
+    });
+  });
+
+  mark(current());
+})();
+(() => {
+  // Enlarged theme view: crop one cell out of the six-cell comparison image (each cell 1200×960)
+  const dlg = document.getElementById('skin-view');
+  if (!dlg || typeof dlg.showModal !== 'function') return;
+  const names = ['Officiel', 'Plan bleu', 'Graphe Git standard', 'Git log', 'Chemin critique', 'Circuit imprimé'];
+  const view = document.getElementById('skin-img');
+  const nameEl = document.getElementById('skin-name');
+  const countEl = document.getElementById('skin-count');
+  let k = 0;
+  let opener = null;
+  function show(i) {
+    k = (i + names.length) % names.length;
+    view.style.backgroundPosition = `${(k % 3) * 50}% ${Math.floor(k / 3) * 100}%`;
+    nameEl.textContent = names[k];
+    countEl.textContent = `${k + 1} / ${names.length}`;
+    view.setAttribute('aria-label', `Thème ${names[k]}, données simulées`);
+  }
+  document.querySelectorAll('.skin').forEach((b) => {
+    b.addEventListener('click', () => { opener = b; show(Number(b.dataset.skin)); dlg.showModal(); });
+  });
+  document.getElementById('skin-prev').addEventListener('click', () => show(k - 1));
+  document.getElementById('skin-next').addEventListener('click', () => show(k + 1));
+  document.getElementById('skin-close').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); show(k + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); show(k - 1); }
+  });
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });  // click the backdrop to close
+  dlg.addEventListener('close', () => { if (opener) opener.focus({ preventScroll: true }); });
+})();
+</script>
+</body>
+</html>

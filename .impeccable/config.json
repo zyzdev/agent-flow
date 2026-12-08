@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "noto serif",
+        "createdAt": "2026-12-08T14:56:30.235Z",
+        "reason": "implementer decision (agent, not the user): intentional per-language font stack for the localized demo/intro pages; listed in DESIGN.md Typography section 各語言的字型堆疊"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "noto serif kr",
+        "createdAt": "2026-12-08T14:56:30.264Z",
+        "reason": "implementer decision (agent, not the user): intentional per-language font stack for the localized demo/intro pages; listed in DESIGN.md Typography section 各語言的字型堆疊"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "apple sd gothic neo",
+        "createdAt": "2026-12-08T14:56:30.289Z",
+        "reason": "implementer decision (agent, not the user): intentional per-language font stack for the localized demo/intro pages; listed in DESIGN.md Typography section 各語言的字型堆疊"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "hiragino mincho pron",
+        "createdAt": "2026-12-08T14:56:30.302Z",
+        "reason": "implementer decision (agent, not the user): intentional per-language font stack for the localized demo/intro pages; listed in DESIGN.md Typography section 各語言的字型堆疊"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "hiragino sans",
+        "createdAt": "2026-12-08T14:56:30.315Z",
+        "reason": "implementer decision (agent, not the user): intentional per-language font stack for the localized demo/intro pages; listed in DESIGN.md Typography section 各語言的字型堆疊"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "noto serif jp",
+        "createdAt": "2026-12-08T14:56:30.328Z",
+        "reason": "implementer decision (agent, not the user): intentional per-language font stack for the localized demo/intro pages; listed in DESIGN.md Typography section 各語言的字型堆疊"
+      }
+    ]
+  }
+}

@@ -21,6 +21,11 @@ export type Zoom = 'S' | 'M' | 'L' | 'XL'
 /** 畫布外觀：公文會簽（預設）、藍晒圖、標準 Git 分支圖、字元圖、要徑圖、電路板 */
 export type Theme = 'official' | 'blueprint' | 'standard' | 'gitlog' | 'pert' | 'pcb'
 
+/** 面板的語言 */
+export type Lang = 'zh-TW' | 'en' | 'es' | 'fr' | 'de' | 'pt-BR' | 'ja' | 'ko'
+/** 面板語言的來源：/agent-flow-lang、Claude Code 的 language 設定、系統語言，或預設的英文 */
+export type LangFrom = 'command' | 'setting' | 'system' | 'default'
+
 export type AgentStatus = 'running' | 'completed' | 'failed' | 'stopped'
 
 export type FlowAgent = {
@@ -51,6 +56,10 @@ declare module 'claude-code' {
       main: { on: boolean; tool: string; at: number }
       /** /agent-flow 關 暫停中：不記錄、不開面板（外掛儲存區另存一份，跨 session 有效） */
       paused: boolean
+      /** 面板的語言（這個 session 用的；/agent-flow-lang 設定的另存在外掛儲存區） */
+      lang: Lang
+      /** lang 是從哪裡決定的（session 開始或 /agent-flow-lang 設定時記下） */
+      langFrom: LangFrom
     }
   }
 }

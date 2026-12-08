@@ -1,173 +1,174 @@
-# Agent Flow：把多代理協作即時畫出來
+# Agent Flow: multi-agent work, drawn live
 
-![Agent Flow 面板（預設的公文外觀，演示全部完成時）](screenshots/theme-official.png)
-
----
-
-## 一、Agent Flow 是什麼？
-
-- Claude Code 的 mod，開在對話旁的面板
-- 即時顯示主 session 派工給子代理（subagent）、代理執行和回報的過程
-- 用會動的畫面呈現：派了哪些代理、哪些還在跑、各自回報了什麼
+![The Agent Flow panel in the default Official theme at the end of a demo run: "All done" with a CASE CLOSED stamp, then Action items, Routing and Routing comments](screenshots/en/theme-official.png)
 
 ---
 
-## 二、五個區塊與版面
+## 1. What is Agent Flow?
 
-### 五個區塊
+- A Claude Code mod: a panel that opens beside the conversation
+- Shows, live, how the main session dispatches work to subagents, how the agents run, and what they report
+- An animated view of which agents were dispatched, which are still running, and what each one reported
 
-![畫面的五個區塊（公文外觀，寬版）](screenshots/blocks.png)
+---
 
-整個畫面可以用 git 分支來理解：主 session 是 main，每派出一個代理就開一條分支，代理回報就是 merge 回來。
+## 2. The five areas and the layout
 
-預設的「公文」外觀會把區塊標題寫成公文用語，所以表格多一欄，對照截圖上的名稱。
+### The five areas
 
-| 編號 | 區塊 | 公文外觀的名稱 | 畫面上顯示什麼 |
+![The five areas of the panel marked in yellow (Official theme, wide layout): 1 Status bar, 2 Tasks, 3 Branch graph, 4 Results, 5 Legend](screenshots/en/blocks.png)
+
+Think of the whole panel as git branches: the main session is main, each dispatched agent opens a branch, and an agent's report merges it back.
+
+The default Official theme titles its areas in the language of official paperwork, so the table has an extra column matching the names in the screenshot.
+
+| No. | Area | Name in the Official theme | What it shows |
 |---|---|---|---|
-| ① | 現況列 | — | 像 `git status`：現在在做哪個任務、有幾個代理在跑；全部完成時寫「全部完成」和總計（任務數、代理數、用時） |
-| ② | 任務 | 辦理事項 | 主 session 把工作拆成哪幾步；每開始一步，主幹上就多一個節點 |
-| ③ | 分支圖 | 會簽流程 | 像 `git log --graph`：開分支（派工）、同時開好幾條（平行）、分支上再開分支（孫代理，也就是巢狀的 subagent）、合併（回報）、沒合併就結束（停止或失敗）；讀法見第三章 |
-| ④ | 結果 | 會簽意見 | 每個代理回報的內容摘要，像 merge commit 的訊息；最新的在前 |
-| ⑤ | 圖例 | — | 每種線和記號的意思，以及代理類型（`subagent_type`）的對照（例如「探索＝Explore」） |
+| ① | Status bar | — | Like `git status`: which task is in progress and how many agents are running; when everything is done, it shows "All done" and totals (tasks, agents, time) |
+| ② | Tasks | Action items | The steps the main session split the work into; each time a step starts, a new node appears on the trunk |
+| ③ | Branch graph | Routing | Like `git log --graph`: opening a branch (dispatch), several at once (parallel), a branch off a branch (a grandchild agent, i.e. a nested subagent), merging (report), ending without a merge (stopped or failed); see chapter 3 for how to read it |
+| ④ | Results | Routing comments | A summary of each agent's report, like a merge commit message; newest first |
+| ⑤ | Legend | — | What each line and mark means, plus the agent types (`subagent_type`), e.g. Explorer = Explore |
 
-### 版面依面板寬度自動切換
+### The layout adapts to the panel width
 
-![三種版面（左到右：寬、中、窄）](screenshots/layouts-compare.png)
+![The same finished run in three layouts, left to right: wide with three columns, medium with tasks on top, narrow with the branch graph on top](screenshots/en/layouts-compare.png)
 
-| 面板寬度 | 排法 | 適合的場合 |
+| Panel width | Arrangement | Good for |
 |---|---|---|
-| 寬（約 1000px 以上） | 任務｜分支圖｜結果，三欄並排 | 投影、全螢幕展示 |
-| 中（約 620～1000px） | 任務在上；下面是分支圖｜結果兩欄 | 面板拉寬一些時 |
-| 窄（約 620px 以下） | 分支圖在上、任務在下；回報摘要直接寫在分支旁 | 日常開在對話旁的窄側欄 |
-| 縮成小視窗 | 只剩一行摘要 | 不想被打擾時 |
+| Wide (about 1000px and up) | Tasks \| Branch graph \| Results, three columns | Projecting, full-screen demos |
+| Medium (about 620–1000px) | Tasks on top; branch graph \| results below | A somewhat wider panel |
+| Narrow (below about 620px) | Branch graph on top, tasks below; report summaries written next to each branch | Everyday use as a narrow sidebar beside the conversation |
+| Collapsed into a mini window | A single summary line | When you don't want to be distracted |
 
-- **字級會影響斷點**：上面的寬度是以預設字級算的斷點（breakpoint）；字級調大，斷點也跟著變大，例如字級「特大」時，面板要約 1400px 寬才會變成三欄。
-- **放不下時不捲動**：也不縮字，各區塊只顯示最新的一段。
-- **面板太矮時先拿掉圖例**：把空間讓給其他區塊。
+- **Font size moves the breakpoints**: the widths above are the breakpoints at the default font size. A larger font size raises them; at Extra large, for example, the panel needs about 1400px to show three columns.
+- **No scrolling when space runs out**: and no shrinking text either; each area shows only its most recent part.
+- **When the panel is too short, the legend goes first**: freeing space for the other areas.
 
 ---
 
-## 三、怎麼看分支圖
+## 3. How to read the branch graph
 
-分支圖就是第二章說的 `git log --graph`：最左邊那條直線是主幹（main，也就是主 session），往右分出去的線是代理的分支。整個過程就像 git 的分支流程：從 main 開 feature 分支做事，做完再 merge 回來。
+The branch graph is the `git log --graph` from chapter 2: the straight line on the far left is the trunk (main, i.e. the main session), and the lines that branch off to the right are the agents' branches. The whole process looks like a git branching workflow: branch a feature off main, do the work, then merge it back.
 
-### 讀法
+### Reading it
 
-![分支圖的讀法（公文外觀，編號對應下表）](screenshots/how-to-read.png)
+![The Routing branch graph of the Official theme with yellow numbers 1 to 7 on the main session, a branch, a REPORTED stamp, parallel branches, a grandchild branch, its REPORTED stamp and a WITHDRAWN stamp](screenshots/en/how-to-read.png)
 
-| 編號 | 畫面上看到的 | 代表什麼 |
+| No. | What you see | What it means |
 |---|---|---|
-| ① | 最下面的圓點和往上長的主幹 | 主 session，也就是 main；所有分支都從這裡分出去 |
-| ② | 從主幹分出一條分支 | 派出一個子代理（盤點專案結構），就像從 main 開一條 feature 分支 |
-| ③ | 分支合併回主幹，蓋「回報」朱印 | 代理把結果交回主 session，就像 feature 分支做完後 merge 回 main |
-| ④ | 好幾條分支同時開著、並排往上 | 3 個代理同時在跑（平行），就像好幾條 feature 分支同時在開發 |
-| ⑤ | 分支上再分出一條 | 子代理「協調測試盤點」自己又派了一個孫代理，等於在 feature 分支上再開一條分支 |
-| ⑥ | 孫代理合併回它的父分支 | 孫代理把結果交給父代理，等於 merge 回來源分支，而不是 main |
-| ⑦ | 分支斷在半路，蓋「撤回」 | 代理被中途停止，沒交回結果，就像一條放棄、沒 merge 的分支 |
+| ① | The dot at the bottom and the trunk growing upward | The main session, i.e. main; every branch starts here |
+| ② | A branch splitting off the trunk | A subagent is dispatched ("Survey project structure"), like opening a feature branch off main |
+| ③ | The branch merging back into the trunk with a red REPORTED stamp | The agent hands its result back to the main session, like merging a finished feature branch into main |
+| ④ | Several branches open side by side, growing upward together | 3 agents running at the same time (in parallel), like several feature branches in development at once |
+| ⑤ | A branch splitting off another branch | The subagent "Coordinate test inventory" dispatched a grandchild agent of its own, like opening a branch off a feature branch |
+| ⑥ | The grandchild merging back into its parent branch | The grandchild hands its result to its parent agent, i.e. merges back into the branch it came from, not into main |
+| ⑦ | A branch cut off midway with a WITHDRAWN stamp | The agent was stopped midway and handed nothing back, like an abandoned branch that was never merged |
 
-另外兩個讀法：
+Two more things to know:
 
-- **由下往上讀**：最下面是起點，越往上越新，最上面是最近發生的事。
-- **主幹上的節點是任務**：每開始一步任務，主幹上就多一個節點（公文外觀畫成方框），旁邊寫任務名稱和用時。
+- **Read from bottom to top**: the bottom is the start; the higher up, the newer; the top is the most recent.
+- **Nodes on the trunk are tasks**: each time a task starts, a node appears on the trunk (a square box in the Official theme), labeled with the task name and its duration.
 
-看不懂哪個記號，就看畫面最下面的**圖例**。
+If a mark is unclear, check the **legend** at the bottom of the panel.
 
-### 進行中的畫面
+### While work is in progress
 
-上面是全部完成後的樣子。工作還在進行時，畫面會多出幾樣東西：
+The screenshots above show the finished state. While work is still running, a few more things appear:
 
-![進行中的畫面（3 個代理和 1 個孫代理同時在跑，編號對應下表）](screenshots/running.png)
+![The Official theme in progress, with yellow numbers 1 to 4 on the status bar, the "Now · 4 agents running at once" row, a running agent's dashed circle and the main session note (3 agents and 1 grandchild agent running at once)](screenshots/en/running.png)
 
-| 編號 | 畫面上看到的 | 代表什麼 |
+| No. | What you see | What it means |
 |---|---|---|
-| ① | 現況列寫「現在：平行分析三個模組」 | 正在做的任務，下一行是進度（第幾個任務、幾個代理在跑） |
-| ② | 分支圖最上面一列「現在 · 4 個代理同時在跑」 | 所有還在跑的分支都會延伸到這一列，一眼就看得出有幾個同時在跑 |
-| ③ | 分支尾端的虛線圈 | 這個代理還在執行，尾端會持續播放「處理中」的動畫 |
-| ④ | 主幹起點旁寫「主 session · 正在派出代理」 | 主 session 自己正在做的事；這時主幹上會有往上流動的光點 |
+| ① | The status bar reads "Now: Analyze three modules in parallel" | The task in progress; the next line shows progress (which task, how many agents running) |
+| ② | The top row of the branch graph reads "Now · 4 agents running at once" | Every branch that is still running extends up to this row, so you can see at a glance how many are running at once |
+| ③ | A dashed circle at the end of a branch | This agent is still running; the end of its branch keeps playing the "working" animation |
+| ④ | Next to the start of the trunk: "main session · dispatching agents" | What the main session itself is doing; meanwhile, a dot of light flows up the trunk |
 
 ---
 
-## 四、外觀與圖例
+## 4. Themes and legends
 
-用 `/agent-flow-theme` 可以切換六套外觀，內容一樣，只是畫法不同。
+`/agent-flow-theme` switches between six themes. The content is the same; only the drawing style changes.
 
-![六套外觀比較（上排左到右：公文、藍晒圖、標準；下排左到右：字元圖、要徑圖、電路板）](screenshots/themes-compare.png)
+![The same finished run in the six themes (top row, left to right: Official, Blueprint, Standard Git graph; bottom row: Git log, Critical path, Circuit board)](screenshots/en/themes-compare.png)
 
-| 外觀 | 風格 | 區塊名稱 | 特色 | 全部完成時 |
+| Theme | Style | Area names | Highlights | When everything is done |
 |---|---|---|---|---|
-| 公文（預設） | 公文會簽，方框和印章 | 辦理事項／會簽流程／會簽意見 | 代理回報時在合併處蓋朱紅「回報」印 | 右上角蓋「結案」大印 |
-| 藍晒圖 | 工程製圖，細框加格線 | 任務／分支圖／結果 | 每條分支旁有工期尺寸線；結果欄底部有標題欄 | 整張畫面反相一次 |
-| 標準 | 一般的 git 分支圖 | 任務／分支／結果 | 用圓點表示：任務點和合併點是實心圓，停止是琥珀方塊；沒有額外裝飾 | 「全部完成」標題長出 |
-| 字元圖 | `git log --graph --color` 的字元，印在連續報表紙上 | # 任務／# 分支／# 回報 | 分支用 `*`、`/`、`\`、`_` 等字元畫，每條車道一色；回報欄標 `ok`／`ERR`／`^C` | 多印一行提示符，接一個不閃的游標 |
-| 要徑圖 | 專案管理的箭線圖（PERT） | 任務／網路圖／回報 | 標出決定這批何時結束的代理鏈，也就是要徑（critical path）；其他代理標出浮時，也就是還能晚多久 | 要徑整條重描一次 |
-| 電路板 | 電路板的走線和焊點 | 任務／線路／回報 | 分支是 45° 走線，回報是金色焊點，執行中亮 LED；代理依派出順序編號 A1、A2… | 所有走線一起「通電」一次 |
+| Official (`official`, default) | Official paperwork with sign-offs: boxes and seals | Action items / Routing / Routing comments | When an agent reports, a red REPORTED stamp lands where it merges | A large CASE CLOSED stamp lands in the top-right corner |
+| Blueprint (`blueprint`) | Engineering drawing: thin frames and a grid | Tasks / Branch graph / Results | A duration dimension line beside each branch; a title block at the bottom of the Results column | The whole panel flashes into negative once |
+| Standard Git graph (`standard`) | A plain git branch graph | Tasks / Branches / Results | Dots: task points and merge points are filled circles, stops are amber squares; no extra decoration | The "All done" title grows in |
+| Git log (`gitlog`) | `git log --graph --color` characters printed on continuous-form paper | # Tasks / # Branches / # Reports | Branches are drawn with characters such as `*`, `/`, `\`, `_`, one color per lane; the Reports column marks `ok` / `ERR` / `^C` | One more prompt line is printed, followed by a non-blinking cursor |
+| Critical path (`pert`) | A project-management arrow diagram (PERT) | Tasks / Network diagram / Reports | Marks the chain of agents that decides when the batch ends, i.e. the critical path; the other agents show their float, i.e. how much later they could finish | The critical path is retraced once |
+| Circuit board (`pcb`) | Circuit board traces and solder joints | Tasks / Traces / Reports | Branches are 45° traces, reports are gold solder joints, running agents light an LED; agents are numbered A1, A2… in dispatch order | All traces "power up" together once |
 
-### 圖例對照
+### Legends compared
 
-![六套圖例比較（上到下：公文、藍晒圖、標準、字元圖、要徑圖、電路板）](screenshots/legends-compare.png)
+![The six legends compared, top to bottom: Official (with REPORTED, REJECTED and WITHDRAWN stamps), Blueprint, Standard Git graph, Git log, Critical path, Circuit board; each ends with the Roles line](screenshots/en/legends-compare.png)
 
-下面兩張表是照截圖的深色模式寫的；換成淺色模式，公文的主幹和印框會變成墨色，字元圖會換成有綠條的報表紙。
+The two tables below describe the dark mode shown in the screenshots. In light mode, the Official trunk and stamp frames turn ink-colored, and Git log switches to green-bar paper.
 
-| 意思 | 公文 | 藍晒圖 | 標準 |
+| Meaning | Official | Blueprint | Standard Git graph |
 |---|---|---|---|
-| 主 session | 米白粗線（主幹） | 白色粗線（主幹） | 藍色線（主幹） |
-| 派出的代理 | 分支，每條一色 | 分支，每條一色 | 分支，每條一色 |
-| 執行中 | 分支尾端是虛線圈 | 粗線，尾端是圈加十字 | 尾端是空心圈 |
-| 已回報 | 朱紅「回報」印 | 線變細變淡，接一個小實心圓 | 實心合併點 |
-| 失敗 | 「退件」印 | 紅線加 ✗ | 紅底白 ✗ |
-| 已停止 | 灰框「撤回」印 | 琥珀線加一橫 | 琥珀色方塊 |
-| 任務 | 方框（辦理中粗框、已辦框內實心） | 圓圈（完成時圈內實心點） | 實心圓點 |
-| 這套外觀獨有 | — | 工期尺寸線 | — |
+| Main session | Thick off-white line (trunk) | Thick white line (trunk) | Blue line (trunk) |
+| Dispatched agent | A branch, one color each | A branch, one color each | A branch, one color each |
+| Running | Dashed circle at the end of the branch | Thick line ending in a circle with a cross | Hollow circle at the end |
+| Reported | Red REPORTED stamp | The line turns thin and faint, ending in a small filled circle | Filled merge point |
+| Failed | REJECTED stamp | Red line with ✗ | White ✗ on red |
+| Stopped | Gray-framed WITHDRAWN stamp | Amber line with a crossbar | Amber square |
+| Task | Square box (thick frame while in progress, filled when done) | Circle (filled dot inside when done) | Filled dot |
+| Unique to this theme | — | Duration dimension lines | — |
 
-新的三套差異比較大：字元圖不畫線，整張是等寬字元；要徑圖和電路板的分支不分顏色，平行的代理靠位置分開。
+The three newer themes differ more: Git log draws no lines at all, only monospaced characters; in Critical path and Circuit board, branches are not color-coded, and parallel agents are told apart by position.
 
-| 意思 | 字元圖 | 要徑圖 | 電路板 |
+| Meaning | Git log | Critical path | Circuit board |
 |---|---|---|---|
-| 主 session | `\|` 字元（主幹） | 粗的要徑色線（主幹永遠是要徑） | 最粗的走線，起點是「U1」方框 |
-| 派出的代理 | `/` 分出，每條車道一色 | 細墨線；在要徑上的改成粗的要徑色線 | 走線，全部同一色 |
-| 執行中 | `█` 游標 | 尾端是實心圓點；在要徑上的畫成虛線（暫定要徑） | 尾端亮 LED |
-| 已回報 | `*` 合併 | 箭頭指向事件圈，寫「交回」 | 金色焊點 |
-| 失敗 | `!`，墊一塊色塊 | ✕，寫「中斷」 | 紅 ✕，寫「斷路」 |
-| 已停止 | `x`，標籤前寫 `^C` | 平頭橫槓，寫「停止」 | 空心焊墊，寫「空焊」 |
-| 任務 | 主幹上是 `*`；清單用 `[x]`／`[>]`／`[ ]` | 事件圈；清單是圈裡寫國字編號 | 方形焊墊，編號 TP1、TP2… |
-| 這套外觀獨有 | 報表紙的送紙孔和撕線 | 浮時：還能晚多久而不拖到整批 | 底層走線：跨過別條分支時改走虛線，兩端打過孔 |
+| Main session | `\|` characters (trunk) | Thick critical-path-colored line (the trunk is always on the critical path) | The thickest trace, starting from a "U1" box |
+| Dispatched agent | Branches off with `/`, one color per lane | Thin ink line; on the critical path it becomes a thick critical-path-colored line | A trace, all in one color |
+| Running | `█` cursor | Filled dot at the end; on the critical path it is drawn dashed (tentative critical path) | An LED lights at the end |
+| Reported | `*` merge | Arrow pointing into an event circle, labeled "handed back" | Gold solder joint |
+| Failed | `!` on a colored block | ✕, labeled "interrupted (failed)" | Red ✕, labeled "open circuit (failed)" |
+| Stopped | `x`, with `^C` before the label | Flat-ended bar, labeled "stopped" | Hollow pad, labeled "cold joint (stopped)" |
+| Task | `*` on the trunk; the list uses `[x]` / `[>]` / `[ ]` | Event circles; the list shows numbers in circles | Square pads, numbered TP1, TP2… |
+| Unique to this theme | Tractor-feed holes and tear lines of the paper | Float: how much later an agent could finish without delaying the batch | Bottom-layer traces: where a trace crosses another branch it becomes dashed, with a via at each end |
 
 ---
 
-## 五、演示
+## 5. Demo
 
-照 [showcase.md](showcase.md) 的劇本現場跑一次，約 3～5 分鐘。工作內容是幫這個專案做唯讀健檢。
+Run the [showcase.md](showcase.md) script live; it takes about 3–5 minutes. The work is a read-only health check of this project.
 
-| 步驟 | 面板上會看到 | 要指給觀眾看的 |
+| Step | What appears on the panel | What to point out to the audience |
 |---|---|---|
-| 0 建清單 | 任務區出現 5 步，第 1 步亮起 | 主 session 先把工作拆成 5 步 |
-| 1 單一派工 | 從主幹分出一條分支，回報時合併回去 | 派工＝開分支，回報＝合併 |
-| 2 平行派工 | 同時開出 3 條並排的分支，最上面一列寫「同時在跑」 | 這 3 個是同時做，不用等前一個做完 |
-| 2c 孫代理 | 「協調測試盤點」的分支上再分出一條，回報時合併回它，不是合併回主幹 | 結果交給父代理 |
-| 3 中途停止 | 分支在半路斷掉，沒有合併線 | 沒交回結果，就不畫成合併 |
-| 4 主 session 彙整 | 沒有新分支，只有主幹在動 | 最後由主 session 自己整合 |
-| 5 收尾 | 現況列寫「全部完成」；公文外觀蓋「結案」印 | 從派工到回報，全部留在同一個畫面上 |
+| 0 Build the list | 5 steps appear in the Tasks area; step 1 lights up | The main session first splits the work into 5 steps |
+| 1 Single dispatch | A branch splits off the trunk and merges back when it reports | Dispatch = open a branch, report = merge |
+| 2 Parallel dispatch | 3 branches open side by side; the top row says they are running at once | These 3 run at the same time, no waiting for one another |
+| 2c Grandchild agent | Another branch splits off the "Coordinate test inventory" branch and merges back into it, not into the trunk | The result goes to the parent agent |
+| 3 Stop midway | The branch is cut off midway, with no merge line | No result handed back, so no merge is drawn |
+| 4 Main session wraps up | No new branches; only the trunk is active | The main session integrates the results itself |
+| 5 Finish | The status bar shows "All done"; the Official theme stamps CASE CLOSED | From dispatch to report, everything stays on one screen |
 
-> 「失敗」狀態沒辦法用劇本穩定重現。有人問時，可以指圖例上的失敗記號說明。
+> The "failed" state can't be reproduced reliably with a script. If someone asks, point to the failure mark in the legend.
 
-演示結束後，可以再切換六套外觀、調大字級，最後把面板縮成小視窗，給觀眾看只剩一行摘要的樣子。
+After the demo, you can switch through the six themes, increase the font size, and finally collapse the panel into a mini window to show the single summary line.
 
 ---
 
-## 附錄
+## Appendix
 
-### 指令
+### Commands
 
-| 指令 | 作用 |
+| Command | What it does |
 |---|---|
-| `/agent-flow` | 打開面板；如果正在暫停，也會一起恢復 |
-| `/agent-flow 關` | 暫停：收起面板、不再記錄，新開的 session 也維持暫停 |
-| `/agent-flow-theme [公文\|藍晒圖\|標準\|字元圖\|要徑圖\|電路板]` | 切換外觀；不帶參數就依序換 |
-| `/agent-flow-zoom [小\|中\|大\|特大\|+\|-]` | 調整字級（投影時常用「大」或「特大」） |
-| `/agent-flow-reset` | 清掉已記錄的任務和代理 |
+| `/agent-flow` | Opens the panel; if it is paused, also resumes it |
+| `/agent-flow off` | Pauses: hides the panel and stops recording; new sessions stay paused too |
+| `/agent-flow-theme [official\|blueprint\|standard\|gitlog\|pert\|pcb]` | Switches the theme; with no argument, cycles to the next one |
+| `/agent-flow-zoom [s\|m\|l\|xl\|+\|-]` | Changes the font size (`l` or `xl` are common when projecting) |
+| `/agent-flow-lang [zh-TW\|en\|es\|fr\|de\|pt-BR\|ja\|ko\|auto]` | Changes the panel language; `auto` goes back to automatic (Claude Code's `language` setting, then the system language (macOS only)) |
+| `/agent-flow-reset` | Clears the recorded tasks and agents |
 
-### 講者備註
+### Speaker notes
 
-- 文中的截圖都是用面板自己的繪圖函式，拿模擬的演示資料畫出來的（深色模式）；黃色框和編號是之後加上的標註。回報摘要和進度文字是模擬的，不是代理實際回報。
-- 對外說明時不要稱為「實際演示畫面」；需要的話，用自己現場跑的截圖替換。
-- 被問到資料從哪來：直接取自 Claude Code 自己的事件（代理的派出和回報、TaskCreate／TodoWrite 這類任務工具），不解析終端機的文字輸出。
+- All screenshots in this guide were drawn by the panel's own rendering functions from simulated demo data (dark mode); the yellow boxes and numbers were added afterwards. The report summaries and progress text are simulated, not real agent reports.
+- Don't present them as "real demo screens"; if needed, replace them with screenshots from your own live run.
+- If asked where the data comes from: straight from Claude Code's own events (agent dispatches and reports, task tools such as TaskCreate / TodoWrite); it does not parse terminal output.

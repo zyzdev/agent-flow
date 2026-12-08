@@ -1,13 +1,17 @@
 import { expect, test } from 'claude-code/testing'
 
-import type { FlowAgent, Task } from '../types'
+import type { FlowAgent, Lang, Task, Theme, Zoom } from '../types'
 
-import { buildGraph, textGraph } from './graph'
+import { SANS_BOLD_EM, SANS_EM, SERIF_EM, buildGraph, textGraph, textW, wrapLines } from './graph'
+import type { Em } from './graph'
 import { criticalOf } from './pert'
 import { gitLines, gitText } from './gitlog'
-import { PALETTES, fitDashboard } from './svg'
+import { BAR_EM, PALETTES, THEMES, altText, barBox, chip, fitDashboard, fontsOf, stamp } from './svg'
 import { LEGEND, TERM, cellStyle, colsOf, laneColor, runsOf, toneStyle, wrapCols } from './term'
 import type { View } from './graph'
+import { LANGS, LANG_NAME, langOfLocale, langOfSetting, words } from './i18n'
+import { demoView } from '../demo/scripts/scenes'
+import { SWITCH_NAMES, THEME_NAMES, ZOOM_NAMES, nextTheme, nextZoom } from './register'
 
 const PANE = {
   plugin: 'agent-flow',
@@ -26,14 +30,19 @@ const PANE = {
 // 每個 hook 代表引擎本身。
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type On = Parameters<Extract<Parameters<typeof test>[1], (...args: any[]) => unknown>>[1]
-const engine = (on: On, clock: () => number, count?: { opened: number }) => {
+const engine = (on: On, clock: () => number, count?: { opened: number }, own: { register?: boolean; system?: boolean } = {}) => {
   let next = 0
-  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  if (!own.register) on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('ui.open', () => {
     if (count) count.opened++
     return { value: { isPlaced: true } }
   })
   on('clock.now', () => ({ value: clock() }))
+  // 既有測試都以繁體中文畫面寫成：模擬系統語言是 zh-Hant-TW 的 Mac（own.system 為 false 時由測試自己掛）
+  if (own.system !== false) {
+    on('session.info', () => ({ value: { platform: 'macos' } }) as never)
+    on('process.run', () => ({ value: { exitCode: 0, stdout: '(\n    "zh-Hant-TW"\n)\n', stderr: '' } }) as never)
+  }
   // 外掛自己的儲存區（跨 session）：放在記憶體裡
   const store = new Map<string, unknown>()
   on('store.get', (_, e) => ({ value: store.get(e.key) }))
@@ -47,6 +56,7 @@ const engine = (on: On, clock: () => number, count?: { opened: number }) => {
   })
   on('agent.spawn', () => ({ model: 'claude-opus-5-5', agentId: `a${++next}` }))
   on('agent.report', (_, e) => ({ text: e.text }))
+  return store
 }
 
 const report = (agentId: string, status: 'completed' | 'failed' | 'stopped', text: string, parentAgentId?: string) =>
@@ -361,7 +371,8 @@ test('電路板：焊點只給回報、LED 只給執行中、跨線走底層打�
 })
 
 test('空狀態：主幹起點、一句說明與完整圖例，不顯示 0%', async ($, on) => {
-  on('clock.now', () => ({ value: 1_000 }))
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const source = String((await ui.find({ type: 'Svg' }))?.props.source)
   // 說明會依欄寬換行：把各行接回來比對
@@ -603,7 +614,8 @@ test('暫停與恢復：/agent-flow 關 收起面板、不再記錄，新開的 
 })
 
 test('縮小成 widget 時只顯示一眼看得懂的摘要', async ($, on) => {
-  on('clock.now', () => ({ value: 1_000 }))
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount({
     ...PANE,
     props: { ...PANE.props, placement: 'widget' },
@@ -614,7 +626,8 @@ test('縮小成 widget 時只顯示一眼看得懂的摘要', async ($, on) => {
 })
 
 test('字級指令：大一號、指定、到頂', async ($, on) => {
-  on('clock.now', () => ({ value: 1_000 }))
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const run = async (args: string) =>
     String(((await $.command.run({ command: 'agent-flow-zoom', args } as never)) as { text?: string }).text)
   expect(await run('')).toBe('Agent Flow 字級：大')
@@ -1178,4 +1191,678 @@ test('審查修正：字元圖的任務、分支、回報都對齊報表紙的 2
       for (const r of x.rows) expect([w, x.key, r % 20]).toEqual([w, x.key, 0])
     }
   }
+})
+
+test('語言預設 zh-TW：View 不帶 lang 與帶 zh-TW 的 SVG、終端機文字完全相同', () => {
+  const v = { ...view([agent('a', 1_000, 5_000), agent('b', 2_000)], [{ id: '1', subject: '讀', status: 'in_progress', source: 'plan', startedAt: 500 }]), now: 9_000 }
+  for (const theme of THEMES) {
+    for (const w of [400, 800, 1200]) {
+      expect(fitDashboard({ ...v, theme, lang: 'zh-TW' }, w, 900, 1).source).toBe(fitDashboard({ ...v, theme }, w, 900, 1).source)
+    }
+    expect(textGraph(buildGraph({ ...v, theme, lang: 'zh-TW' }), { ...v, theme, lang: 'zh-TW' })).toEqual(textGraph(buildGraph({ ...v, theme }), { ...v, theme }))
+  }
+})
+
+// ---------- 語言 ----------
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Dollar = Parameters<Extract<Parameters<typeof test>[1], (...args: any[]) => unknown>>[0]
+const runCmd = async ($: Dollar, command: string, args = '') =>
+  String(((await $.command.run({ command, args } as never)) as { text?: string }).text)
+const mountSvg = async ($: Dollar) => {
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const s = String((await ui.find({ type: 'Svg' }))?.props.source)
+  await ui.unmount()
+  return s
+}
+
+test('語言指令：/agent-flow-lang en 存進儲存區、面板改成英文；auto 清掉；認不得的參數不改設定', async ($, on) => {
+  const store = engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await mountSvg($)).toContain(words('zh-TW').blocks.official.tasks)
+  expect(await runCmd($, 'agent-flow-lang', 'en')).toMatch(/^Agent Flow language: English/)
+  expect(store.get('lang')).toBe('en')
+  const svg = await mountSvg($)
+  expect(svg).toContain(words('en').blocks.official.tasks)
+  expect(svg).not.toContain(words('zh-TW').blocks.official.tasks)
+  // 認不得：回覆列出 8 個代碼（用目前的語言），設定不變
+  const bad = await runCmd($, 'agent-flow-lang', 'xx')
+  for (const code of LANGS) expect(bad).toContain(code)
+  expect(store.get('lang')).toBe('en')
+  expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
+  // 名稱與大小寫：日本語、PT-BR、zh-tw 都認得
+  await runCmd($, 'agent-flow-lang', '日本語')
+  expect(store.get('lang')).toBe('ja')
+  expect(await mountSvg($)).toContain(words('ja').blocks.official.tasks)
+  await runCmd($, 'agent-flow-lang', 'PT-BR')
+  expect(store.get('lang')).toBe('pt-BR')
+  await runCmd($, 'agent-flow-lang', 'zh-tw')
+  expect(store.get('lang')).toBe('zh-TW')
+  // auto：清掉指令設定，回到跟隨（沒有設定時是繁體中文）
+  await runCmd($, 'agent-flow-lang', 'en')
+  expect(await runCmd($, 'agent-flow-lang', 'auto')).toMatch(/繁體中文/)
+  expect(store.has('lang')).toBe(false)
+  expect(await mountSvg($)).toContain(words('zh-TW').blocks.official.tasks)
+})
+
+test('跟隨設定：language 為 japanese、日本語、Korean、简体中文、klingon 時分別得到 ja、ja、ko、zh-TW、zh-TW', () => {
+  const pick = (v: unknown): Lang => langOfSetting(v) ?? 'zh-TW'
+  expect(['japanese', '日本語', 'Korean', '简体中文', 'klingon'].map(pick)).toEqual(['ja', 'ja', 'ko', 'zh-TW', 'zh-TW'])
+  expect(langOfSetting('klingon')).toBeUndefined()
+  expect(['ja-JP', ' English ', 'pt_br', 'portuguese', 'Português', 'chinese', 'zh-CN', '繁體中文', 'Deutsch', 'french', 'español'].map(langOfSetting)).toEqual(['ja', 'en', 'pt-BR', 'pt-BR', 'pt-BR', 'zh-TW', 'zh-TW', 'zh-TW', 'de', 'fr', 'es'])
+  expect([undefined, 42, '', { language: 'en' }].map(langOfSetting)).toEqual([undefined, undefined, undefined, undefined])
+})
+
+test('優先序：指令設定 > language 設定 > zh-TW', async ($, on) => {
+  on('settings.read', () => ({ value: { language: 'english' } }) as never)
+  const store = engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
+  expect(await runCmd($, 'agent-flow-lang')).toContain(words('en').replies.langFrom.setting)
+  await runCmd($, 'agent-flow-lang', 'de')
+  expect(store.get('lang')).toBe('de')
+  expect(await runCmd($, 'agent-flow-lang')).toContain('Deutsch')
+  expect(await runCmd($, 'agent-flow-lang', 'auto')).toMatch(/^Agent Flow language back to automatic: English/)
+  expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
+})
+
+test('session 開始前（還沒決定語言）畫面是英文，不是繁中', async ($, on) => {
+  engine(on, () => 1_000)
+  expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
+})
+
+test('讀設定丟錯、也讀不到系統語言時是英文', async ($, on) => {
+  on('settings.read', () => {
+    throw new Error('folder not trusted')
+  })
+  engine(on, () => 1_000, undefined, { system: false })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
+  expect(await runCmd($, 'agent-flow-lang')).toContain(words('en').replies.langFrom.default)
+})
+
+test('不帶參數的 /agent-flow-lang 回覆畫面正在用的語言與來源，不重讀設定或系統語言', async ($, on) => {
+  let setting = 'english'
+  let reads = 0
+  on('settings.read', () => (reads++, { value: { language: setting } }) as never)
+  on('session.info', () => ({ value: { platform: 'macos' } }) as never)
+  on('process.run', () => (reads++, { value: { exitCode: 0, stdout: '("ja-JP")', stderr: '' } }) as never)
+  engine(on, () => 1_000, undefined, { system: false })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const before = reads
+  setting = 'japanese'
+  const now = await runCmd($, 'agent-flow-lang')
+  expect(now).toContain(LANG_NAME.en)
+  expect(now).toContain(words('en').replies.langFrom.setting)
+  expect(reads).toBe(before)
+  expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
+})
+
+test('什麼都讀不到時是英文', async ($, on) => {
+  on('settings.read', () => ({ value: {} }) as never)
+  engine(on, () => 1_000, undefined, { system: false })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
+  expect(await runCmd($, 'agent-flow-lang')).toContain(words('en').replies.langFrom.default)
+})
+
+const macJa = (on: On, out = '(\n    "ja-JP",\n    "zh-Hant-TW"\n)\n') => {
+  on('session.info', () => ({ value: { platform: 'macos' } }) as never)
+  on('process.run', (_, e) => ({ value: (e as { argv: string[] }).argv.join(' ') === 'defaults read -g AppleLanguages' ? { exitCode: 0, stdout: out, stderr: '' } : { exitCode: 1, stdout: '', stderr: '' } }) as never)
+}
+
+test('沒有 language 設定時跟系統語言：macOS 的 AppleLanguages 第一個是 ja-JP 就是日文', async ($, on) => {
+  on('settings.read', () => ({ value: {} }) as never)
+  macJa(on)
+  engine(on, () => 1_000, undefined, { system: false })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await mountSvg($)).toContain(words('ja').blocks.official.tasks)
+  expect(await runCmd($, 'agent-flow-lang')).toContain(words('ja').replies.langFrom.system)
+})
+
+test('language 設定優先於系統語言', async ($, on) => {
+  on('settings.read', () => ({ value: { language: 'korean' } }) as never)
+  macJa(on)
+  engine(on, () => 1_000, undefined, { system: false })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await mountSvg($)).toContain(words('ko').blocks.official.tasks)
+})
+
+test('系統語言對應：中文都是繁體中文、pt 是 pt-BR、其他語言當沒設定', () => {
+  expect(['zh-Hant-TW', 'zh-HK', 'zh-Hans-CN', 'zh_CN', 'ja-JP', 'ko', 'es-419', 'fr-CA', 'de-AT', 'pt-PT', 'pt-BR', 'en-GB'].map(langOfLocale))
+    .toEqual(['zh-TW', 'zh-TW', 'zh-TW', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de', 'pt-BR', 'pt-BR', 'en'])
+  expect(['it-IT', 'ru', '', undefined, 42].map(langOfLocale)).toEqual([undefined, undefined, undefined, undefined, undefined])
+})
+
+test('新 session 讀回儲存區的語言', async ($, on) => {
+  const store = engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await runCmd($, 'agent-flow-lang', 'en')
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(store.get('lang')).toBe('en')
+  expect(await mountSvg($)).toContain(words('en').blocks.official.tasks)
+  expect(await runCmd($, 'agent-flow-lang')).toContain(words('en').replies.langFrom.command)
+})
+
+test('儲存區的值認不得時當作沒設定', async ($, on) => {
+  const store = engine(on, () => 1_000)
+  store.set('lang', 'xx')
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await mountSvg($)).toContain(words('zh-TW').blocks.official.tasks)
+  const now = await runCmd($, 'agent-flow-lang')
+  expect(now).toContain(LANG_NAME['zh-TW'])
+  expect(now).toContain(words('zh-TW').replies.langFrom.system)
+})
+
+test('讀設定丟錯時用預設', async ($, on) => {
+  on('settings.read', () => {
+    throw new Error('folder not trusted')
+  })
+  const count = { opened: 0 }
+  engine(on, () => 1_000, count)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(count.opened).toBe(1)
+  expect(await mountSvg($)).toContain(words('zh-TW').blocks.official.tasks)
+})
+
+test('換語言後畫面立刻換、資料不變', async ($, on) => {
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: '盤點專案結構', status: 'in_progress' }], scope: 'first_task' })
+  await $.agent.spawn(spawn('分析 graph.ts'))
+  await runCmd($, 'agent-flow-lang', 'en')
+  const svg = await mountSvg($)
+  expect(svg).toContain('Action items')
+  expect(svg).toContain('盤點專案結構')
+  expect(svg).toContain('分析 graph.ts')
+  const term = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await term.find({ type: 'Text', text: /Newest at the top/ }))?.text).toBe(words('en').termLegend.official)
+  expect(await term.find({ type: 'Text', text: /分析 graph\.ts/ })).toBeTruthy()
+  await term.unmount()
+  const widget = await $.ui.mount({ ...PANE, props: { ...PANE.props, placement: 'widget' }, surface: 'desktop' })
+  expect((await widget.find({ type: 'Text', text: /◆ Agent Flow/ }))?.text).toMatch(/working/)
+  expect((await widget.find({ type: 'Text', text: /^Now: / }))?.text).toBe('Now: 盤點專案結構')
+  await widget.unmount()
+})
+
+test('參數聯集：各語言的外觀、字級、開關詞都解析到同一個目標，英文別名永遠有效', () => {
+  for (const lang of LANGS) {
+    const w = words(lang)
+    for (const t of THEMES) for (const word of w.args.themes[t]) expect(nextTheme('official', word)).toBe(t)
+    for (const z of ['S', 'M', 'L', 'XL'] as Zoom[]) for (const word of w.args.zooms[z]) expect(nextZoom('M', word)).toBe(z)
+    for (const word of w.args.bigger) expect(nextZoom('M', word)).toBe('L')
+    for (const word of w.args.smaller) expect(nextZoom('M', word)).toBe('S')
+    for (const word of w.args.on) expect(SWITCH_NAMES.get(word.toLowerCase())).toBe('on')
+    for (const word of w.args.off) expect(SWITCH_NAMES.get(word.toLowerCase())).toBe('off')
+  }
+  const en: Record<string, Theme> = { official: 'official', blueprint: 'blueprint', standard: 'standard', gitlog: 'gitlog', pert: 'pert', pcb: 'pcb', OFFICIAL: 'official' }
+  for (const [word, t] of Object.entries(en)) expect(nextTheme('pcb', word)).toBe(t)
+  expect(['s', 'm', 'l', 'xl', 'XL'].map(z => nextZoom('M', z))).toEqual(['S', 'M', 'L', 'XL', 'XL'])
+  expect([nextZoom('M', '+'), nextZoom('M', '-')]).toEqual(['L', 'S'])
+  expect([ZOOM_NAMES.get('特大'), SWITCH_NAMES.get('關'), SWITCH_NAMES.get('on'), SWITCH_NAMES.get('off'), nextTheme('pcb', '公文')]).toEqual(['XL', 'off', 'on', 'off', 'official'])
+})
+
+test('不帶參數的 /agent-flow-lang 回覆目前語言與來源', async ($, on) => {
+  engine(on, () => 1_000)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const now = await runCmd($, 'agent-flow-lang')
+  expect(now).toContain(LANG_NAME['zh-TW'])
+  expect(now).toContain(words('zh-TW').replies.langFrom.system)
+  for (const code of LANGS) expect(now).toContain(code)
+})
+
+test('換語言時指令說明依新語言重新註冊；拆不掉舊的就說明下次 session 生效', async ($, on) => {
+  const seen: { name: string; description: string }[] = []
+  on('command.register', (_, e) => (seen.push({ name: e.name, description: e.description }), { value: { command: e.name } }))
+  engine(on, () => 1_000, undefined, { register: true })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(seen.map(c => c.name)).toEqual(['agent-flow', 'agent-flow-zoom', 'agent-flow-reset', 'agent-flow-theme', 'agent-flow-lang'])
+  expect(seen[0]?.description).toBe(words('zh-TW').commands.agentFlow.description)
+  const reply = await runCmd($, 'agent-flow-lang', 'en')
+  if (seen.length > 5) {
+    expect(seen.slice(5).map(c => c.description)).toEqual(['agentFlow', 'zoom', 'reset', 'theme', 'lang'].map(k => words('en').commands[k as 'lang'].description))
+    expect(reply).not.toContain(words('en').replies.langNextSession)
+  } else expect(reply).toContain(words('en').replies.langNextSession)
+})
+
+// ---------- 排版：歐洲語言、日韓 ----------
+
+const HAN = /[\u3400-\u9fff]/
+const enTasks = (st: Task['status'][]): Task[] =>
+  ['Survey project structure', 'Analyze three modules in parallel', 'Compile health report'].map((subject, i) => ({ id: String(i + 1), subject, status: st[i] ?? 'pending', source: 'plan', startedAt: st[i] === 'pending' ? undefined : 500 + i * 2_000, doneAt: st[i] === 'completed' ? 2_500 + i * 2_000 : undefined }))
+const enAgent = (id: string, description: string, s: number, e?: number, status?: FlowAgent['status'], parentId?: string): FlowAgent => ({
+  ...agent(id, s, e, status ?? (e ? 'completed' : 'running'), parentId),
+  description,
+  summary: e ? 'Found three files, read all of them, no problems' : undefined,
+})
+const enViews = (): View[] => [
+  // 執行中：回報、失敗、停止、還在跑、孫代理
+  {
+    tasks: enTasks(['completed', 'in_progress', 'pending']),
+    agents: [enAgent('a', 'Analyze graph.ts', 1_000, 2_500), enAgent('b', 'Analyze svg.ts', 3_100, 6_000, 'failed'), enAgent('c', 'Analyze term.ts', 3_200, 7_000, 'stopped'), enAgent('d', 'Review register.tsx', 3_300), enAgent('e', 'Check the tests', 3_400, undefined, undefined, 'd')],
+    now: 9_000,
+    main: { tool: 'Agent' },
+    lang: 'en',
+  },
+  // 全部完成
+  {
+    tasks: enTasks(['completed', 'completed', 'completed']),
+    agents: [enAgent('a', 'Analyze graph.ts', 1_000, 2_500), enAgent('b', 'Analyze svg.ts', 3_100, 6_000, 'failed'), enAgent('c', 'Analyze term.ts', 3_200, 7_000, 'stopped')],
+    now: 9_000,
+    lang: 'en',
+  },
+]
+
+test('英文面板不殘留中文：六套外觀、三種寬度，SVG 與終端機文字裡沒有漢字', () => {
+  for (const v of enViews()) {
+    for (const theme of THEMES) {
+      for (const w of [400, 800, 1300]) {
+        const s = fitDashboard({ ...v, theme }, w, 900, 1).source
+        expect([theme, w, s.match(HAN)?.[0]]).toEqual([theme, w, undefined])
+        expect(s).toContain('lang="en"')
+      }
+      const text = JSON.stringify(textGraph(buildGraph({ ...v, theme }), { ...v, theme }))
+      expect([theme, text.match(HAN)?.[0]]).toEqual([theme, undefined])
+    }
+  }
+})
+
+test('英文介面配中文資料：中文任務名照原樣，介面字是英文，字型堆疊以 sans-serif 收尾', () => {
+  const v: View = { ...view([agent('a', 1_000)], [{ id: '1', subject: '盤點專案結構', status: 'in_progress', source: 'plan', startedAt: 500 }]), lang: 'en', theme: 'official' }
+  const s = fitDashboard(v, 1200, 900, 1).source
+  expect(s).toContain('盤點專案結構')
+  expect(s).toContain(words('en').blocks.official.tasks)
+  expect(fontsOf('en').body.trim().endsWith('sans-serif')).toBe(true)
+})
+
+test('日文面板：lang="ja"，字型堆疊第一個是日文字型', () => {
+  expect(fontsOf('ja').body.startsWith("'Hiragino Sans'")).toBe(true)
+  const s = fitDashboard({ ...view([agent('a', 1_000)]), lang: 'ja' }, 800, 900, 1).source
+  expect(s).toContain(`lang="${words('ja').htmlLang}"`)
+})
+
+// 歐洲語言印文的實際字寬（每 1px 字級的寬度）：macOS Chrome 以 'Iowan Old Style' 700 量的
+const STAMP_INK: Record<string, number> = {
+  WITHDRAWN: 7.21, RECHAZADO: 6.96, ZURÜCKGEZOGEN: 9.99, INFORMADO: 6.83, ABGELEHNT: 6.6, RELATADO: 5.84, REPORTED: 5.81,
+  'CASO ENCERRADO': 10.11, RAPPORTÉ: 5.73, RETIRADO: 5.7, 'EXPEDIENTE CERRADO': 12.48, 'AKTE GESCHLOSSEN': 11.01,
+  INDEFERIDO: 6.83, BERICHTET: 6.12, REJECTED: 5.39, 'CASE CLOSED': 7.37, RETIRÉ: 3.93, 'DOSSIER CLOS': 7.77, REJETÉ: 3.83,
+}
+
+test('橫式印與小印的框裝得下實際的字（襯線粗體大寫）', () => {
+  const words8 = LANGS.filter(l => words(l).stamp === 'bar').flatMap(l => [...Object.values(words(l).end.official), words(l).closed].map(w => w.toUpperCase()))
+  expect([...new Set(words8)].sort()).toEqual(Object.keys(STAMP_INK).sort())
+  const bad: string[] = []
+  for (const [word, ink] of Object.entries(STAMP_INK)) {
+    for (const size of [28, 30, 34, 44]) {
+      const b = barBox(word, size)
+      // 內框線在外框往內 3px，字左右各留 1px
+      if (ink * b.font > b.w - 8) bad.push(`stamp ${word} @${size}: ${Math.round(ink * b.font)} > ${Math.round(b.w - 8)}`)
+    }
+    // 結果欄的小印：12px 字，框線 1.5px，字左右各留 2px
+    const c = chip(0, 0, word, 'stop', 'official', 'bar')
+    if (ink * 12 > c.w - 7) bad.push(`chip ${word}: ${Math.round(ink * 12)} > ${Math.round(c.w - 7)}`)
+  }
+  expect(bad).toEqual([])
+})
+
+test('橫式印：框寬依字寬，字不小於 12px，日韓與繁中維持方印', () => {
+  const bar = stamp('official', 0, 0, 'WITHDRAWN', 'stop', 30, '', 'bar')
+  const width = Number(bar.match(/<rect [^>]* width="([\d.]+)"/)?.[1])
+  expect(width).toBe(Math.round((textW('WITHDRAWN', 13, BAR_EM) + 13 * 1.2) * 10) / 10)
+  expect(bar).toContain('font-size="13"')
+  const de = barBox('Zurückgezogen')
+  expect(de.text).toBe('ZURÜCKGEZOGEN')
+  expect(de.w).toBeLessThanOrEqual(145)
+  expect(de.font).toBeGreaterThanOrEqual(12)
+  // 方印：與改版前的輸出逐字相同
+  const FONT = "'Songti TC', 'Noto Serif TC', 'PMingLiU', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif"
+  const ch = (y: string, c: string) => `<text x="0" y="${y}" class="f-onmark" font-size="13" font-weight="700" text-anchor="middle" font-family="${FONT}">${c}</text>`
+  expect(stamp('official', 10, 20, '回報', 'mark', 30)).toBe(`<g transform="translate(10 20) rotate(-7)"><rect x="-15" y="-15" width="30" height="30" rx="2.5" class="f-mark"/>${ch('-1', '回')}${ch('11.7', '報')}</g>`)
+})
+
+test('斷行：重音字不從中間斷、韓文以空白分詞、日文行首不放長音與小寫假名', () => {
+  for (let px = 70; px <= 200; px += 6) {
+    // 70px 以上放得下最長的詞（módulos 約 51px）
+    const es = wrapLines('Analizar los módulos principales', px, 13, 9).join('|')
+    expect([px, es.includes('módulos')]).toEqual([px, true])
+    // 開括號不留在行尾
+    for (const line of wrapLines('Revisar docs de diseño (tiempo limitado)', px, 13, 9)) expect([px, line, /[(（]$/.test(line)]).toEqual([px, line, false])
+    // 比一行長的複合詞在連字號後斷，不從字中間斷
+    const de = wrapLines('Health-Check-Bericht zusammenstellen', px, 13, 9).join('|')
+    if (px >= 120) expect([px, de, /[a-z]\|[a-z]/i.test(de)]).toEqual([px, de, false])
+    const ko = wrapLines('세 모듈을 병렬로 분석', px, 13, 9).join('|')
+    expect([px, ko.includes('모듈을'), ko.includes('병렬로')]).toEqual([px, true, true])
+    // 長音與小寫假名不掛在行尾：每一行都不超出寬度
+    for (const line of wrapLines('派遣、マージ、処理中、幹の光にそれぞれアニメーションがあり', px, 12, 20)) expect([px, line, textW(line.replace(/[、。）」]$/, ''), 12) <= px + 0.01]).toEqual([px, line, true])
+    for (const line of wrapLines('エージェントがモジュールをチェックしてレビューしています', px, 13, 20)) {
+      expect([px, line, /^[ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ]/.test(line)]).toEqual([px, line, false])
+    }
+  }
+})
+
+test('公文編號：英文羅馬數字、要徑圖事件圈阿拉伯數字', () => {
+  const [v] = enViews()
+  const official = fitDashboard({ ...v!, theme: 'official' }, 1300, 900, 1).source
+  expect(official).toMatch(/>I\.[ <]/)
+  expect(official).toMatch(/>II\.[ <]/)
+  const pert = fitDashboard({ ...v!, theme: 'pert' }, 1300, 900, 1).source
+  expect(pert).toMatch(/<circle[^>]*\/>\s*<text[^>]*>1</)
+})
+
+// ---------- 8 種語言的矩陣 ----------
+
+/** 每種語言一組短資料：三個任務、五個代理的描述、一句回報 */
+const DATA: Record<Lang, { tasks: string[]; agents: string[]; summary: string }> = {
+  'zh-TW': { tasks: ['盤點專案結構', '平行分析三個模組', '彙整健檢報告'], agents: ['分析 graph.ts', '分析 svg.ts', '分析 term.ts', '審查 register.tsx', '檢查測試'], summary: '找到三個檔案，全部讀完了，沒有問題' },
+  en: { tasks: ['Survey project structure', 'Analyze three modules in parallel', 'Compile health report'], agents: ['Analyze graph.ts', 'Analyze svg.ts', 'Analyze term.ts', 'Review register.tsx', 'Check the tests'], summary: 'Found three files, read all of them, no problems' },
+  es: { tasks: ['Revisar la estructura del proyecto', 'Analizar tres módulos en paralelo', 'Redactar el informe de salud'], agents: ['Analizar graph.ts', 'Analizar svg.ts', 'Analizar term.ts', 'Revisar register.tsx', 'Comprobar las pruebas'], summary: 'Encontré tres archivos, los leí todos, sin problemas' },
+  fr: { tasks: ['Inventorier la structure du projet', 'Analyser trois modules en parallèle', 'Rédiger le rapport de santé'], agents: ['Analyser graph.ts', 'Analyser svg.ts', 'Analyser term.ts', 'Relire register.tsx', 'Vérifier les tests'], summary: 'Trois fichiers trouvés, tous lus, aucun problème' },
+  de: { tasks: ['Projektstruktur erfassen', 'Drei Module parallel analysieren', 'Gesundheitsbericht zusammenstellen'], agents: ['graph.ts analysieren', 'svg.ts analysieren', 'term.ts analysieren', 'register.tsx prüfen', 'Tests überprüfen'], summary: 'Drei Dateien gefunden, alle gelesen, keine Probleme' },
+  'pt-BR': { tasks: ['Mapear a estrutura do projeto', 'Analisar três módulos em paralelo', 'Compilar o relatório de saúde'], agents: ['Analisar graph.ts', 'Analisar svg.ts', 'Analisar term.ts', 'Revisar register.tsx', 'Verificar os testes'], summary: 'Encontrei três arquivos, li todos, sem problemas' },
+  ja: { tasks: ['プロジェクト構成を棚卸し', '3つのモジュールを並行分析', 'ヘルスチェック報告をまとめる'], agents: ['graph.ts を分析', 'svg.ts を分析', 'term.ts を分析', 'register.tsx をレビュー', 'テストを確認'], summary: '3つのファイルを見つけ、すべて読みました。問題なし' },
+  ko: { tasks: ['프로젝트 구조 파악', '세 모듈을 병렬로 분석', '상태 점검 보고서 작성'], agents: ['graph.ts 분석', 'svg.ts 분석', 'term.ts 분석', 'register.tsx 검토', '테스트 확인'], summary: '파일 세 개를 찾아 모두 읽었고 문제 없음' },
+}
+/** 某語言的兩個畫面：執行中（回報、失敗、停止、還在跑、孫代理）與全部完成 */
+const langViews = (lang: Lang): View[] => {
+  const d = DATA[lang]
+  const task = (i: number, status: Task['status']): Task => ({ id: String(i + 1), subject: d.tasks[i]!, status, source: 'plan', startedAt: status === 'pending' ? undefined : 500 + i * 2_000, doneAt: status === 'completed' ? 2_500 + i * 2_000 : undefined })
+  const ag = (i: number, s: number, e?: number, status?: FlowAgent['status'], parentId?: string): FlowAgent => ({
+    ...agent('abcde'[i]!, s, e, status ?? (e ? 'completed' : 'running'), parentId),
+    description: d.agents[i]!,
+    summary: e ? d.summary : undefined,
+  })
+  return [
+    { tasks: [task(0, 'completed'), task(1, 'in_progress'), task(2, 'pending')], agents: [ag(0, 1_000, 2_500), ag(1, 3_100, 6_000, 'failed'), ag(2, 3_200, 7_000, 'stopped'), ag(3, 3_300), ag(4, 3_400, undefined, undefined, 'd')], now: 9_000, main: { tool: 'Agent' }, lang },
+    { tasks: [task(0, 'completed'), task(1, 'completed'), task(2, 'completed')], agents: [ag(0, 1_000, 2_500), ag(1, 3_100, 6_000, 'failed'), ag(2, 3_200, 7_000, 'stopped')], now: 9_000, lang },
+  ]
+}
+
+test('8 種語言的字典鍵完全相同', () => {
+  const shape = (o: unknown, at: string, out: string[]) => {
+    if (typeof o === 'function') return out.push(`${at}()`)
+    if (o === null || typeof o !== 'object' || Array.isArray(o)) return out.push(at)
+    for (const k of Object.keys(o).sort()) shape((o as Record<string, unknown>)[k], `${at}.${k}`, out)
+  }
+  const keys = (l: Lang) => { const out: string[] = []; shape(words(l), '', out); return out }
+  const base = keys('zh-TW')
+  for (const l of LANGS) expect([l, keys(l)]).toEqual([l, base])
+  // 每個語言真的有自己的字典（不是落回繁中）
+  for (const l of LANGS.filter(l => l !== 'zh-TW')) expect([l, words(l) === words('zh-TW')]).toEqual([l, false])
+  expect(LANGS.map(l => words(l).stamp)).toEqual(['seal', 'bar', 'bar', 'bar', 'bar', 'bar', 'seal', 'seal'])
+})
+
+test('非中日語言不殘留漢字：六套外觀、三種寬度，SVG 與終端機文字', () => {
+  for (const lang of ['en', 'es', 'fr', 'de', 'pt-BR', 'ko'] as const) {
+    for (const v of langViews(lang)) {
+      for (const theme of THEMES) {
+        for (const w of [400, 800, 1200]) {
+          const s = fitDashboard({ ...v, theme }, w, 900, 1).source
+          expect([lang, theme, w, s.match(HAN)?.[0]]).toEqual([lang, theme, w, undefined])
+        }
+        const text = JSON.stringify(textGraph(buildGraph({ ...v, theme }), { ...v, theme }))
+        expect([lang, theme, text.match(HAN)?.[0]]).toEqual([lang, theme, undefined])
+      }
+    }
+  }
+})
+
+test('每種語言字不小於 12px、只用純向量', () => {
+  for (const lang of LANGS) {
+    for (const v of langViews(lang)) {
+      for (const theme of THEMES) {
+        for (const w of [400, 800, 1200]) {
+          const s = fitDashboard({ ...v, theme }, w, 900, 1).source
+          const sizes = [...s.matchAll(/font-size="([\d.]+)"/g)].map(m => Number(m[1]))
+          expect([lang, theme, w, Math.min(...sizes) >= 12]).toEqual([lang, theme, w, true])
+          expect(s).not.toMatch(/<image|foreignObject|url\(|@font-face/)
+          expect(s).toContain(`lang="${words(lang).htmlLang}"`)
+        }
+      }
+    }
+  }
+})
+
+test('每種語言 300 個代理的 SVG 小於 120,000 字', () => {
+  for (const lang of LANGS) {
+    const d = DATA[lang]
+    const named = (a: FlowAgent, i: number): FlowAgent => ({ ...a, description: `${d.agents[i % 5]} ${i}`, summary: d.summary })
+    const agents = [agent('long', 500), ...Array.from({ length: 300 }, (_, i) => agent(`s${i}`, 1_000 + i * 1_000, 1_000 + i * 1_000 + 800))].map(named)
+    const v = { ...view(agents), now: 310_000, lang }
+    for (const theme of THEMES) {
+      const s = fitDashboard({ ...v, theme }, 1200, 900, 1).source
+      expect([lang, theme, s.length < 120_000]).toEqual([lang, theme, true])
+    }
+  }
+})
+
+/** 估出 SVG 每段文字的左右邊界（累加巢狀 translate；旋轉的印不計） */
+/** latin 為 'eu' 時照每段文字的字型量：公文標題 serif、等寬字、其他 sans（歐洲語言的實測逐字寬） */
+const textBoxes = (svg: string, latin: Em | 'eu'): { text: string; left: number; right: number }[] => {
+  const unesc = (s: string) => s.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+  const out: { text: string; left: number; right: number }[] = []
+  const stack: number[] = []
+  let dx = 0
+  for (const m of svg.matchAll(/<g\b[^>]*?(\/?)>|<\/g>|<text\b([^>]*)>([\s\S]*?)<\/text>/g)) {
+    if (m[0] === '</g>') { dx = stack.pop() ?? 0; continue }
+    if (m[0].startsWith('<g')) {
+      if (m[1]) continue
+      stack.push(dx)
+      const tr = m[0].match(/transform="translate\(([-\d.]+)[ ,]+[-\d.]+\)( rotate)?/)
+      if (tr) dx += tr[2] ? NaN : Number(tr[1])
+      continue
+    }
+    if (Number.isNaN(dx)) continue
+    const attrs = m[2] ?? ''
+    const x = Number(attrs.match(/ x="([-\d.]+)"/)?.[1] ?? 0)
+    const size = Number(attrs.match(/font-size="([\d.]+)"/)?.[1] ?? 13)
+    const anchor = attrs.match(/text-anchor="(\w+)"/)?.[1] ?? 'start'
+    const text = unesc(m[3] ?? '')
+    // 'eu'：逐段（tspan）照字型與字重量，粗體的角色名、一般字重的說明各用各的表
+    const segW = (body: string, attrs2: string): number => {
+      const bold = /font-weight="700"/.test(attrs2)
+      const em = /Iowan/.test(attrs2) ? SERIF_EM : /Menlo/.test(attrs2) ? 0.602 : bold ? SANS_BOLD_EM : SANS_EM
+      return textW(unesc(body), size, em)
+    }
+    let w = 0
+    if (latin !== 'eu') w = textW(text, size, latin)
+    else {
+      const inner = m[3] ?? ''
+      const font = attrs.match(/font-family="[^"]*"/)?.[0] ?? ''
+      const weight = attrs.match(/font-weight="\d+"/)?.[0] ?? ''
+      let rest = inner
+      for (const t of inner.matchAll(/<tspan\b([^>]*)>([^<]*)<\/tspan>/g)) {
+        const tw = t[1]!.match(/font-weight="\d+"/)?.[0] ?? weight
+        w += segW(t[2]!, `${font} ${tw}`)
+        rest = rest.replace(t[0], '')
+      }
+      w += segW(rest, `${font} ${weight}`)
+    }
+    const left = dx + x - (anchor === 'middle' ? w / 2 : anchor === 'end' ? w : 0)
+    out.push({ text, left, right: left + w })
+  }
+  return out
+}
+
+test('文字估算不超出畫布：8 種語言 × 6 套外觀 × 3 種寬度', () => {
+  const bad: string[] = []
+  for (const lang of LANGS) {
+    for (const v of langViews(lang)) {
+      for (const theme of THEMES) {
+        for (const w of [400, 800, 1200]) {
+          const s = fitDashboard({ ...v, theme }, w, 900, 1).source
+          const width = Number(s.match(/viewBox="0 0 ([\d.]+)/)?.[1])
+          const over = textBoxes(s, theme === 'gitlog' ? 0.602 : ['zh-TW', 'ja', 'ko'].includes(lang) ? 0.56 : 'eu').filter(b => b.left < -1 || b.right > width + 1)
+          for (const b of over) bad.push(`${lang} ${theme} ${w}: ${b.text} [${Math.round(b.left)}, ${Math.round(b.right)}] / ${width}`)
+        }
+      }
+    }
+  }
+  expect(bad).toEqual([])
+})
+
+/** 公文的印（translate(x y) rotate(-7) 的群組）：疊上外層的 translate，回傳斜過之後的左右邊界 */
+const stampBoxes = (svg: string): { text: string; left: number; right: number }[] => {
+  const out: { text: string; left: number; right: number }[] = []
+  const stack: number[] = []
+  let dx = 0
+  const cos = Math.cos((7 * Math.PI) / 180)
+  const sin = Math.sin((7 * Math.PI) / 180)
+  const re = /<g\b[^>]*?(\/?)>|<\/g>/g
+  for (let m = re.exec(svg); m; m = re.exec(svg)) {
+    if (m[0] === '</g>') { dx = stack.pop() ?? 0; continue }
+    if (m[1]) continue
+    stack.push(dx)
+    const tr = m[0].match(/transform="translate\(([-\d.]+)[ ,]+[-\d.]+\)( rotate\(-7\))?/)
+    if (!tr) continue
+    if (!tr[2]) { dx += Number(tr[1]); continue }
+    const rect = svg.slice(re.lastIndex).match(/<rect x="[-\d.]+" y="[-\d.]+" width="([\d.]+)" height="([\d.]+)"/)
+    const text = svg.slice(re.lastIndex).match(/<text\b[^>]*>([^<]*)<\/text>/)?.[1] ?? ''
+    const [w, h] = [Number(rect?.[1] ?? 0), Number(rect?.[2] ?? 0)]
+    const half = (w / 2) * cos + (h / 2) * sin
+    const cx = dx + Number(tr[1])
+    out.push({ text, left: cx - half, right: cx + half })
+  }
+  return out
+}
+
+test('公文的橫式印不溢出畫布：歐洲語言、外掛代理類型（長角色名）、巢狀，窄到寬', () => {
+  const bad: string[] = []
+  for (const lang of LANGS.filter(l => words(l).stamp === 'bar')) {
+    for (const base of langViews(lang)) {
+      // 外掛的代理類型沒有對應的角色名，直接用原字串，最長
+      const v: View = { ...base, agents: base.agents.map((a, i) => (i % 2 ? { ...a, type: 'superpowers:code-reviewer' } : a)) }
+      for (const w of [300, 360, 400, 600, 800, 1200]) {
+        const s = fitDashboard({ ...v, theme: 'official' }, w, 900, 1).source
+        const width = Number(s.match(/viewBox="0 0 ([\d.]+)/)?.[1])
+        for (const b of stampBoxes(s)) if (b.left < -1 || b.right > width + 1) bad.push(`${lang} ${w}: ${b.text} [${Math.round(b.left)}, ${Math.round(b.right)}] / ${width}`)
+      }
+    }
+  }
+  expect(bad).toEqual([])
+})
+
+test('派出列：角色名太長（外掛代理類型）時截短，不壓到右邊的用時；巢狀到最窄的面板也一樣', () => {
+  const ROLE = 'superpowers:code-reviewer'
+  const bad: string[] = []
+  let seen = 0
+  let withDesc = 0
+  // 深度 1～3：外層用內建類型，最裡面那個是長類型
+  const chains: FlowAgent[][] = [
+    [{ ...agent('a', 1_000), type: ROLE, description: 'Review the branch' }],
+    [agent('a', 1_000), { ...agent('b', 1_100, undefined, 'running', 'a'), type: ROLE, description: 'Review the branch' }],
+    [agent('a', 1_000), agent('b', 1_100, undefined, 'running', 'a'), { ...agent('c', 1_200, undefined, 'running', 'b'), type: ROLE, description: 'Review the branch' }],
+  ]
+  for (const lang of LANGS) {
+    for (const theme of THEMES) {
+      for (const list of chains) {
+        for (const w of [240, 300, 360, 400, 600, 1200, 2000]) {
+          const full = fitDashboard({ ...view(list), lang, theme }, w, 900, 1).source
+          // 只看分支圖，逐列比：同一個 y 的字都不能壓到這一列右邊的用時（連只剩「…」的字也算）
+          const s = full.slice(full.indexOf('data-part="graph"'), full.indexOf('data-part="graph-end"'))
+          const rows = new Map<string, { text: string; left: number; right: number }[]>()
+          for (const m of s.matchAll(/<text\b[^>]*\by="([-\d.]+)"[^>]*>[\s\S]*?<\/text>/g)) {
+            // 量字跟畫面一樣：Git log 是等寬字，歐洲語言的 body 字用實測的逐字寬
+            const box = textBoxes(m[0], theme === 'gitlog' ? 0.602 : ['zh-TW', 'ja', 'ko'].includes(lang) ? 0.56 : 'eu')[0]
+            if (box) rows.set(m[1], [...(rows.get(m[1]) ?? []), box])
+          }
+          for (const [y, boxes] of rows) {
+            const time = boxes.find(b => /\d+s$/.test(b.text))
+            if (!time) continue
+            for (const b of boxes) {
+              if (b === time) continue
+              const head = b.text.split(' · ')[0].replace(/…$/, '')
+              if (head && ROLE.startsWith(head)) {
+                seen++
+                if (b.text.includes(' · ')) withDesc++
+              }
+              if (b.right > time.left - 4) bad.push(`${lang} ${theme} d${list.length} ${w} y${y}: "${b.text}" ends ${Math.round(b.right)} > "${time.text}" starts ${Math.round(time.left)}`)
+              // 說明被截短時至少留幾個字，不要只剩一個字母加刪節號
+              const desc = b.text.split(' · ')[1]
+              if (desc?.endsWith('…') && desc.length - 1 < 4) bad.push(`${lang} ${theme} d${list.length} ${w}: description too short "${b.text}"`)
+            }
+          }
+        }
+      }
+    }
+  }
+  expect(bad).toEqual([])
+  expect(seen).toBeGreaterThan(300)
+  // 寬的時候角色名與說明都在
+  expect(withDesc).toBeGreaterThan(0)
+})
+
+test('歐洲語言的 running 截圖：分支圖上四個執行中的代理看得出是哪個（分析 graph.ts、svg.ts 的說明完整）', () => {
+  const bad: string[] = []
+  for (const lang of ['en', 'es', 'fr', 'de', 'pt-BR'] as const) {
+    for (const theme of ['official', 'blueprint', 'standard'] as const) {
+      const v = demoView(lang, 'running', theme)
+      const full = fitDashboard(v, 1200, 920, 1).source
+      const s = full.slice(full.indexOf('data-part="graph"'), full.indexOf('data-part="graph-end"'))
+      for (const a of v.agents.filter(x => x.status === 'running' && /\.ts$/.test(x.description))) if (!s.includes(`</tspan>${a.description}</text>`)) bad.push(`${lang} ${theme}: ${a.description}`)
+      // 執行中的用時寫法整張一致：都寫「執行中」或都只寫時間
+      const runRows = [...s.matchAll(/class="f-run"[^>]*text-anchor="end">([^<]*)<\/text>/g)].map(m => m[1]).filter(x => !x.startsWith(words(lang).graph.taskDoing('').trim()))
+      if (new Set(runRows.map(x => /^\d/.test(x))).size > 1) bad.push(`${lang} ${theme}: mixed ${runRows.join(' | ')}`)
+    }
+  }
+  expect(bad).toEqual([])
+})
+
+test('任務名以數字開頭時，編號與標題之間加該語言的分隔，各外觀、終端機文字版與替代文字一致', () => {
+  const t = (subject: string): Task => ({ id: '1', subject, status: 'in_progress', source: 'plan', startedAt: 500 })
+  const cases: [Lang, string, string, string][] = [
+    // 語言、任務名、一般寫法、要徑圖（國字編號不會跟數字混在一起，照原本的全形空白）
+    ['ja', '3 つのモジュールを並列で分析', '1、3 つの', '一　3 つの'],
+    ['ja', '３つのモジュール', '1、３つの', '一　３つの'],
+    ['en', '3 modules in parallel', '1. 3 modules', '1. 3 modules'],
+    ['ko', '3개 모듈 분석', '1. 3개', '1. 3개'],
+  ]
+  for (const [lang, subject, want, pertWant] of cases) {
+    const v = { ...view([], [t(subject)]), lang }
+    for (const theme of THEMES) {
+      // 電路板的 TP 編號用不同字型另外畫，標題自成一段
+      if (theme === 'pcb') continue
+      const s = fitDashboard({ ...v, theme }, 1200, 900, 1).source
+      const w = theme === 'pert' ? pertWant : want
+      expect([lang, theme, subject, s.includes(`>${w}`)]).toEqual([lang, theme, subject, true])
+    }
+    expect([lang, subject, textGraph(buildGraph(v), v).map(r => r.label).join('\n').includes(want)]).toEqual([lang, subject, true])
+    expect([lang, subject, altText(v).includes(want)]).toEqual([lang, subject, true])
+  }
+  // 不是數字開頭就照舊（繁中輸出不變）
+  const plain = view([], [t('盤點專案結構')])
+  expect(fitDashboard(plain, 1200, 900, 1).source).toContain('>1 盤點專案結構')
+  expect(textGraph(buildGraph(plain), plain).map(r => r.label).join('\n')).toContain('1 盤點專案結構')
+  expect(altText(plain)).toContain('1 盤點專案結構')
+})
+
+test('參數聯集沒有一詞多指：每種語言的外觀、字級、開關詞都解析到自己的目標', () => {
+  const low = (s: string) => s.trim().toLowerCase()
+  for (const lang of LANGS) {
+    const a = words(lang).args
+    for (const [k, list] of Object.entries(a.themes)) for (const word of list) expect([lang, word, THEME_NAMES.get(low(word))]).toEqual([lang, word, k])
+    for (const [k, list] of Object.entries(a.zooms)) for (const word of list) expect([lang, word, ZOOM_NAMES.get(low(word))]).toEqual([lang, word, k])
+    for (const word of a.bigger) expect([lang, word, ZOOM_NAMES.get(low(word))]).toEqual([lang, word, '+'])
+    for (const word of a.smaller) expect([lang, word, ZOOM_NAMES.get(low(word))]).toEqual([lang, word, '-'])
+    for (const word of a.on) expect([lang, word, SWITCH_NAMES.get(low(word))]).toEqual([lang, word, 'on'])
+    for (const word of a.off) expect([lang, word, SWITCH_NAMES.get(low(word))]).toEqual([lang, word, 'off'])
+  }
+})
+
+test('結果欄標題與「最新在前」不重疊：8 種語言 × 6 套外觀 × 3 種寬度，執行中與全部完成', () => {
+  const bad: string[] = []
+  for (const lang of LANGS) {
+    const W = words(lang)
+    for (const v of langViews(lang)) {
+      for (const theme of THEMES) {
+        for (const w of [400, 800, 1200]) {
+          const s = fitDashboard({ ...v, theme }, w, 900, 1).source
+          const boxes = textBoxes(s, theme === 'gitlog' ? 0.602 : 0.56)
+          const title = boxes.find(b => b.text === W.blocks[theme].results)
+          const note = boxes.find(b => b.text === W.results.newestFirst)
+          if (title && note && title.right + 8 > note.left) bad.push(`${lang} ${theme} ${w}: ${Math.round(title.right)} > ${Math.round(note.left)}`)
+        }
+      }
+    }
+  }
+  expect(bad).toEqual([])
 })

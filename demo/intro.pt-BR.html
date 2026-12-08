@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apresentação do Agent Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@700&display=swap">
+<style>
+/* Layout: a fixed git log --graph style table of contents on the left (one commit per section; a chapter with subsections is a branch),
+   and one long scrolling page on the right, with each screenshot in the same section as its table and notes. The look follows the panel's dark Official theme; the screenshots are dark too, so the page has a dark mode only. */
+:root {
+  color-scheme: dark;
+  --bg: #1d1b18;        /* ink background */
+  --ink: #ede6d6;       /* off-white ink: headings, body text */
+  --ink2: #b5ac9b;      /* secondary ink: captions, table headers, contents */
+  --mute: #7b7366;      /* faint ink: lines and scrollbars only, never text */
+  --rule: #d98a78;      /* frame red: dividers and chapter heading underlines */
+  --hair: #3a352d;      /* table row lines */
+  --band: #2c2924;      /* band behind the current contents entry, inline code background */
+  --mark: #ec5a40;      /* vermilion: only for the Reported seal */
+  --note: #ffd84d;
+  --scrim: rgb(14 13 11 / 0.88);  /* backdrop of the enlarged view */      /* screenshot annotation yellow: only for the numbers */
+  --l1: #8fb0e6; --l2: #7fc4a3; --l3: #d9a86a; --l4: #c3a0dc;  /* branch colors: indigo, pine green, ochre, purple */
+
+  --serif: 'Noto Serif', Georgia, 'Songti TC', serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', 'PingFang TC', sans-serif;
+  --mono: Menlo, 'SF Mono', ui-monospace, monospace;
+
+  /* about 16px at 1440×900, about 21px when projected at 1920×1080 */
+  font-size: clamp(14px, calc(0.75vw + 0.6vh), 24px);
+  --t-display: 3.4rem;
+  --t-h2: 2.4rem;
+  --t-h3: 1.7rem;
+  --t-lead: 1.55rem;
+  --t-body: 1.25rem;
+  --t-table: 1.15rem;
+  --t-small: 1.05rem;
+  --rail-w: clamp(240px, 19vw, 340px);
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--t-body);
+  line-height: 1.6;
+}
+::selection { background: var(--rule); color: var(--bg); }
+[hidden] { display: none !important; }
+* { box-sizing: border-box; scrollbar-color: var(--mute) transparent; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+
+.deck {
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  align-items: start;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* ── Contents ─────────────────────────── */
+.rail {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2em;
+  padding-block: 4.5vh 3vh;
+  padding-right: 1.25rem;
+  border-right: 1px solid var(--rule);
+  font-size: clamp(12px, 1.6vh, 17px);
+}
+.rail-name {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.45em;
+  line-height: 1.3;
+}
+.rail .rail-toggle { display: none; }
+.log {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.log li {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  line-height: 1.75;
+  white-space: nowrap;
+}
+.log li:not(.band) { z-index: 1; }
+.g {
+  font-family: var(--mono);
+  white-space: pre;
+  flex: 0 0 4.4ch;
+  padding-left: 0.6ch;
+  color: var(--ink);
+}
+.g b { font-weight: 700; }
+.c1 { color: var(--l1); } .c2 { color: var(--l2); } .c3 { color: var(--l3); } .c4 { color: var(--l4); }
+.log a {
+  color: var(--ink2);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 0.5em;
+}
+.log a:hover { color: var(--ink); }
+.log a[aria-current="true"] { color: var(--ink); font-weight: 700; }
+.log .band {
+  position: absolute;
+  z-index: 0;
+  display: block;
+  left: 0; right: 0; top: 0;
+  height: 1.75em;
+  background: var(--band);
+  transform: translateY(0);
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.hint { margin: auto 0 0; color: var(--ink2); font-size: 0.95em; line-height: 1.45; }
+.rail-toggle {
+  place-items: center;
+  height: 2.4em;
+  padding: 0 0.8em;
+  font: inherit;
+  background: none;
+  color: var(--ink);
+  border: 1px solid var(--ink2);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+/* ── Body ─────────────────────────────── */
+main {
+  min-width: 0;
+  padding-inline: 3.6vw 1vw;
+  padding-block: 4.5vh 20vh;
+  display: flex;
+  flex-direction: column;
+  gap: 16vh;
+}
+.chapter, .cover {
+  display: flex;
+  flex-direction: column;
+  gap: 3.2vh;
+  max-width: 78rem;
+}
+.sub {
+  display: flex;
+  flex-direction: column;
+  gap: 3vh;
+  margin-top: 8vh;
+}
+[id] { scroll-margin-top: 4vh; }
+h1, h2, h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+h1 { font-size: var(--t-display); max-width: 22em; word-break: keep-all; }
+h2 {
+  font-size: var(--t-h2);
+  align-self: flex-start;
+  padding-bottom: 0.18em;
+  border-bottom: 2px solid var(--rule);
+}
+h3 { font-size: var(--t-h3); }
+h4 { margin: 0; font-size: var(--t-body); font-weight: 700; }
+p { margin: 0; }
+.lead { max-width: 40em; }
+.lead.big { font-size: var(--t-lead); line-height: 1.6; max-width: 28em; }
+ul.big {
+  list-style: none;
+  margin: 0;
+  padding-left: 1.6em;
+  font-size: var(--t-lead);
+  line-height: 1.55;
+  max-width: 28em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7em;
+}
+ul.big li { position: relative; }
+ul.big li::before {
+  content: "*";
+  position: absolute;
+  left: -1.6em;
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--lane, var(--ink));
+}
+ul.notes {
+  margin: 0;
+  padding-left: 1.1em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  max-width: 44em;
+}
+ul.notes li::marker { color: var(--rule); }
+.quiet { color: var(--ink2); font-size: var(--t-small); max-width: 52em; }
+strong { font-weight: 700; color: var(--ink); }
+.nobr { white-space: nowrap; }
+code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  background: var(--band);
+  padding: 0.05em 0.35em;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+/* Screenshots and side-by-side pairs */
+figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  min-width: 0;
+}
+figure img {
+  display: block;
+  align-self: flex-start;  /* figure is a vertical flex; by default it stretches the image to full width, which distorts it once the height is capped */
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 82vh;
+  border-radius: 2px;
+}
+.cover figure img, figure.short img { align-self: center; }
+.cover figure figcaption, figure.short figcaption { text-align: center; }
+figure.short img { max-height: 92vh; }  /* requested: make these two as wide as possible, filling the content column */
+/* Cover: give the image all the height left after the top margin, title, gap and caption, so title, image and caption fit on the first screen */
+.cover figure img { max-height: calc(100vh - 7.7vh - var(--t-display) * 1.25 - 3.6rem); }
+figcaption { color: var(--ink2); font-size: var(--t-small); line-height: 1.45; }
+.synthetic { color: var(--ink2); white-space: nowrap; }
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 2fr);
+  gap: 2.6vw;
+  align-items: start;
+}
+.pair.portrait { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.pair.even { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.pair.even td:nth-child(2) { width: 40%; }
+.pair.blocks { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.pair > * { min-width: 0; }
+.alias { display: block; color: var(--ink2); font-size: 0.92em; }
+
+/* Tables */
+.table-wrap { min-width: 0; overflow-x: auto; }
+table {
+  border-collapse: collapse;
+  font-size: var(--t-table);
+  line-height: 1.45;
+  width: 100%;
+}
+table.dense { font-size: var(--t-small); }
+th {
+  text-align: left;
+  font-weight: 700;
+  color: var(--ink2);
+  border-bottom: 1.5px solid var(--rule);
+  padding: 0.35em 0.7em 0.45em 0;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+td {
+  padding: 0.55em 0.7em 0.55em 0;
+  border-bottom: 1px solid var(--hair);
+  vertical-align: top;
+}
+tr:last-child td { border-bottom: 0; }
+td.k { color: var(--ink2); white-space: nowrap; }
+td.k strong { color: var(--ink); }
+td.num { width: 1%; }
+.n {
+  display: inline-grid;
+  place-items: center;
+  width: 1.55em;
+  height: 1.55em;
+  border-radius: 50%;
+  background: var(--note);
+  color: var(--bg);
+  font-weight: 700;
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Official-theme seals: vermilion only for Reported */
+.stamp {
+  display: inline-block;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 0.82em;
+  line-height: 1.25;
+  padding: 0.02em 0.28em;
+  border-radius: 2.5px;
+  transform: rotate(-3deg);
+  margin-inline: 0.1em;
+}
+.stamp.ok { background: var(--mark); color: var(--bg); }
+.stamp.rej { border: 1.5px solid var(--ink); color: var(--ink); }
+.stamp.wd { border: 1.5px solid var(--ink2); color: var(--ink2); }
+
+/* Commands and prompt */
+.demo-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+  gap: 2.6vw;
+  align-items: start;
+}
+.steps { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 1em; }
+.steps li::marker { color: var(--ink2); font-variant-numeric: tabular-nums; }
+.cmds { list-style: none; margin: 0.5em 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.45em; }
+.cmds li { display: flex; align-items: center; gap: 0.7em; flex-wrap: wrap; }
+.cmds code { font-size: 1em; padding: 0.15em 0.45em; }
+.copy {
+  font: inherit;
+  font-size: var(--t-small);
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--ink2);
+  border-radius: 2px;
+  padding: 0.15em 0.7em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.copy:hover { border-color: var(--ink); background: var(--band); }
+/* Theme comparison image: click any cell to enlarge */
+.skins { position: relative; align-self: center; max-width: 100%; line-height: 0; }
+.skin {
+  position: absolute;
+  left: calc(var(--c) * 100% / 3);
+  top: calc(var(--r) * 50%);
+  width: calc(100% / 3);
+  height: 50%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+.skin span {
+  opacity: 0;
+  margin: 0.5em;
+  padding: 0.25em 0.6em;
+  font: inherit;
+  font-size: var(--t-small);
+  line-height: 1.3;
+  color: var(--bg);
+  background: var(--ink);
+  border-radius: 2px;
+  transition: opacity 0.15s;
+}
+.skin:hover, .skin:focus-visible { box-shadow: inset 0 0 0 3px var(--ink); outline: 0; }
+.skin:hover span, .skin:focus-visible span { opacity: 1; }
+.skin-view {
+  width: min(94vw, calc((94vh - 5.5rem) * 1.25));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+}
+.skin-view::backdrop { background: var(--scrim); }
+.skin-inner { padding: 0.9rem 1.1rem 1.1rem; }
+.skin-bar { display: flex; align-items: baseline; gap: 0.4em 1em; flex-wrap: wrap; margin-bottom: 0.8rem; }
+.skin-bar h3 { font-size: var(--t-h3); }
+.skin-count { color: var(--ink2); font-variant-numeric: tabular-nums; }
+.skin-nav { margin-left: auto; display: flex; gap: 0.5em; flex-wrap: wrap; }
+.skin-img {
+  width: 100%;
+  aspect-ratio: 1200 / 960;
+  background: url("screenshots/pt-BR/themes-compare.png") 0 0 / 300% 200% no-repeat;
+}
+.prompt { min-width: 0; display: flex; flex-direction: column; gap: 0.6em; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; flex-wrap: wrap; color: var(--ink2); font-size: var(--t-small); }
+pre {
+  margin: 0;
+  max-height: 78vh;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  background: var(--band);
+  border: 1px solid var(--hair);
+  border-radius: 2px;
+  padding: 1em 1.2em;
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .log .band { transition: none; }
+  .skin span { transition: none; }
+}
+
+/* ── Narrow screens: contents collapse into a fixed top bar ── */
+@media (max-width: 760px) {
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    z-index: 10;
+    background: var(--bg);
+  }
+  body { font-size: var(--t-small); }
+  .deck { grid-template-columns: minmax(0, 1fr); }
+  .rail {
+    z-index: 6;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em 1em;
+    padding-block: 12px;
+    padding-right: 0;
+    background: var(--bg);
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+    font-size: 15px;
+  }
+  .rail-name { flex: 1 1 auto; font-size: 1.15em; }
+  .rail .rail-toggle { display: inline-grid; }
+  .hint { display: none; }
+  .log {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0; right: 0;
+    z-index: 5;
+    max-height: 70vh;
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    padding-block: 0.5em;
+  }
+  .rail.open .log { display: block; }
+  main { padding-inline: 4px; padding-block: 20px 30vh; gap: 72px; }
+  [id] { scroll-margin-top: 76px; }
+  .sub { margin-top: 40px; }
+  h1 { font-size: 2rem; }
+  h2 { font-size: 1.6rem; }
+  h3 { font-size: 1.3rem; }
+  .lead.big, ul.big { font-size: 1.15rem; }
+  .pair, .pair.portrait, .pair.even, .pair.blocks, .demo-cols { grid-template-columns: minmax(0, 1fr); }
+  figure img, .cover figure img, figure.short img { width: 100%; max-height: none; }
+  table.stack thead { display: none; }
+  table.stack tr { display: block; padding-block: 0.7em; border-bottom: 1px solid var(--line, var(--rule)); }
+  table.stack td { display: block; border: 0; padding: 0.15em 0; }
+  table.stack td.num { display: inline-block; }
+  table.stack code { white-space: normal; overflow-wrap: anywhere; }
+  table.stack td[data-label]:not(.num):not(.k)::before { content: attr(data-label) ": "; color: var(--ink2); }
+  table, table.dense { font-size: 0.95rem; }
+  pre { max-height: 60vh; }
+}
+</style>
+</head>
+<body>
+
+<div class="deck">
+  <nav class="rail" id="rail" aria-label="Sumário">
+    <p class="rail-name">Apresentação do Agent Flow</p>
+    <button class="rail-toggle" id="rail-toggle" type="button" aria-expanded="false" aria-controls="log">Sumário</button>
+    <ol class="log" id="log">
+      <li class="band" id="band" aria-hidden="true"></li>
+      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#top" aria-current="true">Capa</a></li>
+      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#what">1. O que é</a></li>
+      <li aria-hidden="true"><span class="g">|<span class="c1">\</span></span></li>
+      <li><span class="g" aria-hidden="true">| <b class="c1">*</b></span><a href="#blocks">2. Cinco áreas e layout</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c1">*</b></span><a href="#layouts">Layout por largura</a></li>
+      <li aria-hidden="true"><span class="g">|<span class="c1">/</span></span></li>
+      <li aria-hidden="true"><span class="g">|<span class="c2">\</span></span></li>
+      <li><span class="g" aria-hidden="true">| <b class="c2">*</b></span><a href="#graph">3. Lendo o grafo de branches</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c2">*</b></span><a href="#reading">Como ler</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c2">*</b></span><a href="#running">Trabalho em andamento</a></li>
+      <li aria-hidden="true"><span class="g">|<span class="c2">/</span></span></li>
+      <li aria-hidden="true"><span class="g">|<span class="c3">\</span></span></li>
+      <li><span class="g" aria-hidden="true">| <b class="c3">*</b></span><a href="#themes">4. Temas e legendas</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c3">*</b></span><a href="#legends">Legendas comparadas</a></li>
+      <li aria-hidden="true"><span class="g">|<span class="c3">/</span></span></li>
+      <li aria-hidden="true"><span class="g">|<span class="c4">\</span></span></li>
+      <li><span class="g" aria-hidden="true">| <b class="c4">*</b></span><a href="#demo">5. Demonstração</a></li>
+      <li><span class="g" aria-hidden="true">| <b class="c4">*</b></span><a href="#commands">Comandos e prompt</a></li>
+      <li aria-hidden="true"><span class="g">|<span class="c4">/</span></span></li>
+      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#appendix">Apêndice: comandos</a></li>
+      <li><span class="g" aria-hidden="true"><b>*</b></span><a href="#notes">Notas do apresentador</a></li>
+    </ol>
+    <p class="hint">Clique no sumário ou use ← → para pular entre as seções</p>
+  </nav>
+
+  <main id="main">
+
+    <header class="cover" id="top">
+      <h1>Agent Flow: o trabalho multiagente desenhado em tempo real</h1>
+      <figure>
+        <img src="screenshots/pt-BR/theme-official.png" width="2400" height="1840" alt="O painel do Agent Flow no tema padrão Ofício ao fim de uma demonstração: a barra de status no topo mostra Tudo concluído, 5 tarefas, 6 agentes disparados, com o selo CASO ENCERRADO; abaixo, três colunas: Itens a tratar, Tramitação e Pareceres da tramitação">
+        <figcaption>Tema Ofício (padrão), com tudo concluído<span class="synthetic"> · Dados simulados</span></figcaption>
+      </figure>
+    </header>
+
+    <section class="chapter" aria-labelledby="what">
+      <h2 id="what">1. O que é o Agent Flow?</h2>
+      <ul class="big">
+        <li>Um mod do Claude Code: um painel que abre ao lado da conversa</li>
+        <li>Desenha em tempo real o trabalho que a sessão principal dispara para subagentes: quais foram disparados, quais ainda estão rodando e o que cada um relatou</li>
+      </ul>
+    </section>
+
+    <section class="chapter" style="--lane: var(--l1)" aria-labelledby="blocks">
+      <h2 id="blocks">2. As cinco áreas e o layout</h2>
+
+      <h3>As cinco áreas</h3>
+      <p class="lead">Pense em git: a sessão principal é a main, disparar um agente = abrir um branch, um relatório = fazer o merge de volta.</p>
+      <div class="pair blocks">
+        <figure>
+          <img src="screenshots/pt-BR/blocks.png" width="2400" height="1840" alt="As cinco áreas do painel no tema Ofício, marcadas em amarelo: 1 Barra de status (Tudo concluído), 2 Tarefas (Itens a tratar), 3 Grafo de branches (Tramitação), 4 Resultados (Pareceres da tramitação), 5 Legenda">
+          <figcaption>Tema Ofício, layout largo<span class="synthetic"> · Dados simulados</span></figcaption>
+        </figure>
+      <div class="table-wrap">
+        <table class="dense stack">
+          <thead><tr><th>Nº</th><th>Área<span class="alias">Como aparece no tema Ofício</span></th><th>O que mostra</th></tr></thead>
+          <tbody>
+            <tr><td class="num"><span class="n">1</span></td><td class="k"><strong>Barra de status</strong></td><td>A tarefa atual e quantos agentes estão rodando; ao terminar, “Tudo concluído” e os totais (tarefas, agentes, tempo)</td></tr>
+            <tr><td class="num"><span class="n">2</span></td><td class="k"><strong>Tarefas</strong><span class="alias">Itens a tratar</span></td><td>Os passos em que a sessão principal dividiu o trabalho</td></tr>
+            <tr><td class="num"><span class="n">3</span></td><td class="k"><strong>Grafo de branches</strong><span class="alias">Tramitação</span></td><td>Como o <code>git log --graph</code>: disparo, paralelo, agentes netos (aninhados), relatórios, parado / com falha; veja no capítulo 3 como ler</td></tr>
+            <tr><td class="num"><span class="n">4</span></td><td class="k"><strong>Resultados</strong><span class="alias">Pareceres da tramitação</span></td><td>Um resumo do relatório de cada agente, os mais recentes primeiro</td></tr>
+            <tr><td class="num"><span class="n">5</span></td><td class="k"><strong>Legenda</strong></td><td>O que as linhas e marcas significam; tipos de agente (por exemplo, Explorador = Explore)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </div>
+
+      <div class="sub">
+        <h3 id="layouts">O layout se adapta à largura</h3>
+        <figure class="short">
+          <img src="screenshots/pt-BR/layouts-compare.png" width="2676" height="1560" alt="Os mesmos dados em três layouts lado a lado, com legendas amarelas: Largo (≥ 1000px): três colunas; Médio (620–1000px): tarefas em cima; Estreito (&lt; 620px): grafo de branches em cima">
+          <figcaption>Da esquerda para a direita: largo, médio, estreito<span class="synthetic"> · Dados simulados</span></figcaption>
+        </figure>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Largura do painel</th><th>Disposição</th><th>Indicado para</th></tr></thead>
+            <tbody>
+              <tr><td class="k"><strong>Largo</strong> (a partir de uns 1000px)</td><td>Tarefas | Grafo de branches | Resultados</td><td>Projeção, tela cheia</td></tr>
+              <tr><td class="k"><strong>Médio</strong> (uns 620–1000px)</td><td>Tarefas em cima; grafo de branches | resultados embaixo</td><td>Um painel um pouco mais largo</td></tr>
+              <tr><td class="k"><strong>Estreito</strong> (abaixo de uns 620px)</td><td>Grafo de branches em cima, tarefas embaixo; resumos dos relatórios ao lado de cada branch</td><td>Barra lateral do dia a dia</td></tr>
+              <tr><td class="k"><strong>Recolhido em minijanela</strong></td><td>Uma única linha de resumo</td><td>Quando você não quer distrações</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="notes">
+          <li><strong>Os breakpoints crescem com a fonte:</strong> a tabela acima vale para o tamanho de fonte padrão; no tamanho Extragrande, três colunas precisam de cerca de 1400px.</li>
+          <li><strong>Quando falta espaço:</strong> sem rolagem e sem encolher o texto; cada área mostra só a parte mais recente.</li>
+          <li><strong>Painel baixo demais:</strong> a legenda sai primeiro.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="chapter" style="--lane: var(--l2)" aria-labelledby="graph">
+      <h2 id="graph">3. Como ler o grafo de branches</h2>
+      <p class="lead big">A linha reta mais à esquerda é o tronco (a sessão principal); as linhas que saem para a direita são <span class="nobr">os branches dos agentes.</span></p>
+
+      <div class="sub">
+        <h3 id="reading">Como ler</h3>
+        <div class="pair portrait">
+          <figure>
+            <img src="screenshots/pt-BR/how-to-read.png" width="1114" height="1404" alt="A Tramitação do tema Ofício, com números amarelos de 1 a 7 na sessão principal, em um branch, em um selo RELATADO, em branches paralelos, no branch de um agente neto, no selo RELATADO do neto e em um carimbo RETIRADO">
+            <figcaption>Tema Ofício; os números correspondem à tabela<span class="synthetic"> · Dados simulados</span></figcaption>
+          </figure>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nº</th><th>O que você vê</th><th>O que significa</th></tr></thead>
+              <tbody>
+                <tr><td class="num"><span class="n">1</span></td><td>O ponto lá embaixo e o tronco</td><td>A sessão principal (main)</td></tr>
+                <tr><td class="num"><span class="n">2</span></td><td>Um branch saindo do tronco</td><td>Um subagente é disparado ("Levantar a estrutura do projeto")</td></tr>
+                <tr><td class="num"><span class="n">3</span></td><td>Volta ao tronco com o selo vermelho <span class="stamp ok">RELATADO</span></td><td>O agente entrega o resultado à sessão principal</td></tr>
+                <tr><td class="num"><span class="n">4</span></td><td>Vários branches subindo lado a lado</td><td>3 agentes rodando em paralelo</td></tr>
+                <tr><td class="num"><span class="n">5</span></td><td>Um branch saindo de outro branch</td><td>Um agente neto disparado pelo subagente "Coordenar o levantamento de testes"</td></tr>
+                <tr><td class="num"><span class="n">6</span></td><td>Volta ao branch pai</td><td>O resultado vai para o agente pai, não para a sessão principal</td></tr>
+                <tr><td class="num"><span class="n">7</span></td><td>Um branch interrompido no meio com o carimbo <span class="stamp wd">RETIRADO</span></td><td>O agente foi parado no meio do caminho e não entregou nada</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <h4>Além disso:</h4>
+        <ul class="big">
+          <li><strong>Leia de baixo para cima:</strong> embaixo fica o início; quanto mais alto, mais novo.</li>
+          <li><strong>Os nós no tronco são tarefas:</strong> desenhados como caixas quadradas no tema Ofício, com o nome da tarefa e a <span class="nobr">duração.</span></li>
+        </ul>
+        <p class="lead">Para as outras marcas, consulte a <strong>legenda</strong> no rodapé do painel.</p>
+      </div>
+
+      <div class="sub">
+        <h3 id="running">Com o trabalho em andamento</h3>
+        <div class="pair even">
+          <figure>
+            <img src="screenshots/pt-BR/running.png" width="2400" height="1840" alt="O tema Ofício em andamento, com números amarelos de 1 a 4: na barra de status (Agora: Analisar três módulos em paralelo), na linha Agora · 4 agentes rodando ao mesmo tempo, no topo do tronco junto aos círculos tracejados dos agentes rodando e na linha sessão principal · disparando agentes">
+            <figcaption>3 agentes + 1 agente neto rodando ao mesmo tempo; os números correspondem à tabela<span class="synthetic"> · Dados simulados</span></figcaption>
+          </figure>
+          <div class="table-wrap">
+            <table class="dense">
+              <thead><tr><th>Nº</th><th>O que você vê</th><th>O que significa</th></tr></thead>
+              <tbody>
+                <tr><td class="num"><span class="n">1</span></td><td>A barra de status mostra "Agora: Analisar três módulos em paralelo"</td><td>A tarefa atual; na linha seguinte: qual tarefa, quantos agentes rodando</td></tr>
+                <tr><td class="num"><span class="n">2</span></td><td>A linha do topo do grafo de branches: "Agora · 4 agentes rodando ao mesmo tempo"</td><td>Todo branch que está rodando se estende até essa linha</td></tr>
+                <tr><td class="num"><span class="n">3</span></td><td>Um círculo tracejado na ponta de um branch</td><td>O agente está rodando; a animação de "processando" continua</td></tr>
+                <tr><td class="num"><span class="n">4</span></td><td>Ao lado do início do tronco: "sessão principal · disparando agentes"</td><td>O que a sessão principal está fazendo; um ponto de luz sobe pelo tronco</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" style="--lane: var(--l3)" aria-labelledby="themes">
+      <h2 id="themes">4. Temas e legendas</h2>
+      <p class="lead">O <code>/agent-flow-theme</code> alterna entre seis temas: o mesmo conteúdo, com estilos de desenho diferentes.</p>
+      <figure class="short themes">
+        <div class="skins">
+          <img src="screenshots/pt-BR/themes-compare.png" width="3600" height="1920" alt="Os seis temas lado a lado, todos com Tudo concluído: na linha de cima Ofício, Planta, Grafo Git padrão; na linha de baixo Git log, Caminho crítico, Placa de circuito">
+          <button type="button" class="skin" data-skin="0" style="--c:0;--r:0" aria-label="Ampliar: Ofício"><span>Ofício · Ampliar</span></button>
+          <button type="button" class="skin" data-skin="1" style="--c:1;--r:0" aria-label="Ampliar: Planta"><span>Planta · Ampliar</span></button>
+          <button type="button" class="skin" data-skin="2" style="--c:2;--r:0" aria-label="Ampliar: Grafo Git padrão"><span>Grafo Git padrão · Ampliar</span></button>
+          <button type="button" class="skin" data-skin="3" style="--c:0;--r:1" aria-label="Ampliar: Git log"><span>Git log · Ampliar</span></button>
+          <button type="button" class="skin" data-skin="4" style="--c:1;--r:1" aria-label="Ampliar: Caminho crítico"><span>Caminho crítico · Ampliar</span></button>
+          <button type="button" class="skin" data-skin="5" style="--c:2;--r:1" aria-label="Ampliar: Placa de circuito"><span>Placa de circuito · Ampliar</span></button>
+        </div>
+        <figcaption>Linha de cima: Ofício, Planta, Grafo Git padrão; linha de baixo: Git log, Caminho crítico, Placa de circuito<span class="synthetic"> · Dados simulados</span> · Clique para ampliar</figcaption>
+      </figure>
+      <dialog class="skin-view" id="skin-view" aria-labelledby="skin-name">
+        <div class="skin-inner">
+          <div class="skin-bar">
+            <h3 id="skin-name">Ofício</h3>
+            <span class="skin-count" id="skin-count">1 / 6</span>
+            <span class="synthetic">Dados simulados</span>
+            <span class="skin-nav">
+              <button type="button" class="copy" id="skin-prev">← Anterior</button>
+              <button type="button" class="copy" id="skin-next">Próximo →</button>
+              <button type="button" class="copy" id="skin-close">Fechar (Esc)</button>
+            </span>
+          </div>
+          <div class="skin-img" id="skin-img" role="img" aria-label="Tema Ofício, dados simulados"></div>
+        </div>
+      </dialog>
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th>Tema</th><th>Estilo</th><th>Nomes das áreas</th><th>Destaques</th><th>Ao concluir tudo</th></tr></thead>
+          <tbody>
+            <tr><td class="k"><strong>Ofício</strong> (padrão)<br><code>official</code></td><td>Documento oficial com assinaturas</td><td>Itens a tratar / Tramitação / Pareceres da tramitação</td><td>O selo vermelho <span class="stamp ok">RELATADO</span> onde os branches fazem merge</td><td>Um grande selo CASO ENCERRADO</td></tr>
+            <tr><td class="k"><strong>Planta</strong><br><code>blueprint</code></td><td>Desenho técnico</td><td>Tarefas / Grafo de branches / Resultados</td><td>Linhas de cota de duração, um carimbo de título</td><td>O painel pisca em negativo uma vez</td></tr>
+            <tr><td class="k"><strong>Grafo Git padrão</strong><br><code>standard</code></td><td>Um grafo de branches do git simples</td><td>Tarefas / Branches / Resultados</td><td>Pontos, sem decoração</td><td>O título “Tudo concluído” surge crescendo</td></tr>
+            <tr><td class="k"><strong>Git log</strong><br><code>gitlog</code></td><td>Caracteres de <code>git log --graph --color</code> + formulário contínuo</td><td># Tarefas / # Branches / # Relatórios</td><td>A coluna de relatórios marca <code>ok</code> / <code>ERR</code> / <code>^C</code></td><td>Mais uma linha de prompt e um cursor que não pisca</td></tr>
+            <tr><td class="k"><strong>Caminho crítico</strong><br><code>pert</code></td><td>Diagrama de setas PERT</td><td>Tarefas / Diagrama de rede / Relatórios</td><td>Marca o caminho crítico e a folga</td><td>O caminho crítico é redesenhado uma vez</td></tr>
+            <tr><td class="k"><strong>Placa de circuito</strong><br><code>pcb</code></td><td>Trilhas de placa de circuito</td><td>Tarefas / Trilhas / Relatórios</td><td>Trilhas a 45°; agentes numerados A1, A2… na ordem de disparo</td><td>Todas as trilhas "energizam" juntas uma vez</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sub">
+        <h3 id="legends">Legendas comparadas</h3>
+        <figure>
+          <img src="screenshots/pt-BR/legends-compare.png" width="2400" height="1356" alt="As legendas dos seis temas, cada uma com a linha Papéis, de cima para baixo: Ofício (com os carimbos RELATADO, INDEFERIDO e RETIRADO), Planta, Grafo Git padrão, Git log, Caminho crítico, Placa de circuito">
+          <figcaption>De cima para baixo: Ofício, Planta, Grafo Git padrão, Git log, Caminho crítico, Placa de circuito<span class="synthetic"> · Dados simulados</span></figcaption>
+        </figure>
+        <p class="quiet">As tabelas abaixo descrevem o modo escuro; no modo claro, o tronco e as molduras dos selos do Ofício ficam cor de tinta, e o Git log passa a usar papel zebrado verde.</p>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>Significado</th><th>Ofício</th><th>Planta</th><th>Grafo Git padrão</th></tr></thead>
+            <tbody>
+              <tr><td class="k"><strong>Sessão principal</strong></td><td>Linha grossa off-white</td><td>Linha grossa branca</td><td>Linha azul</td></tr>
+              <tr><td class="k"><strong>Agente disparado</strong></td><td>Cada um de uma cor</td><td>Cada um de uma cor</td><td>Cada um de uma cor</td></tr>
+              <tr><td class="k"><strong>Rodando</strong></td><td>Círculo tracejado na ponta</td><td>Linha grossa, terminando em um círculo com uma cruz</td><td>Círculo vazado na ponta</td></tr>
+              <tr><td class="k"><strong>Relatado</strong></td><td>Selo vermelho <span class="stamp ok">RELATADO</span></td><td>Mais fina e apagada, terminando em um pequeno círculo cheio</td><td>Ponto de merge cheio</td></tr>
+              <tr><td class="k"><strong>Falhou</strong></td><td>Carimbo <span class="stamp rej">INDEFERIDO</span></td><td>Linha vermelha com ✗</td><td>✗ branco sobre vermelho</td></tr>
+              <tr><td class="k"><strong>Parado</strong></td><td>Carimbo <span class="stamp wd">RETIRADO</span> com moldura cinza</td><td>Linha âmbar com uma barra transversal</td><td>Quadrado âmbar</td></tr>
+              <tr><td class="k"><strong>Tarefa</strong></td><td>Caixa quadrada (moldura grossa em andamento, preenchida quando pronta)</td><td>Círculo (ponto cheio dentro quando pronta)</td><td>Ponto cheio</td></tr>
+              <tr><td class="k"><strong>Exclusivo deste tema</strong></td><td>—</td><td>Linhas de cota de duração</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="lead">Os três últimos diferem mais: o Git log usa só caracteres monoespaçados; no Caminho crítico e na Placa de circuito, os branches não têm cores distintas e se distinguem pela posição.</p>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>Significado</th><th>Git log</th><th>Caminho crítico</th><th>Placa de circuito</th></tr></thead>
+            <tbody>
+              <tr><td class="k"><strong>Sessão principal</strong></td><td><code>|</code></td><td>Linha grossa na cor do caminho crítico (o tronco está sempre no caminho crítico)</td><td>A trilha mais grossa, partindo de uma caixa "U1"</td></tr>
+              <tr><td class="k"><strong>Agente disparado</strong></td><td>Sai com <code>/</code>, uma cor por faixa</td><td>Linha fina de tinta; no caminho crítico, uma linha grossa na cor do caminho crítico</td><td>Uma trilha, todas da mesma cor</td></tr>
+              <tr><td class="k"><strong>Rodando</strong></td><td>Cursor <code>█</code></td><td>Ponto cheio na ponta; tracejada no caminho crítico (caminho crítico provisório)</td><td>Um LED acende na ponta</td></tr>
+              <tr><td class="k"><strong>Relatado</strong></td><td>Merge com <code>*</code></td><td>Seta para um círculo de evento, com o rótulo “devolvido”</td><td>Ponto de solda dourado</td></tr>
+              <tr><td class="k"><strong>Falhou</strong></td><td><code>!</code> sobre um bloco colorido</td><td>✕, com o rótulo “interrompido (falhou)”</td><td>✕ vermelho, com o rótulo “circuito aberto (falhou)”</td></tr>
+              <tr><td class="k"><strong>Parado</strong></td><td><code>x</code>, com <code>^C</code> antes do rótulo</td><td>Barra de ponta reta, com o rótulo “parado”</td><td>Pad vazado, com o rótulo “solda fria (parado)”</td></tr>
+              <tr><td class="k"><strong>Tarefa</strong></td><td><code>*</code> no tronco; a lista usa <code>[x]</code> / <code>[&gt;]</code> / <code>[ ]</code></td><td>Círculos de evento; a lista mostra números em círculos</td><td>Pads quadrados, numerados TP1, TP2…</td></tr>
+              <tr><td class="k"><strong>Exclusivo deste tema</strong></td><td>Furos de tracionamento e linhas de picote</td><td>Folga: quanto mais tarde um agente poderia terminar sem atrasar o lote</td><td>Trilhas na camada inferior: tracejadas onde se cruzam, com uma via em cada ponta</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" style="--lane: var(--l4)" aria-labelledby="demo">
+      <h2 id="demo">5. Demonstração</h2>
+      <p class="lead">Rode ao vivo o roteiro de <code>demo/showcase.pt-BR.md</code>: uma verificação de saúde somente leitura, de uns 3–5 minutos.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Passo</th><th>No painel</th><th>Ponto-chave</th></tr></thead>
+          <tbody>
+            <tr><td class="k"><strong>0</strong> Montar a lista</td><td>5 passos aparecem na área de tarefas; o passo 1 acende</td><td>Primeiro, dividir em 5 passos</td></tr>
+            <tr><td class="k"><strong>1</strong> Disparo único</td><td>Um branch sai e volta com o merge depois de relatar</td><td>Disparo = branch, relatório = merge</td></tr>
+            <tr><td class="k"><strong>2</strong> Disparo em paralelo</td><td>3 branches lado a lado; a linha do topo diz que estão rodando ao mesmo tempo</td><td>3 ao mesmo tempo, sem fila</td></tr>
+            <tr><td class="k"><strong>2c</strong> Agente neto</td><td>Outro branch sai de "Coordenar o levantamento de testes" e volta para ele, não para o tronco</td><td>O resultado vai para o agente pai</td></tr>
+            <tr><td class="k"><strong>3</strong> Parar no meio</td><td>O branch é cortado no meio, sem linha de merge</td><td>Nada entregue = nenhum merge desenhado</td></tr>
+            <tr><td class="k"><strong>4</strong> A sessão principal consolida</td><td>Nenhum branch novo; só o tronco está ativo</td><td>A própria sessão principal integra os resultados</td></tr>
+            <tr><td class="k"><strong>5</strong> Encerrar</td><td>A barra de status mostra “Tudo concluído”; o tema Ofício carimba CASO ENCERRADO</td><td>Tudo fica em uma única tela</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="quiet">O estado "falhou" não dá para reproduzir de forma confiável; se perguntarem, aponte a legenda.</p>
+      <p class="lead">Depois da demonstração: trocar de tema → aumentar a fonte → recolher em minijanela (uma única linha de resumo).</p>
+
+      <div class="sub">
+        <h3 id="commands">Comandos e prompt</h3>
+        <div class="demo-cols">
+          <ol class="steps">
+            <li>Abra uma nova sessão do Claude Code na pasta do agent-flow (a aba Code do app para desktop é a recomendada).</li>
+            <li>Digite, nesta ordem:
+              <ul class="cmds">
+                <li><code id="cmd-reset">/agent-flow-reset</code><button class="copy" type="button" data-copy="cmd-reset">Copiar</button></li>
+                <li><code id="cmd-open">/agent-flow</code><button class="copy" type="button" data-copy="cmd-open">Copiar</button></li>
+                <li><code id="cmd-zoom">/agent-flow-zoom l</code><button class="copy" type="button" data-copy="cmd-zoom">Copiar</button></li>
+                <li><code id="cmd-theme">/agent-flow-theme official</code><button class="copy" type="button" data-copy="cmd-theme">Copiar</button></li>
+              </ul>
+            </li>
+            <li>Alargue o painel até ter três colunas (cerca de 1200px com a fonte no tamanho Grande).</li>
+            <li>Cole o prompt e envie.</li>
+          </ol>
+          <div class="prompt">
+            <div class="prompt-head"><span>Prompt (de <code>demo/showcase.pt-BR.md</code>)</span><button class="copy" type="button" data-copy="prompt-text">Copiar o prompt inteiro</button></div>
+            <pre id="prompt-text">Esta é uma demonstração ao vivo do painel Agent Flow. Siga exatamente os passos abaixo. Cada passo existe para o painel desenhar um efeito específico, então não junte passos, não pule nenhum e não modifique nenhum arquivo (somente leitura).
+
+[Ferramenta de lista de tarefas] Use mcp__ccd_turn__update_plan se estiver disponível; senão, TaskCreate / TaskUpdate; senão, TodoWrite.
+[Modelo dos agentes] Salvo indicação em contrário, todo agente que você disparar usa haiku, para os relatórios voltarem rápido.
+
+Passo 0: Crie uma lista de 5 tarefas, com a tarefa 1 em andamento e as demais pendentes:
+  1. Levantar a estrutura do projeto
+  2. Analisar três módulos em paralelo
+  3. Revisar docs de design (tempo limitado)
+  4. Consolidar o relatório de saúde
+  5. Encerrar
+
+Passo 1 (disparo único → merge): Dispare 1 agente Explore com a descrição "Levantar a estrutura do projeto". Peça que ele liste os arquivos do agent-flow com a finalidade de cada um em uma linha, num relatório de no máximo 5 linhas. Quando ele relatar, marque a tarefa 1 como concluída e a tarefa 2 como em andamento.
+
+Passo 2 (disparo em paralelo + agente neto): Em "uma única mensagem", dispare de uma vez os 3 agentes abaixo, para que rodem ao mesmo tempo:
+  a. Um agente Explore, descrição "Analisar graph.ts": leia hooks/graph.ts e explique em 3 linhas como ele organiza os agentes como branches do git.
+  b. Um agente Explore, descrição "Analisar svg.ts": leia hooks/svg.ts e explique em 3 linhas quais animações existem e a que evento cada uma corresponde.
+  c. Um agente general-purpose (modelo: sonnet), descrição "Coordenar o levantamento de testes": ele não deve ler arquivos por conta própria; em vez disso, dispara 1 agente neto Explore (descrição "Listar os nomes dos testes", modelo haiku) para ler hooks/register.test.tsx e listar os nomes de todos os testes. Depois que o neto relatar, ele resume o resultado em 3 linhas e relata para você.
+Quando os 3 tiverem relatado, marque a tarefa 2 como concluída e a tarefa 3 como em andamento.
+
+Passo 3 (parar no meio): Dispare 1 agente Explore com a descrição "Varredura profunda do DESIGN.md". Peça que ele verifique, regra por regra, se cada regra do DESIGN.md está implementada em hooks/svg.ts (isso é lento de propósito). Depois de disparar, leia você mesmo as 20 primeiras linhas do PRODUCT.md e, em seguida, pare imediatamente esse agente com TaskStop (se TaskStop for uma ferramenta de carregamento adiado, carregue-a antes com ToolSearch). Não espere o relatório dele. Depois de pará-lo, marque a tarefa 3 como concluída e a tarefa 4 como em andamento.
+
+Passo 4 (feito pela própria sessão principal): Não dispare agentes. Com base nos relatórios anteriores, escreva você mesmo na conversa um resumo de saúde de no máximo 8 linhas. Inclua só o que os relatórios de fato disseram; para o agente que foi parado, escreva exatamente "Parado, não concluído". Ao terminar, marque a tarefa 4 como concluída e a tarefa 5 como em andamento.
+
+Passo 5: Marque a tarefa 5 como concluída e termine com uma única frase: "Demonstração concluída".</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" aria-labelledby="appendix">
+      <h2 id="appendix">Apêndice</h2>
+      <h3>Comandos</h3>
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th>Comando</th><th>O que faz</th></tr></thead>
+          <tbody>
+            <tr><td class="k"><code>/agent-flow</code></td><td>Abre o painel (e o retoma, se estiver pausado)</td></tr>
+            <tr><td class="k"><code>/agent-flow off</code></td><td>Pausa: esconde o painel e para de registrar; novas sessões também continuam pausadas</td></tr>
+            <tr><td class="k"><code>/agent-flow-theme [official|blueprint|standard|gitlog|pert|pcb]</code></td><td>Troca o tema; sem argumento, passa para o próximo</td></tr>
+            <tr><td class="k"><code>/agent-flow-zoom [s|m|l|xl|+|-]</code></td><td>Muda o tamanho da fonte (<code>l</code> ou <code>xl</code> para projeção)</td></tr>
+            <tr><td class="k"><code>/agent-flow-lang [zh-TW|en|es|fr|de|pt-BR|ja|ko|auto]</code></td><td>Muda o idioma do painel; <code>auto</code> volta ao automático: a configuração <code>language</code> do Claude Code, depois o idioma do sistema (só no macOS)</td></tr>
+            <tr><td class="k"><code>/agent-flow-reset</code></td><td>Limpa as tarefas e os agentes registrados</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sub">
+        <h3 id="notes">Notas do apresentador</h3>
+        <ul class="big">
+          <li>Todas as capturas foram desenhadas pelas funções de renderização do painel a partir de dados simulados (modo escuro); as caixas amarelas e os números foram adicionados depois. Os relatórios e textos de progresso não são relatórios reais de agentes.</li>
+          <li>Não as chame de "telas reais de demonstração" em público; se precisar, troque-as por capturas de uma execução ao vivo.</li>
+          <li>Origem dos dados: os eventos do próprio Claude Code (disparos / relatórios de agentes, ferramentas de tarefas como TaskCreate / TodoWrite); a saída do terminal não é interpretada.</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+(() => {
+  // On narrow screens, stack multi-column tables row by row, with the column name before each cell
+  document.querySelectorAll('table.stack').forEach((t) => {
+    const names = Array.from(t.querySelectorAll('thead th')).map((th) => th.textContent.trim());
+    t.querySelectorAll('tbody tr').forEach((tr) => {
+      Array.from(tr.children).forEach((td, i) => { if (names[i]) td.dataset.label = names[i]; });
+    });
+  });
+})();
+(() => {
+  const links = Array.from(document.querySelectorAll('.log a[href^="#"]'));
+  const targets = links.map((a) => document.getElementById(a.getAttribute('href').slice(1)));
+  const log = document.getElementById('log');
+  const band = document.getElementById('band');
+  const rail = document.getElementById('rail');
+  const toggle = document.getElementById('rail-toggle');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const last = links.length - 1;
+  let cur = -1;
+  let ticking = false;
+
+  function placeBand() {
+    const li = links[Math.max(cur, 0)].closest('li');
+    band.style.transform = 'translateY(' + li.offsetTop + 'px)';
+    band.style.height = li.offsetHeight + 'px';
+    const top = li.offsetTop, bottom = top + li.offsetHeight;
+    if (top < log.scrollTop) log.scrollTop = top - li.offsetHeight;
+    else if (bottom > log.scrollTop + log.clientHeight) log.scrollTop = bottom - log.clientHeight + li.offsetHeight;
+  }
+
+  function mark(i) {
+    if (i === cur) return;
+    const first = cur === -1;
+    cur = i;
+    links.forEach((a, k) => {
+      if (k === i) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    });
+    if (first) {
+      band.style.transition = 'none';
+      placeBand();
+      void band.offsetHeight;
+      band.style.transition = '';
+    } else {
+      placeBand();
+    }
+  }
+
+  // Current section: the last one whose heading has scrolled into the top 30% of the viewport; the last section once scrolled to the bottom
+  function current() {
+    const doc = document.documentElement;
+    if (window.scrollY + window.innerHeight >= doc.scrollHeight - 4) return last;
+    const line = window.innerHeight * 0.3;
+    let i = 0;
+    targets.forEach((t, k) => { if (t.getBoundingClientRect().top <= line) i = k; });
+    return i;
+  }
+
+  window.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { ticking = false; mark(current()); });
+  }, { passive: true });
+
+  function go(i) {
+    i = Math.max(0, Math.min(last, i));
+    targets[i].scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
+    mark(i);
+    try { history.replaceState(null, '', '#' + targets[i].id); } catch (e) { /* skip when the viewer does not allow it */ }
+  }
+
+  links.forEach((a, k) => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    rail.classList.remove('open');
+    toggle.setAttribute('aria-expanded', 'false');
+    go(k);
+  }));
+
+  toggle.addEventListener('click', () => {
+    const open = rail.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', String(open));
+    if (open) placeBand();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (document.querySelector('dialog[open]')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(current() + 1); }
+    else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const i = current();
+      // If already past the start of this section, go back to its start first
+      go(targets[i].getBoundingClientRect().top < -8 ? i : i - 1);
+    }
+  });
+
+  window.addEventListener('resize', placeBand);
+
+  document.querySelectorAll('[data-copy]').forEach((b) => {
+    const label = b.textContent;
+    b.addEventListener('click', () => {
+      const el = document.getElementById(b.dataset.copy);
+      const done = (text) => { b.textContent = text; setTimeout(() => { b.textContent = label; }, 2200); };
+      const select = () => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const s = window.getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+        done('Selecionado, copie manualmente');
+      };
+      try {
+        navigator.clipboard.writeText(el.textContent).then(() => done('Copiado'), select);
+      } catch (e) { select(); }
+    });
+  });
+
+  mark(current());
+})();
+(() => {
+  // Enlarged theme view: crop one cell out of the six-cell comparison image (each cell 1200×960)
+  const dlg = document.getElementById('skin-view');
+  if (!dlg || typeof dlg.showModal !== 'function') return;
+  const names = ['Ofício', 'Planta', 'Grafo Git padrão', 'Git log', 'Caminho crítico', 'Placa de circuito'];
+  const view = document.getElementById('skin-img');
+  const nameEl = document.getElementById('skin-name');
+  const countEl = document.getElementById('skin-count');
+  let k = 0;
+  let opener = null;
+  function show(i) {
+    k = (i + names.length) % names.length;
+    view.style.backgroundPosition = `${(k % 3) * 50}% ${Math.floor(k / 3) * 100}%`;
+    nameEl.textContent = names[k];
+    countEl.textContent = `${k + 1} / ${names.length}`;
+    view.setAttribute('aria-label', `Tema ${names[k]}, dados simulados`);
+  }
+  document.querySelectorAll('.skin').forEach((b) => {
+    b.addEventListener('click', () => { opener = b; show(Number(b.dataset.skin)); dlg.showModal(); });
+  });
+  document.getElementById('skin-prev').addEventListener('click', () => show(k - 1));
+  document.getElementById('skin-next').addEventListener('click', () => show(k + 1));
+  document.getElementById('skin-close').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); show(k + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); show(k - 1); }
+  });
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });  // click the backdrop to close
+  dlg.addEventListener('close', () => { if (opener) opener.focus({ preventScroll: true }); });
+})();
+</script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 import type { Theme } from '../types'
 import type { Cell, TextRow } from './graph'
+import { words } from './i18n'
 
 // ---------- 終端機文字版：依外觀上色 ----------
 
@@ -85,14 +86,8 @@ export function runsOf(t: Theme, cells: Cell[]): { text: string; style: Style }[
   return out
 }
 
-export const LEGEND: Record<Theme, string> = {
-  official: '最新的在最上面  ╰● 主 session（起點）  ├● 完成的任務  ├◉ 進行中的任務  ├─╯ 派出代理（每條分支一種顏色）  ├─╮ 朱紅＝回報（合併）  ✗ 退件＝失敗  ■ 撤回＝已停止（都不合回）',
-  blueprint: '最新的在最上面  ╰● 主 session（起點）  ├● 完成的任務  ├◉ 進行中的任務  ├─╯ 派出代理  ├─╮ 回報（合併）  每條分支一種顏色：亮線＝還在跑、淡線＝已結束  ✗ 失敗  ■ 已停止（不合回）',
-  standard: '最新的在最上面  ╰● 主 session（起點）  ├● 完成的任務  ├◉ 進行中的任務  ├─╯ 派出代理  ├─╮ 回報（合併）  每條分支一種顏色  ✗ 失敗  ■ 已停止（不合回）',
-  gitlog: '最新的在最上面  ╰● 主 session（起點）  ├● 完成的任務  ├◉ 進行中的任務  ├─╯ 派出代理  ├─╮ 回報（合併）  每條分支一種顏色  ✗ 失敗  ■ 已停止（不合回）',
-  pert: '最新的在最上面  ╰● 主 session（起點，主幹是要徑）  ├● 完成的任務  ├◉ 進行中的任務  ├─╯ 派出代理  ├─╮ 交回（合併）  ✗ 中斷＝失敗  ■ 停止（不合回）',
-  pcb: '最新的在最上面  ╰● 主 session（U1）  ├● 完成的任務  ├◉ 進行中的任務  ├─╯ 派出代理（走線）  ├─╮ 回報（焊點）  ✗ 失敗（斷路）  ■ 已停止（空焊）',
-}
+/** 終端機文字版的圖例（繁體中文）；其他語言用 words(lang).termLegend */
+export const LEGEND: Record<Theme, string> = words('zh-TW').termLegend
 
 /** 終端機裡一個字佔幾格：中日韓文字與全形符號佔兩格 */
 export function colsOf(ch: string): number {

@@ -1,7 +1,9 @@
 // 分支圖的資料模型：主 session 是主幹，派出代理＝從派它的人分出一條分支，回報＝合併回派它的人。
 // 每個事件（任務開始、派出、回報、失敗或停止）佔一列，依發生先後由上往下排；
 // 分支所在的欄依事件順序配給，同一批資料每次都得到同一種分配。SVG 畫布與終端機文字版共用這一份。
-import type { AgentStatus, FlowAgent, Task, TaskStatus, Theme } from '../types'
+import type { AgentStatus, FlowAgent, Lang, Task, TaskStatus, Theme } from '../types'
+
+import { words } from './i18n'
 
 export type View = {
   tasks: Task[]
@@ -12,56 +14,34 @@ export type View = {
   theme?: Theme
   /** 專案資料夾名：藍晒圖標題欄、公文的「簽於」 */
   place?: string
+  /** 面板的語言；缺省是繁體中文 */
+  lang?: Lang
 }
 
 /** 超過這麼久沒有任何事件，就當主 session 已經結束（保險：漏了 turn.complete 也會回到靜止） */
 export const MAIN_STALE_MS = 120_000
 
-const TOOL_WORDS: Record<string, string> = {
-  Read: '讀檔',
-  Edit: '編輯檔案',
-  MultiEdit: '編輯檔案',
-  Write: '編輯檔案',
-  NotebookEdit: '編輯檔案',
-  Bash: '執行指令',
-  Agent: '派出代理',
-  Task: '派出代理',
-  Grep: '搜尋',
-  Glob: '搜尋',
-  WebFetch: '查網頁',
-  WebSearch: '查網頁',
-  TaskCreate: '更新任務',
-  TaskUpdate: '更新任務',
-  TodoWrite: '更新任務',
-  mcp__ccd_turn__update_plan: '更新任務',
-}
 /** 工具名翻成白話（動詞片語）；不認得的統一說「使用工具」 */
-export const toolWord = (tool: string) => TOOL_WORDS[tool] ?? '使用工具'
-export const mainLabel = (m: { tool: string }) => `正在${m.tool || '思考'}`
+export const toolWord = (tool: string, lang: Lang = 'zh-TW') => {
+  const w = words(lang)
+  return w.tools[tool] ?? w.toolOther
+}
+export const mainLabel = (m: { tool: string }, lang: Lang = 'zh-TW') => words(lang).mainLabel(m.tool)
 
 export const keyOf = (t: Task) => `${t.source}:${t.id}`
 
 // 角色友善名：畫面用友善名，原名放在圖例的角色對照；未知角色直接顯示原名
-const ROLES: Record<string, { name: string; note: string }> = {
-  Explore: { name: '探索', note: '查找資料' },
-  'general-purpose': { name: '通用', note: '什麼都能做' },
-  Plan: { name: '規劃', note: '擬定計畫' },
-}
-export const roleName = (type: string) => ROLES[type]?.name ?? type
-export function roleLegend(agents: FlowAgent[]): string[] {
+export const roleName = (type: string, lang: Lang = 'zh-TW') => words(lang).roles[type]?.name ?? type
+export function roleLegend(agents: FlowAgent[], lang: Lang = 'zh-TW'): string[] {
+  const w = words(lang)
   return [...new Set(agents.map(a => a.type))].flatMap(t => {
-    const r = ROLES[t]
-    return r ? [`${r.name}＝${t}（${r.note}）`] : []
+    const r = w.roles[t]
+    return r ? [w.roleEntry(r.name, t, r.note)] : []
   })
 }
 
-export const STATUS_WORD: Record<AgentStatus, string> = {
-  running: '執行中',
-  completed: '已回報',
-  failed: '失敗',
-  stopped: '已停止',
-}
-export const TASK_WORD: Record<TaskStatus, string> = { pending: '待辦', in_progress: '進行中', completed: '完成' }
+export const STATUS_WORD: Record<AgentStatus, string> = words('zh-TW').status
+export const TASK_WORD: Record<TaskStatus, string> = words('zh-TW').taskStatus
 
 // ---------- 文字工具 ----------
 
@@ -79,17 +59,83 @@ export function esc(s: string): string {
 export const LATIN_EM = 0.56
 export const MONO_EM = 0.602
 
-function charEm(ch: string, latin = LATIN_EM): number {
-  return /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/.test(ch) ? 1 : latin
+/** 拉丁字的寬度（em）：一個固定值，或逐字查表 */
+export type Em = number | ((ch: string) => number)
+
+/**
+ * 歐文 sans（EU_BODY 字型堆疊，macOS 上即 system-ui）逐字寬（em）：Chrome 以面板用到的 12–19px、tabular-nums
+ * （面板的數字是等寬的）量得，取各字級的最大值。SF 在小字級字距較寬，所以不在大字級量。
+ * 固定 0.56 對空格、i、l、t、標點估太寬，對大寫、數字與 m、w 又估太窄
+ */
+const SANS_TABLE: Record<string, number> = {
+  '0': 0.63, '1': 0.63, '2': 0.63, '3': 0.63, '4': 0.63, '5': 0.63, '6': 0.63, '7': 0.63, '8': 0.63, '9': 0.63,
+  a: 0.56, b: 0.62, c: 0.56, d: 0.62, e: 0.58, f: 0.37, g: 0.61, h: 0.59, i: 0.25, j: 0.25, k: 0.55, l: 0.26, m: 0.88, n: 0.59, o: 0.6, p: 0.62, q: 0.61, r: 0.4, s: 0.52, t: 0.37, u: 0.59, v: 0.55, w: 0.78, x: 0.53, y: 0.55, z: 0.54,
+  A: 0.68, B: 0.66, C: 0.72, D: 0.73, E: 0.6, F: 0.58, G: 0.75, H: 0.75, I: 0.27, J: 0.54, K: 0.66, L: 0.57, M: 0.88, N: 0.75, O: 0.78, P: 0.64, Q: 0.78, R: 0.66, S: 0.64, T: 0.64, U: 0.74, V: 0.68, W: 0.97, X: 0.68, Y: 0.66, Z: 0.67,
+  ' ': 0.29, '·': 0.3, '.': 0.3, ',': 0.3, ':': 0.3, ';': 0.3, "'": 0.3, '!': 0.32, '-': 0.48, '(': 0.39, ')': 0.39, '/': 0.31, '…': 0.81, 'é': 0.58, 'è': 0.58, 'ê': 0.58,
+  'ë': 0.58, 'à': 0.56, 'â': 0.56, 'ä': 0.56, 'ô': 0.6, 'ö': 0.6, 'û': 0.59, 'ü': 0.59, 'ù': 0.59, 'ç': 0.56, 'ã': 0.56, 'õ': 0.6, 'ñ': 0.59, 'í': 0.25, 'ó': 0.6, 'ú': 0.59,
+  'á': 0.56, 'ß': 0.63, 'ø': 0.6, 'œ': 0.98, 'æ': 0.91, 'É': 0.6, 'È': 0.6, 'À': 0.68, 'Ä': 0.68, 'Ö': 0.78, 'Ü': 0.74, 'Ç': 0.72, '@': 0.92, '%': 0.93, '&': 0.72, '+': 0.63,
+  '=': 0.63, '?': 0.52, '"': 0.48, '_': 0.55, '<': 0.63, '>': 0.63, '×': 0.63,
+}
+/** 同上，粗體 */
+const SANS_BOLD_TABLE: Record<string, number> = {
+  '0': 0.68, '1': 0.68, '2': 0.68, '3': 0.68, '4': 0.68, '5': 0.68, '6': 0.68, '7': 0.68, '8': 0.68, '9': 0.68,
+  a: 0.59, b: 0.66, c: 0.59, d: 0.66, e: 0.61, f: 0.42, g: 0.65, h: 0.64, i: 0.29, j: 0.29, k: 0.61, l: 0.3, m: 0.94, n: 0.63, o: 0.62, p: 0.65, q: 0.65, r: 0.44, s: 0.56, t: 0.42, u: 0.63, v: 0.59, w: 0.85, x: 0.59, y: 0.6, z: 0.57,
+  A: 0.74, B: 0.7, C: 0.75, D: 0.75, E: 0.63, F: 0.6, G: 0.77, H: 0.79, I: 0.32, J: 0.61, K: 0.71, L: 0.6, M: 0.91, N: 0.77, O: 0.79, P: 0.68, Q: 0.79, R: 0.7, S: 0.68, T: 0.67, U: 0.77, V: 0.73, W: 1.01, X: 0.73, Y: 0.71, Z: 0.68,
+  ' ': 0.26, '·': 0.35, '.': 0.35, ',': 0.35, ':': 0.35, ';': 0.35, "'": 0.35, '!': 0.36, '-': 0.49, '(': 0.43, ')': 0.43, '/': 0.34, '…': 0.96, 'é': 0.61, 'è': 0.61, 'ê': 0.61,
+  'ë': 0.61, 'à': 0.59, 'â': 0.59, 'ä': 0.59, 'ô': 0.62, 'ö': 0.62, 'û': 0.63, 'ü': 0.63, 'ù': 0.63, 'ç': 0.59, 'ã': 0.59, 'õ': 0.62, 'ñ': 0.63, 'í': 0.29, 'ó': 0.62, 'ú': 0.63,
+  'á': 0.59, 'ß': 0.69, 'ø': 0.62, 'œ': 0.99, 'æ': 0.93, 'É': 0.63, 'È': 0.63, 'À': 0.74, 'Ä': 0.74, 'Ö': 0.79, 'Ü': 0.77, 'Ç': 0.75, '@': 0.93, '%': 1.04, '&': 0.75, '+': 0.68,
+  '=': 0.68, '?': 0.56, '"': 0.57, '_': 0.59, '<': 0.68, '>': 0.68, '×': 0.68,
+}
+/** 歐洲語言的 body 字（不是公文標題、不是等寬字）用這個量；表上沒有的字用 0.65 */
+export const SANS_EM = (ch: string): number => SANS_TABLE[ch] ?? 0.65
+/** 歐洲語言的粗體 body 字（角色名、進行中的任務、執行中的用時） */
+export const SANS_BOLD_EM = (ch: string): number => SANS_BOLD_TABLE[ch] ?? 0.7
+
+/** 歐文 serif（公文外觀的標題字 Iowan Old Style）逐字寬，量法同上 */
+const SERIF_TABLE: Record<string, number> = {
+  '0': 0.6, '1': 0.6, '2': 0.6, '3': 0.6, '4': 0.6, '5': 0.6, '6': 0.6, '7': 0.6, '8': 0.6, '9': 0.6,
+  a: 0.53, b: 0.6, c: 0.49, d: 0.61, e: 0.53, f: 0.34, g: 0.56, h: 0.63, i: 0.33, j: 0.3, k: 0.6, l: 0.32, m: 0.92, n: 0.63, o: 0.59, p: 0.61, q: 0.6, r: 0.45, s: 0.49, t: 0.4, u: 0.63, v: 0.54, w: 0.84, x: 0.58, y: 0.54, z: 0.51,
+  A: 0.81, B: 0.69, C: 0.73, D: 0.83, E: 0.68, F: 0.63, G: 0.8, H: 0.85, I: 0.39, J: 0.37, K: 0.77, L: 0.63, M: 0.95, N: 0.85, O: 0.84, P: 0.65, Q: 0.84, R: 0.76, S: 0.61, T: 0.72, U: 0.83, V: 0.77, W: 1.08, X: 0.74, Y: 0.7, Z: 0.74,
+  ' ': 0.3, '·': 0.3, '.': 0.3, ',': 0.3, ':': 0.3, ';': 0.3, "'": 0.18, '!': 0.34, '-': 0.38, '(': 0.46, ')': 0.46, '/': 0.48, '…': 1.0, 'é': 0.53, 'è': 0.53, 'ê': 0.53,
+  'ë': 0.53, 'à': 0.53, 'â': 0.53, 'ä': 0.53, 'ô': 0.59, 'ö': 0.59, 'û': 0.63, 'ü': 0.63, 'ù': 0.63, 'ç': 0.49, 'ã': 0.53, 'õ': 0.59, 'ñ': 0.63, 'í': 0.33, 'ó': 0.59, 'ú': 0.63,
+  'á': 0.53, 'ß': 0.65, 'ø': 0.59, 'œ': 0.92, 'æ': 0.81, 'É': 0.68, 'È': 0.68, 'À': 0.81, 'Ä': 0.81, 'Ö': 0.84, 'Ü': 0.83, 'Ç': 0.73, '@': 1.0, '%': 0.92, '&': 0.86, '+': 0.84,
+  '=': 0.84, '?': 0.49, '"': 0.34, '_': 0.5, '<': 0.84, '>': 0.84, '×': 0.84,
+}
+/** 歐洲語言、公文外觀的標題字（任務清單）用這個量；表上沒有的字用 0.7 */
+export const SERIF_EM = (ch: string): number => SERIF_TABLE[ch] ?? 0.7
+
+function charEm(ch: string, latin: Em = LATIN_EM): number {
+  return /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/.test(ch) ? 1 : typeof latin === 'number' ? latin : latin(ch)
 }
 
-export function textW(s: string, size: number, latin = LATIN_EM): number {
+export function textW(s: string, size: number, latin: Em = LATIN_EM): number {
   let w = 0
   for (const ch of s) w += charEm(ch, latin)
   return w * size
 }
 
-export function clip(text: string, px: number, size: number, latin = LATIN_EM): string {
+/** 任務標題前加編號。標題本身以數字開頭（「3 つの…」「３件」）時改用該語言的編號寫法（「1、」「1.」），免得兩個數字讀成一個 */
+export function taskTitle(num: number, subject: string, lang?: Lang): string {
+  return startsWithDigit(subject) ? words(lang).graph.numbered(num, subject) : `${num} ${subject}`
+}
+
+export const startsWithDigit = (s: string): boolean => /^\p{Nd}/u.test(s)
+
+/**
+ * 「角色 · 說明」放進 px 寬：說明至少留幾個字，否則拿掉說明、只截角色名；
+ * 連角色名的第一個字都放不下就不寫（只剩一個刪節號沒有意義，還會壓到右邊的用時）。
+ * bold 是角色名（粗體）的量法：加寬比例，或另一張逐字寬
+ */
+export function roleAndDesc(role: string, desc: string, px: number, size: number, latin: Em = LATIN_EM, bold: number | ((ch: string) => number) = 1): { role: string; desc: string } {
+  const rw = (s: string) => (typeof bold === 'number' ? textW(s, size, latin) * bold : textW(s, size, bold))
+  const roleW = rw(role) + textW(' · ', size, latin)
+  const descW = textW(desc.replace(/\s+/g, ' ').trim(), size, latin)
+  if (roleW + Math.min(descW, textW('Revie…', size, latin)) <= px) return { role, desc: clip(desc, px - roleW, size, latin) }
+  const r = typeof bold === 'number' ? clip(role, px / bold, size, latin) : clip(role, px, size, bold)
+  return { role: r === '…' ? '' : r, desc: '' }
+}
+
+export function clip(text: string, px: number, size: number, latin: Em = LATIN_EM): string {
   const max = px / size
   let w = 0
   let out = ''
@@ -97,14 +143,27 @@ export function clip(text: string, px: number, size: number, latin = LATIN_EM): 
   if (textW(flat, 1, latin) <= max) return flat
   for (const ch of flat) {
     const cw = charEm(ch, latin)
-    if (w + cw > max - 0.6) return `${out}…`
+    if (w + cw > max - (typeof latin === 'number' ? 0.6 : latin('…'))) return `${out}…`
     w += cw
     out += ch
   }
   return out
 }
 
-export function wrapLines(text: string, px: number, size: number, maxLines: number, latin = LATIN_EM): string[] {
+/** 不放行首的字：句讀、閉括號、長音、小寫假名、引號 */
+const NO_START = /[，。、；：！？）」』〉》,.;:!?)ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ»”]/
+/** 其中可以掛在行尾（超出一點點）的：句讀、閉括號、引號；長音與小寫假名是整個字，不掛，改把前一個字帶下去 */
+const HANG = /[，。、；：！？）」』〉》,.;:!?)»”]/
+/** 不放行尾的字：開括號、開引號（跟著後面的字一起換行） */
+const NO_END = /[（「『〈《(\[“«¿¡]/
+const HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3]/
+/** 這個字屬於哪一種「不從中間斷」的詞：拉丁字（含重音字母、數字、._-/）或韓文 */
+function wordKind(ch: string): 'latin' | 'hangul' | undefined {
+  if (HANGUL.test(ch)) return 'hangul'
+  return /[\p{L}\p{N}_.\-/]/u.test(ch) && charEm(ch) < 1 ? 'latin' : undefined
+}
+
+export function wrapLines(text: string, px: number, size: number, maxLines: number, latin: Em = LATIN_EM): string[] {
   const max = px / size
   const lines: string[] = []
   let line = ''
@@ -112,10 +171,26 @@ export function wrapLines(text: string, px: number, size: number, maxLines: numb
   for (const ch of text.replace(/\s+/g, ' ').trim()) {
     const cw = charEm(ch, latin)
     // 句讀不放行首：塞得下一點點就讓它跟著上一行
-    if (w + cw > max && !(/[，。、；：！？）」』〉》,.;:!?)]/.test(ch) && w + cw <= max + 1)) {
-      // 英文字不從中間斷：把行尾那個字整個帶到下一行
-      const word = /[A-Za-z0-9_.\-/]/.test(ch) ? /[A-Za-z0-9_.\-/]+$/.exec(line)?.[0] : undefined
-      const carry = word && word.length < line.length && word.length <= 16 ? word : ''
+    if (w + cw > max && !(HANG.test(ch) && w + cw <= max + 1)) {
+      // 拉丁字（含重音字母）與韓文詞不從中間斷：把行尾那個詞整個帶到下一行（24 字以內）
+      const kind = wordKind(ch)
+      let word = ''
+      if (kind) for (const c of [...line].reverse()) if (wordKind(c) === kind) word = c + word; else break
+      let carry = word && word.length < line.length && [...word].length <= 24 ? word : ''
+      // 整行就是一個長詞（Health-Check-Bericht）：在最後一個連字號後斷
+      if (!carry && word && word.length === line.length) {
+        const cut = word.lastIndexOf('-', word.length - 2)
+        if (cut > 0) carry = word.slice(cut + 1)
+      }
+      // 不放行首的字掛不上行尾（前一個字已經掛著）：把行尾不是行首禁則的那個字連同後面一起帶下去
+      if (!carry && NO_START.test(ch)) {
+        const chars = [...line]
+        let k = chars.length - 1
+        while (k > 0 && NO_START.test(chars[k]!)) k--
+        if (k > 0 && chars.length - k <= 3) carry = chars.slice(k).join('')
+      }
+      // 行尾是開括號、開引號：一起帶下去
+      while (carry.length < line.length - 1 && NO_END.test(line[line.length - carry.length - 1]!)) carry = line[line.length - carry.length - 1] + carry
       const full = line
       if (carry) line = line.slice(0, -carry.length)
       lines.push(line)
@@ -260,15 +335,16 @@ export function buildGraph(v: View): Graph {
 }
 
 /** 收成一列的任務段的說明 */
-export function foldNote(s: Segment, short = false): string {
+export function foldNote(s: Segment, short = false, lang: Lang = 'zh-TW'): string {
+  const w = words(lang).fold
   const n = s.agents.length
-  if (!n) return '沒有派出代理'
+  if (!n) return w.none
   const failed = s.agents.filter(a => a.status === 'failed').length
   const stopped = s.agents.filter(a => a.status === 'stopped').length
-  if (!failed && !stopped) return n === 1 ? '1 個代理已回報' : `${n} 個代理都已回報`
-  const bad = [failed ? `${failed} 個失敗` : '', stopped ? `${stopped} 個已停止` : ''].filter(Boolean).join('、')
+  if (!failed && !stopped) return w.allReported(n)
+  const bad = words(lang).list([failed ? w.failed(failed) : '', stopped ? w.stopped(stopped) : ''].filter(Boolean))
   // 短版：欄窄時，保住失敗與停止的數目，不截在括號中間
-  return short ? `${n} 個代理 · ${bad}` : `派出 ${n} 個代理（${bad}）`
+  return short ? w.short(n, bad) : w.long(n, bad)
 }
 
 // ---------- 整體狀態 ----------
@@ -321,15 +397,17 @@ export type Headline = {
   report?: { text: string; agentId: string }
 }
 
-export const EMPTY_NOTE = '主 session 是主幹；派出代理就分出一條分支，回報時合併回來。'
+export const EMPTY_NOTE = words('zh-TW').emptyNote
 
 export function headline(f: Flow, v: View): Headline {
+  const W = words(v.lang)
+  const h = W.headline
   const since = (at: number) => elapsed(at, Math.max(v.now, at))
   const runWord = (list: FlowAgent[]) => {
     const first = list[0]
     if (!first) return ''
-    if (list.length > 1) return `${list.length} 個代理同時在跑`
-    return `「${roleName(first.type)}」在跑 · ${since(first.startedAt)}`
+    if (list.length > 1) return h.parallel(list.length)
+    return h.oneRunning(roleName(first.type, v.lang), since(first.startedAt))
   }
   let alert: Headline['alert']
   let report: Headline['report']
@@ -339,39 +417,38 @@ export function headline(f: Flow, v: View): Headline {
     const newest = last.endedAt !== undefined && last.endedAt >= (f.latestAt ?? 0)
     if (newest && last.status === 'failed') {
       const count = v.agents.filter(a => a.status === 'failed').length
-      alert = { tone: 'fail', agentId: last.id, text: `有 ${count} 個代理失敗：${why}` }
+      alert = { tone: 'fail', agentId: last.id, text: h.failedAlert(count, why) }
     } else if (newest && last.status === 'stopped') {
       const count = v.agents.filter(a => a.status === 'stopped').length
-      alert = { tone: 'stop', agentId: last.id, text: `有 ${count} 個代理已停止：${why}` }
+      alert = { tone: 'stop', agentId: last.id, text: h.stoppedAlert(count, why) }
     }
-    report = { agentId: last.id, text: `${roleName(last.type)}${last.status === 'completed' ? '' : `（${STATUS_WORD[last.status]}）`}：${why}` }
+    report = { agentId: last.id, text: h.report(roleName(last.type, v.lang), last.status === 'completed' ? '' : W.status[last.status], why) }
   }
   if (f.allDone) {
     const failed = v.agents.filter(a => a.status === 'failed').length
-    const dur = f.startAt && f.endAt ? ` · 用時 ${elapsed(f.startAt, f.endAt)}` : ''
-    const sent = v.agents.length ? ` · 派出 ${v.agents.length} 個代理` : ''
-    return { live: false, title: '全部完成', meta: `${f.total} 個任務${sent}${dur}${failed ? `（其中 ${failed} 個失敗）` : ''}`, alert, report }
+    const dur = f.startAt && f.endAt ? elapsed(f.startAt, f.endAt) : ''
+    return { live: false, title: h.allDone, meta: h.doneMeta(f.total, v.agents.length, dur, failed), alert, report }
   }
-  const solo = (at?: number) => `主 session 正在處理${at ? ` · ${since(at)}` : ''}`
+  const solo = (at?: number) => h.mainBusy(at ? since(at) : '')
   if (f.active.length) {
     const first = f.active[0]
-    const head = f.active.length > 1 ? `並行 ${f.active.length} 個任務（共 ${f.total} 個）` : `任務 ${first?.num}／${f.total}`
+    const head = f.active.length > 1 ? h.parallelTasks(f.active.length, f.total) : h.taskOf(first?.num ?? 0, f.total)
     return {
       live: true,
-      title: f.active.length > 1 ? f.active.map(a => a.task.subject).join('、') : (first?.task.activeForm ?? first?.task.subject ?? ''),
+      title: f.active.length > 1 ? W.list(f.active.map(a => a.task.subject)) : (first?.task.activeForm ?? first?.task.subject ?? ''),
       meta: `${head} · ${f.running.length ? runWord(f.running) : solo(f.active.length === 1 ? first?.task.startedAt : undefined)}`,
       alert,
       report,
     }
   }
   if (f.running.length) {
-    const head = f.total ? `已完成 ${f.done}／${f.total} 個任務 · ` : ''
+    const head = f.total ? `${h.doneOf(f.done, f.total)} · ` : ''
     const one = f.running.length === 1 ? f.running[0] : undefined
-    return { live: true, title: one ? one.description : `${f.running.length} 個代理同時在跑`, meta: `${head}${runWord(f.running)}`, alert, report }
+    return { live: true, title: one ? one.description : h.parallel(f.running.length), meta: `${head}${runWord(f.running)}`, alert, report }
   }
-  if (v.main) return { live: true, title: mainLabel(v.main), meta: f.total ? `已完成 ${f.done}／${f.total} 個任務` : '主 session 自己在做，還沒派出代理', alert, report }
-  const meta = f.total ? `已完成 ${f.done}／${f.total} 個任務` : v.agents.length ? `派出的 ${v.agents.length} 個代理都已結束` : '還沒有任務，也還沒派出代理'
-  return { live: false, title: '待命', meta, alert, report }
+  if (v.main) return { live: true, title: mainLabel(v.main, v.lang), meta: f.total ? h.doneOf(f.done, f.total) : h.mainSolo, alert, report }
+  const meta = f.total ? h.doneOf(f.done, f.total) : v.agents.length ? h.allEnded(v.agents.length) : h.nothing
+  return { live: false, title: h.idle, meta, alert, report }
 }
 // ---------- 終端機：git log --graph 風格的文字線 ----------
 
@@ -398,16 +475,6 @@ export type TextRow = {
   sub?: { graph: string; cells: Cell[]; text: string }
 }
 
-/** 每套外觀結束時的用語：公文會簽用「回報／退件／撤回」 */
-const END_WORD: Record<Theme, Record<Exclude<AgentStatus, 'running'>, string>> = {
-  official: { completed: '回報', failed: '退件', stopped: '撤回' },
-  blueprint: { completed: '回報', failed: '失敗', stopped: '已停止' },
-  standard: { completed: '回報', failed: '失敗', stopped: '已停止' },
-  gitlog: { completed: '回報', failed: '失敗', stopped: '已停止' },
-  pert: { completed: '交回', failed: '中斷', stopped: '停止' },
-  pcb: { completed: '回報', failed: '失敗', stopped: '已停止' },
-}
-
 /** 某一列有哪些分支是直直穿過去的（不含這一列才分出或結束的那條） */
 function through(g: Graph, r: number, last: number): Set<number> {
   const s = new Set<number>([0])
@@ -422,6 +489,8 @@ export function textGraph(g: Graph, v: View): TextRow[] {
   const L = g.maxLane + 1
   const last = g.rows.length - 1 + (g.live ? 1 : 0)
   const look = v.theme ?? 'official'
+  const W = words(v.lang)
+  const main = v.main ? mainLabel(v.main, v.lang) : ''
   const blank = (): Cell[] => Array.from({ length: L * 2 }, () => ({ ch: ' ' }))
   const lanes = (r: number) => {
     const c = blank()
@@ -462,7 +531,7 @@ export function textGraph(g: Graph, v: View): TextRow[] {
   // 主幹那一格永遠是線，點畫在右邊一格：點只佔格子中間，放在主幹上會讓上下兩列的線斷開
   head[0] = { ch: '╰', lane: 0 }
   head[1] = { ch: '●', lane: 0, mark: 'task' }
-  const out: TextRow[] = [row(head, -1, { label: v.main ? `主 session · ${mainLabel(v.main)}` : '主 session', tone: v.main ? 'run' : 'dim' })]
+  const out: TextRow[] = [row(head, -1, { label: main ? `${W.mainName} · ${main}` : W.mainName, tone: v.main ? 'run' : 'dim' })]
   const time = (a: FlowAgent) => elapsed(a.startedAt, a.endedAt ?? Math.max(v.now, a.startedAt))
   g.rows.forEach((item, r) => {
     const c = lanes(r)
@@ -471,18 +540,18 @@ export function textGraph(g: Graph, v: View): TextRow[] {
       const doing = item.task.status === 'in_progress'
       c[0] = { ch: '├', lane: 0 }
       c[1] = { ch: doing ? '◉' : '●', lane: 0, mark: 'task' }
-      out.push(row(c, r, { label: `${item.num} ${item.task.subject}${doing ? '  ← 現在' : ''}`, tone: doing ? 'run' : 'bold' }))
+      out.push(row(c, r, { label: `${taskTitle(item.num, item.task.subject, v.lang)}${doing ? W.graph.nowMark : ''}`, tone: doing ? 'run' : 'bold' }))
       return
     }
     const b = g.byId.get(item.agent.id)
     if (!b) return
     const a = item.agent
-    const role = `${roleName(a.type)} · ${a.description}`
+    const role = `${roleName(a.type, v.lang)} · ${a.description}`
     if (item.kind === 'spawn') {
       c[b.from * 2] = { ch: '├', lane: b.from }
       span(c, b.from, b.lane, cross, b.lane)
       c[b.lane * 2] = { ch: '╯', lane: b.lane }
-      out.push(row(c, r, { label: `${role}  ${a.status === 'running' ? `執行中 ${time(a)}` : time(a)}`, tone: a.status === 'running' ? 'run' : undefined, lane: b.lane }))
+      out.push(row(c, r, { label: `${role}  ${a.status === 'running' ? W.graph.agentRunning(time(a)) : time(a)}`, tone: a.status === 'running' ? 'run' : undefined, lane: b.lane }))
       return
     }
     // 結束：完成的合回派它的人；失敗、停止不合回，尾端畫記號
@@ -497,14 +566,14 @@ export function textGraph(g: Graph, v: View): TextRow[] {
       c[b.lane * 2] = { ch: failed ? '✗' : '■', lane: b.lane, mark: failed ? 'fail' : 'stop' }
       tone = failed ? 'fail' : 'stop'
     }
-    const word = a.status === 'running' ? STATUS_WORD.running : END_WORD[look][a.status]
+    const word = a.status === 'running' ? W.status.running : W.end[look][a.status]
     // 摘要畫在這一列下面，也就是較舊那一側：這條分支在那裡還開著
     const below = blank()
     for (const k of older(r)) below[k * 2] = { ch: '│', lane: k }
     const next = finish(below, r - 1)
     out.push(
       row(c, r, {
-        label: `${roleName(a.type)} ${word}　${time(a)}`,
+        label: `${roleName(a.type, v.lang)} ${word}　${time(a)}`,
         tone,
         lane: b.lane,
         sub: a.summary ? { graph: join(next), cells: next, text: a.summary } : undefined,
@@ -515,8 +584,8 @@ export function textGraph(g: Graph, v: View): TextRow[] {
     const c = lanes(last)
     for (const b of g.branches) if (b.endRow === undefined) c[b.lane * 2] = { ch: '◉', lane: b.lane, mark: 'run' }
     const run = g.branches.filter(b => b.endRow === undefined).length
-    const what = [run > 1 ? `${run} 個代理同時在跑` : run === 1 ? '1 個代理在跑' : '', v.main ? `主 session ${mainLabel(v.main)}` : ''].filter(Boolean).join(' · ')
-    out.push(row(c, last, { label: `現在${what ? ` · ${what}` : ''}`, tone: 'run' }))
+    const what = [run > 1 ? W.headline.parallel(run) : run === 1 ? W.graph.oneRunning : '', main ? `${W.mainName} ${main}` : ''].filter(Boolean).join(' · ')
+    out.push(row(c, last, { label: `${W.now}${what ? ` · ${what}` : ''}`, tone: 'run' }))
   }
   return out.reverse()
 }
