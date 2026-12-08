@@ -9,7 +9,7 @@ import { PALETTES, THEMES, barBox, fitDashboard, fontsOf, stamp } from './svg'
 import { LEGEND, TERM, cellStyle, colsOf, laneColor, runsOf, toneStyle, wrapCols } from './term'
 import type { View } from './graph'
 import { LANGS, LANG_NAME, langOfSetting, words } from './i18n'
-import { SWITCH_NAMES, ZOOM_NAMES, nextTheme, nextZoom } from './register'
+import { SWITCH_NAMES, THEME_NAMES, ZOOM_NAMES, nextTheme, nextZoom } from './register'
 
 const PANE = {
   plugin: 'agent-flow',
@@ -1223,6 +1223,7 @@ test('語言指令：/agent-flow-lang en 存進儲存區、面板改成英文；
   // 名稱與大小寫：日本語、PT-BR、zh-tw 都認得
   await runCmd($, 'agent-flow-lang', '日本語')
   expect(store.get('lang')).toBe('ja')
+  expect(await mountSvg($)).toContain(words('ja').blocks.official.tasks)
   await runCmd($, 'agent-flow-lang', 'PT-BR')
   expect(store.get('lang')).toBe('pt-BR')
   await runCmd($, 'agent-flow-lang', 'zh-tw')
@@ -1437,4 +1438,148 @@ test('公文編號：英文羅馬數字、要徑圖事件圈阿拉伯數字', ()
   expect(official).toMatch(/>II\.[ <]/)
   const pert = fitDashboard({ ...v!, theme: 'pert' }, 1300, 900, 1).source
   expect(pert).toMatch(/<circle[^>]*\/>\s*<text[^>]*>1</)
+})
+
+// ---------- 8 種語言的矩陣 ----------
+
+/** 每種語言一組短資料：三個任務、五個代理的描述、一句回報 */
+const DATA: Record<Lang, { tasks: string[]; agents: string[]; summary: string }> = {
+  'zh-TW': { tasks: ['盤點專案結構', '平行分析三個模組', '彙整健檢報告'], agents: ['分析 graph.ts', '分析 svg.ts', '分析 term.ts', '審查 register.tsx', '檢查測試'], summary: '找到三個檔案，全部讀完了，沒有問題' },
+  en: { tasks: ['Survey project structure', 'Analyze three modules in parallel', 'Compile health report'], agents: ['Analyze graph.ts', 'Analyze svg.ts', 'Analyze term.ts', 'Review register.tsx', 'Check the tests'], summary: 'Found three files, read all of them, no problems' },
+  es: { tasks: ['Revisar la estructura del proyecto', 'Analizar tres módulos en paralelo', 'Redactar el informe de salud'], agents: ['Analizar graph.ts', 'Analizar svg.ts', 'Analizar term.ts', 'Revisar register.tsx', 'Comprobar las pruebas'], summary: 'Encontré tres archivos, los leí todos, sin problemas' },
+  fr: { tasks: ['Inventorier la structure du projet', 'Analyser trois modules en parallèle', 'Rédiger le rapport de santé'], agents: ['Analyser graph.ts', 'Analyser svg.ts', 'Analyser term.ts', 'Relire register.tsx', 'Vérifier les tests'], summary: 'Trois fichiers trouvés, tous lus, aucun problème' },
+  de: { tasks: ['Projektstruktur erfassen', 'Drei Module parallel analysieren', 'Gesundheitsbericht zusammenstellen'], agents: ['graph.ts analysieren', 'svg.ts analysieren', 'term.ts analysieren', 'register.tsx prüfen', 'Tests überprüfen'], summary: 'Drei Dateien gefunden, alle gelesen, keine Probleme' },
+  'pt-BR': { tasks: ['Mapear a estrutura do projeto', 'Analisar três módulos em paralelo', 'Compilar o relatório de saúde'], agents: ['Analisar graph.ts', 'Analisar svg.ts', 'Analisar term.ts', 'Revisar register.tsx', 'Verificar os testes'], summary: 'Encontrei três arquivos, li todos, sem problemas' },
+  ja: { tasks: ['プロジェクト構成を棚卸し', '3つのモジュールを並行分析', 'ヘルスチェック報告をまとめる'], agents: ['graph.ts を分析', 'svg.ts を分析', 'term.ts を分析', 'register.tsx をレビュー', 'テストを確認'], summary: '3つのファイルを見つけ、すべて読みました。問題なし' },
+  ko: { tasks: ['프로젝트 구조 파악', '세 모듈을 병렬로 분석', '상태 점검 보고서 작성'], agents: ['graph.ts 분석', 'svg.ts 분석', 'term.ts 분석', 'register.tsx 검토', '테스트 확인'], summary: '파일 세 개를 찾아 모두 읽었고 문제 없음' },
+}
+/** 某語言的兩個畫面：執行中（回報、失敗、停止、還在跑、孫代理）與全部完成 */
+const langViews = (lang: Lang): View[] => {
+  const d = DATA[lang]
+  const task = (i: number, status: Task['status']): Task => ({ id: String(i + 1), subject: d.tasks[i]!, status, source: 'plan', startedAt: status === 'pending' ? undefined : 500 + i * 2_000, doneAt: status === 'completed' ? 2_500 + i * 2_000 : undefined })
+  const ag = (i: number, s: number, e?: number, status?: FlowAgent['status'], parentId?: string): FlowAgent => ({
+    ...agent('abcde'[i]!, s, e, status ?? (e ? 'completed' : 'running'), parentId),
+    description: d.agents[i]!,
+    summary: e ? d.summary : undefined,
+  })
+  return [
+    { tasks: [task(0, 'completed'), task(1, 'in_progress'), task(2, 'pending')], agents: [ag(0, 1_000, 2_500), ag(1, 3_100, 6_000, 'failed'), ag(2, 3_200, 7_000, 'stopped'), ag(3, 3_300), ag(4, 3_400, undefined, undefined, 'd')], now: 9_000, main: { tool: 'Agent' }, lang },
+    { tasks: [task(0, 'completed'), task(1, 'completed'), task(2, 'completed')], agents: [ag(0, 1_000, 2_500), ag(1, 3_100, 6_000, 'failed'), ag(2, 3_200, 7_000, 'stopped')], now: 9_000, lang },
+  ]
+}
+
+test('8 種語言的字典鍵完全相同', () => {
+  const shape = (o: unknown, at: string, out: string[]) => {
+    if (typeof o === 'function') return out.push(`${at}()`)
+    if (o === null || typeof o !== 'object' || Array.isArray(o)) return out.push(at)
+    for (const k of Object.keys(o).sort()) shape((o as Record<string, unknown>)[k], `${at}.${k}`, out)
+  }
+  const keys = (l: Lang) => { const out: string[] = []; shape(words(l), '', out); return out }
+  const base = keys('zh-TW')
+  for (const l of LANGS) expect([l, keys(l)]).toEqual([l, base])
+  // 每個語言真的有自己的字典（不是落回繁中）
+  for (const l of LANGS.filter(l => l !== 'zh-TW')) expect([l, words(l) === words('zh-TW')]).toEqual([l, false])
+  expect(LANGS.map(l => words(l).stamp)).toEqual(['seal', 'bar', 'bar', 'bar', 'bar', 'bar', 'seal', 'seal'])
+})
+
+test('非中日語言不殘留漢字：六套外觀、三種寬度，SVG 與終端機文字', () => {
+  for (const lang of ['en', 'es', 'fr', 'de', 'pt-BR', 'ko'] as const) {
+    for (const v of langViews(lang)) {
+      for (const theme of THEMES) {
+        for (const w of [400, 800, 1200]) {
+          const s = fitDashboard({ ...v, theme }, w, 900, 1).source
+          expect([lang, theme, w, s.match(HAN)?.[0]]).toEqual([lang, theme, w, undefined])
+        }
+        const text = JSON.stringify(textGraph(buildGraph({ ...v, theme }), { ...v, theme }))
+        expect([lang, theme, text.match(HAN)?.[0]]).toEqual([lang, theme, undefined])
+      }
+    }
+  }
+})
+
+test('每種語言字不小於 12px、只用純向量', () => {
+  for (const lang of LANGS) {
+    for (const v of langViews(lang)) {
+      for (const theme of THEMES) {
+        for (const w of [400, 800, 1200]) {
+          const s = fitDashboard({ ...v, theme }, w, 900, 1).source
+          const sizes = [...s.matchAll(/font-size="([\d.]+)"/g)].map(m => Number(m[1]))
+          expect([lang, theme, w, Math.min(...sizes) >= 12]).toEqual([lang, theme, w, true])
+          expect(s).not.toMatch(/<image|foreignObject|url\(|@font-face/)
+          expect(s).toContain(`lang="${words(lang).htmlLang}"`)
+        }
+      }
+    }
+  }
+})
+
+test('每種語言 300 個代理的 SVG 小於 120,000 字', () => {
+  for (const lang of LANGS) {
+    const d = DATA[lang]
+    const named = (a: FlowAgent, i: number): FlowAgent => ({ ...a, description: `${d.agents[i % 5]} ${i}`, summary: d.summary })
+    const agents = [agent('long', 500), ...Array.from({ length: 300 }, (_, i) => agent(`s${i}`, 1_000 + i * 1_000, 1_000 + i * 1_000 + 800))].map(named)
+    const v = { ...view(agents), now: 310_000, lang }
+    for (const theme of THEMES) {
+      const s = fitDashboard({ ...v, theme }, 1200, 900, 1).source
+      expect([lang, theme, s.length < 120_000]).toEqual([lang, theme, true])
+    }
+  }
+})
+
+/** 估出 SVG 每段文字的左右邊界（累加巢狀 translate；旋轉的印不計） */
+const textBoxes = (svg: string, latin: number): { text: string; left: number; right: number }[] => {
+  const unesc = (s: string) => s.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+  const out: { text: string; left: number; right: number }[] = []
+  const stack: number[] = []
+  let dx = 0
+  for (const m of svg.matchAll(/<g\b[^>]*?(\/?)>|<\/g>|<text\b([^>]*)>([\s\S]*?)<\/text>/g)) {
+    if (m[0] === '</g>') { dx = stack.pop() ?? 0; continue }
+    if (m[0].startsWith('<g')) {
+      if (m[1]) continue
+      stack.push(dx)
+      const tr = m[0].match(/transform="translate\(([-\d.]+)[ ,]+[-\d.]+\)( rotate)?/)
+      if (tr) dx += tr[2] ? NaN : Number(tr[1])
+      continue
+    }
+    if (Number.isNaN(dx)) continue
+    const attrs = m[2] ?? ''
+    const x = Number(attrs.match(/ x="([-\d.]+)"/)?.[1] ?? 0)
+    const size = Number(attrs.match(/font-size="([\d.]+)"/)?.[1] ?? 13)
+    const anchor = attrs.match(/text-anchor="(\w+)"/)?.[1] ?? 'start'
+    const text = unesc(m[3] ?? '')
+    const w = textW(text, size, latin)
+    const left = dx + x - (anchor === 'middle' ? w / 2 : anchor === 'end' ? w : 0)
+    out.push({ text, left, right: left + w })
+  }
+  return out
+}
+
+test('文字估算不超出畫布：8 種語言 × 6 套外觀 × 3 種寬度', () => {
+  const bad: string[] = []
+  for (const lang of LANGS) {
+    for (const v of langViews(lang)) {
+      for (const theme of THEMES) {
+        for (const w of [400, 800, 1200]) {
+          const s = fitDashboard({ ...v, theme }, w, 900, 1).source
+          const width = Number(s.match(/viewBox="0 0 ([\d.]+)/)?.[1])
+          const over = textBoxes(s, theme === 'gitlog' ? 0.602 : 0.56).filter(b => b.left < -1 || b.right > width + 1)
+          for (const b of over) bad.push(`${lang} ${theme} ${w}: ${b.text} [${Math.round(b.left)}, ${Math.round(b.right)}] / ${width}`)
+        }
+      }
+    }
+  }
+  expect(bad).toEqual([])
+})
+
+test('參數聯集沒有一詞多指：每種語言的外觀、字級、開關詞都解析到自己的目標', () => {
+  const low = (s: string) => s.trim().toLowerCase()
+  for (const lang of LANGS) {
+    const a = words(lang).args
+    for (const [k, list] of Object.entries(a.themes)) for (const word of list) expect([lang, word, THEME_NAMES.get(low(word))]).toEqual([lang, word, k])
+    for (const [k, list] of Object.entries(a.zooms)) for (const word of list) expect([lang, word, ZOOM_NAMES.get(low(word))]).toEqual([lang, word, k])
+    for (const word of a.bigger) expect([lang, word, ZOOM_NAMES.get(low(word))]).toEqual([lang, word, '+'])
+    for (const word of a.smaller) expect([lang, word, ZOOM_NAMES.get(low(word))]).toEqual([lang, word, '-'])
+    for (const word of a.on) expect([lang, word, SWITCH_NAMES.get(low(word))]).toEqual([lang, word, 'on'])
+    for (const word of a.off) expect([lang, word, SWITCH_NAMES.get(low(word))]).toEqual([lang, word, 'off'])
+  }
 })

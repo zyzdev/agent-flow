@@ -741,7 +741,11 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
     const bar = t === 'official' && W.stamp === 'bar' && a.status !== 'running'
     const sealWord = W.end.official[a.status === 'running' ? 'completed' : a.status]
     const box = bar ? barBox(sealWord, 28) : undefined
-    const out: string[] = [id.body, txt(tx + id.w, cy + 4.5, bar ? role : `${role} ${word}`, tone, 13, 700)]
+    // 窄版放不下「角色 狀態」時，狀態字改寫在下一行（摘要的第一行）；寬版放不下就截斷
+    const room = right - tx - id.w
+    const lead = !bar && o.inline && textW(`${role} ${word}`, 13) > room ? word : ''
+    const first = clip(bar || lead ? role : `${role} ${word}`, room, 13)
+    const out: string[] = [id.body, txt(tx + id.w, cy + 4.5, first, tone, 13, 700)]
     if (box) {
       const sx = tx + id.w + textW(role, 13) + 10 + box.w / 2
       out.push(stamp(t, sx, cy, sealWord, a.status === 'completed' ? 'mark' : a.status === 'failed' ? 'fail' : 'stop', 28, age !== undefined ? once('stamp', 0.5, age, 0.4 + lg) : '', 'bar', v.lang))
@@ -749,12 +753,14 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
     let extra = 0
     if (o.inline) {
       // 窄版：摘要寫在下一行，最多兩行
-      if (why) {
+      if (why || lead) {
         // 橫式印比字高、又斜著蓋，摘要往下讓 8px 才不壓到印
         const drop = box ? 8 : 0
-        const ls = wrapLines(why, right - tx, 12, 2)
-        ls.forEach((l, k) => out.push(txt(tx, cy + 22 + drop + k * 17, l, a.status === 'completed' ? 'f-ink2' : tone, 12)))
-        extra = ls.length * 17 + drop
+        const ls = why ? wrapLines(why, right - tx, 12, 2) : []
+        if (lead) out.push(txt(tx, cy + 22 + drop, clip(lead, right - tx, 12), tone, 12, 700))
+        const top = lead ? 17 : 0
+        ls.forEach((l, k) => out.push(txt(tx, cy + 22 + drop + top + k * 17, l, a.status === 'completed' ? 'f-ink2' : tone, 12)))
+        extra = ls.length * 17 + drop + top
       }
     }
     texts.push(fadeIn ? `<g${fadeIn}>${out.join('')}</g>` : out.join(''))
@@ -1208,7 +1214,8 @@ function legend(v: View, t: Theme, w: number): Part {
     for (const item of LG.gitlog) {
       const cur = comment[comment.length - 1]
       if (cur !== undefined && mixW(`${cur}${LG.gap}${item}`, 12) <= w) comment[comment.length - 1] = `${cur}${LG.gap}${item}`
-      else comment.push(cur === undefined ? item : `# ${item}`)
+      // 單項就比一行寬（翻譯較長）：截斷，不超出畫布
+      else comment.push(clip(cur === undefined ? item : `# ${item}`, w, 12, MONO_EM))
     }
   }
   for (const l of comment) {
