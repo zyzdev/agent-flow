@@ -4,7 +4,7 @@
 // 用負的 animation-delay 接上每 2 秒的重畫，過了時效就畫最終狀態，閒置時整張靜止。純向量。
 import type { AgentStatus, FlowAgent, Lang, Task, TaskStatus, Theme } from '../types'
 
-import { LATIN_EM, MONO_EM, buildFlow, buildGraph, clip, elapsed, esc, foldNote, headline, mainLabel, roleLegend, roleName, textW, wrapLines } from './graph'
+import { LATIN_EM, MONO_EM, buildFlow, buildGraph, clip, elapsed, esc, foldNote, headline, mainLabel, roleAndDesc, roleLegend, roleName, startsWithDigit, taskTitle, textW, wrapLines } from './graph'
 import type { Branch, Flow, Graph, Headline, View } from './graph'
 import { gitLines } from './gitlog'
 import type { GitLine } from './gitlog'
@@ -524,7 +524,8 @@ function gitBlock(g: Graph, v: View, w: number, o: GraphOpts): Part {
         const tw = textW(time, 12, MONO_EM) + 14
         const fit = (s: string) => clip(s, right - x - tw, GL.label, MONO_EM)
         if (row.kind === 'spawn') {
-          parts.push(txt(x, by, fit(who), 'f-ink', GL.label))
+          const rd = roleAndDesc(roleName(a.type, v.lang), a.description, right - x - tw, GL.label, MONO_EM)
+          if (rd.role) parts.push(txt(x, by, rd.desc ? `${rd.role} · ${rd.desc}` : rd.role, 'f-ink', GL.label))
           parts.push(timeAt(by, time, a.status === 'running' ? 'f-ink' : 'f-ink2', a.status === 'running' ? 700 : 400))
         } else if (a.status === 'completed') {
           parts.push(txt(x, by, fit(G.merge(who)), 'f-ink', GL.label, 700))
@@ -666,7 +667,7 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
       marks.push(taskDot(t, TX, cy, 'completed', 6))
       back.push(path(`M${TX + 12} ${n(cy)} H${n(LX - 8)}`, 's-mute', 1, 'stroke-dasharray="1 4"'))
       // 任務名優先：放不下時先截說明
-      const name = clip(`${pcb ? 'TP' : ''}${numbered(seg.num, seg.task.subject)}`, right - LX, 13)
+      const name = clip(`${pcb ? 'TP' : ''}${taskTitle(seg.num, seg.task.subject, v.lang)}`, right - LX, 13)
       const room = right - LX - textW(name, 13) - textW(' · ', 13)
       const full = foldNote(seg, false, v.lang)
       const note = room < 60 ? '' : textW(full, 12) <= room ? full : clip(foldNote(seg, true, v.lang), room, 12)
@@ -691,7 +692,9 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
       const tp = pcb ? `TP${row.num}` : ''
       const TL = LX + (tp ? monoW(tp, 12) + 7 : 0)
       // 要徑圖：任務用國字編號，和事件圈的數字分開
-      const title = tp ? task.subject : pert ? GW.pertTitle(W.eventNumber(row.num - 1), task.subject) : numbered(row.num, task.subject)
+      // 要徑圖用阿拉伯數字編號的語言，標題又以數字開頭時，跟一般外觀一樣用編號寫法
+      const ev = W.eventNumber(row.num - 1)
+      const title = tp ? task.subject : pert && !(startsWithDigit(ev) && startsWithDigit(task.subject)) ? GW.pertTitle(ev, task.subject) : taskTitle(row.num, task.subject, v.lang)
       const oneLine = textW(title, 15) * 0.92 + tw + 10 <= right - TL
       const lines2 = oneLine ? [title] : balance(title, right - TL - 8, 15)
       const lastW = textW(lines2[lines2.length - 1] ?? '', 15)
@@ -737,14 +740,11 @@ function graphBlock(g: Graph, f: Flow, v: View, t: Theme, w: number, o: GraphOpt
       const time = noted !== base && textW(`${role} · ${a.description}`, 13) + textW(noted, 12) + 12 > right - tx ? base : noted
       if (pert) nodes.push({ x: lx(b.from), y: cy, crit: !!role2 || critLane(b.from, r), how: age !== undefined ? once('pop', 0.4, age, lg) : '' })
       const tw = textW(time, 12) + 12
-      const id = tag(a, tx, cy)
-      // 角色名（外掛的代理類型可能很長）也不能壓到右邊的用時：連說明的開頭都放不下時拿掉說明、截短角色名
-      const avail = right - tx - id.w - tw
-      const roleW = textW(`${role} · `, 13)
-      const short = roleW + textW('……', 13) > avail
-      const who = short ? clip(role, avail, 13) : role
-      const desc = short ? '' : clip(a.description, avail - roleW, 13)
-      const label = `${id.body}<text x="${n(tx + id.w)}" y="${n(cy + 4.5)}" class="f-ink" font-size="13"><tspan font-weight="700">${esc(who)}</tspan>${short ? '' : `<tspan class="f-ink2"> · </tspan>${esc(desc)}`}</text>`
+      // 電路板的元件編號（A1）連自己都放不下時不畫，免得壓到用時（最窄的面板、很深的巢狀）
+      const id = ((t0 = tag(a, tx, cy)) => (t0.w <= right - tx - tw ? t0 : { body: '', w: 0 }))()
+      // 角色名（外掛的代理類型可能很長）也不能壓到右邊的用時：說明放不下幾個字就拿掉、截短角色名；角色名粗體約寬 7%
+      const fit = roleAndDesc(role, a.description, right - tx - id.w - tw, 13, LATIN_EM, 1.07)
+      const label = `${id.body}${fit.role ? `<text x="${n(tx + id.w)}" y="${n(cy + 4.5)}" class="f-ink" font-size="13"><tspan font-weight="700">${esc(fit.role)}</tspan>${fit.desc ? `<tspan class="f-ink2"> · </tspan>${esc(fit.desc)}` : ''}</text>` : ''}`
       const timeTxt = pert && role2
         ? txt(right, cy + 4.5, time, 'f-mark', 12, 700, 'text-anchor="end"')
         : txt(right, cy + 4.5, time, timeCls(a), 12, a.status === 'running' ? 700 : 400, 'text-anchor="end"')
@@ -1773,11 +1773,6 @@ export function altText(v: View): string {
       return A.branch(who(b), src, end)
     })
     .join(A.branchSep)
-  const tasks = W.list(v.tasks.map((task: Task, i) => A.task(i + 1, task.subject, W.taskStatus[task.status])))
+  const tasks = W.list(v.tasks.map((task: Task, i) => A.task(taskTitle(i + 1, task.subject, v.lang), W.taskStatus[task.status])))
   return A.whole({ main: v.main ? mainLabel(v.main, v.lang) : '', live: hl.live, title: hl.title, meta: hl.meta, tasks, branches, alert: hl.alert?.text ?? '' })
-}
-
-/** 分支圖的任務標題前加編號；標題本身以數字開頭（「3 つの…」）時編號後加句點，免得兩個數字讀成一個 */
-function numbered(num: number, subject: string): string {
-  return /^\d/.test(subject) ? `${num}. ${subject}` : `${num} ${subject}`
 }

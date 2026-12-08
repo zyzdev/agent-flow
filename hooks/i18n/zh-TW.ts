@@ -1,11 +1,10 @@
 // 繁體中文：面板上所有固定文字的來源。其他語言的字典以這個物件的型別（Words）為準。
 // 帶數字或名稱的句子寫成函式，各語言自己決定語序。
-import type { AgentStatus, TaskStatus, Theme, Zoom } from '../../types'
+import type { AgentStatus, LangFrom, TaskStatus, Theme, Zoom } from '../../types'
 
 type Ends = Record<Exclude<AgentStatus, 'running'>, string>
 type Cmd = { description: string; argumentHint?: string }
 type CmdKey = 'agentFlow' | 'zoom' | 'reset' | 'theme' | 'lang'
-type From = 'command' | 'setting' | 'system' | 'default'
 
 const NUMERALS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
 
@@ -192,7 +191,7 @@ const zhTW = {
     notMerged: (status: string) => `${status}，沒有合回`,
     branch: (who: string, src: string, end: string) => `${who}${src}，${end}`,
     branchSep: '；',
-    task: (num: number, subject: string, status: string) => `${num} ${subject}（${status}）`,
+    task: (title: string, status: string) => `${title}（${status}）`,
     whole: (p: { main: string; live: boolean; title: string; meta: string; tasks: string; branches: string; alert: string }) =>
       `Agent Flow：${p.main ? `主 session：${p.main}。` : ''}${p.live ? `現在「${p.title}」` : p.title}（${p.meta}）${p.tasks ? `。任務：${p.tasks}` : ''}${p.branches ? `。分支：${p.branches}` : ''}${p.alert ? `。${p.alert}` : ''}`,
   },
@@ -242,7 +241,7 @@ const zhTW = {
     themeUnknown: (arg: string) => `認不得「${arg}」。可以用：公文、藍晒圖、標準、字元圖、要徑圖、電路板（或 official、blueprint、standard、gitlog、pert、pcb）。`,
     theme: (word: string) => `Agent Flow 外觀：${word}`,
     /** 語言從哪裡來 */
-    langFrom: { command: '用 /agent-flow-lang 設定', setting: '跟隨 Claude Code 的 language 設定', system: '跟隨系統語言', default: '預設' } as Record<From, string>,
+    langFrom: { command: '用 /agent-flow-lang 設定', setting: '跟隨 Claude Code 的 language 設定', system: '跟隨系統語言', default: '預設' } as Record<LangFrom, string>,
     langNow: (name: string, from: string, codes: string) => `Agent Flow 語言：${name}（${from}）。可用：${codes}、auto（跟隨 Claude Code 的 language 設定，沒有再跟系統語言）。`,
     langSet: (name: string) => `Agent Flow 語言：${name}。`,
     langAuto: (name: string, from: string) => `Agent Flow 語言改回自動：${name}（${from}）。`,

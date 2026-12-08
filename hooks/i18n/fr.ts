@@ -166,7 +166,7 @@ export default {
     notMerged: (status: string) => `${status}, non fusionné`,
     branch: (who: string, src: string, end: string) => `${who} ${src}, ${end}`,
     branchSep: ' ; ',
-    task: (num: number, subject: string, status: string) => `${num} ${subject} (${status})`,
+    task: (title: string, status: string) => `${title} (${status})`,
     whole: (p: { main: string; live: boolean; title: string; meta: string; tasks: string; branches: string; alert: string }) =>
       `Agent Flow : ${p.main ? `session principale : ${p.main}. ` : ''}${p.live ? `En cours « ${p.title} »` : p.title} (${p.meta})${p.tasks ? `. Tâches : ${p.tasks}` : ''}${p.branches ? `. Branches : ${p.branches}` : ''}${p.alert ? `. ${p.alert}` : ''}`,
   },

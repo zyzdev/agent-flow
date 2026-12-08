@@ -163,7 +163,7 @@ export default {
     notMerged: (status: string) => `${status}, 병합되지 않음`,
     branch: (who: string, src: string, end: string) => `${who} ${src}, ${end}`,
     branchSep: '; ',
-    task: (num: number, subject: string, status: string) => `${num} ${subject} (${status})`,
+    task: (title: string, status: string) => `${title} (${status})`,
     whole: (p: { main: string; live: boolean; title: string; meta: string; tasks: string; branches: string; alert: string }) =>
       `Agent Flow: ${p.main ? `메인 세션: ${p.main}. ` : ''}${p.live ? `지금 "${p.title}"` : p.title} (${p.meta})${p.tasks ? `. 작업: ${p.tasks}` : ''}${p.branches ? `. 브랜치: ${p.branches}` : ''}${p.alert ? `. ${p.alert}` : ''}`,
   },

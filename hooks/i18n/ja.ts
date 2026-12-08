@@ -165,7 +165,7 @@ export default {
     notMerged: (status: string) => `${status}、マージなし`,
     branch: (who: string, src: string, end: string) => `${who}は${src}、${end}`,
     branchSep: '；',
-    task: (num: number, subject: string, status: string) => `${num} ${subject}（${status}）`,
+    task: (title: string, status: string) => `${title}（${status}）`,
     whole: (p: { main: string; live: boolean; title: string; meta: string; tasks: string; branches: string; alert: string }) =>
       `Agent Flow：${p.main ? `メインセッション：${p.main}。` : ''}${p.live ? `現在「${p.title}」` : p.title}（${p.meta}）${p.tasks ? `。タスク：${p.tasks}` : ''}${p.branches ? `。ブランチ：${p.branches}` : ''}${p.alert ? `。${p.alert}` : ''}`,
   },

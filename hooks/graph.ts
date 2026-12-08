@@ -69,6 +69,25 @@ export function textW(s: string, size: number, latin = LATIN_EM): number {
   return w * size
 }
 
+/** 任務標題前加編號。標題本身以數字開頭（「3 つの…」「３件」）時改用該語言的編號寫法（「1、」「1.」），免得兩個數字讀成一個 */
+export function taskTitle(num: number, subject: string, lang?: Lang): string {
+  return startsWithDigit(subject) ? words(lang).graph.numbered(num, subject) : `${num} ${subject}`
+}
+
+export const startsWithDigit = (s: string): boolean => /^\p{Nd}/u.test(s)
+
+/**
+ * 「角色 · 說明」放進 px 寬：說明至少留幾個字，否則拿掉說明、只截角色名；
+ * 連角色名的第一個字都放不下就不寫（只剩一個刪節號沒有意義，還會壓到右邊的用時）。bold 是角色名粗體的加寬比例
+ */
+export function roleAndDesc(role: string, desc: string, px: number, size: number, latin = LATIN_EM, bold = 1): { role: string; desc: string } {
+  const roleW = textW(`${role} · `, size, latin) * bold
+  const descW = textW(desc.replace(/\s+/g, ' ').trim(), size, latin)
+  if (roleW + Math.min(descW, textW('Revie…', size, latin)) <= px) return { role, desc: clip(desc, px - roleW, size, latin) }
+  const r = clip(role, px / bold, size, latin)
+  return { role: r === '…' ? '' : r, desc: '' }
+}
+
 export function clip(text: string, px: number, size: number, latin = LATIN_EM): string {
   const max = px / size
   let w = 0
@@ -474,7 +493,7 @@ export function textGraph(g: Graph, v: View): TextRow[] {
       const doing = item.task.status === 'in_progress'
       c[0] = { ch: '├', lane: 0 }
       c[1] = { ch: doing ? '◉' : '●', lane: 0, mark: 'task' }
-      out.push(row(c, r, { label: `${item.num} ${item.task.subject}${doing ? W.graph.nowMark : ''}`, tone: doing ? 'run' : 'bold' }))
+      out.push(row(c, r, { label: `${taskTitle(item.num, item.task.subject, v.lang)}${doing ? W.graph.nowMark : ''}`, tone: doing ? 'run' : 'bold' }))
       return
     }
     const b = g.byId.get(item.agent.id)

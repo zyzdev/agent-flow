@@ -5,7 +5,7 @@ import type { FlowAgent, Lang, Task, Theme, Zoom } from '../types'
 import { buildGraph, textGraph, textW, wrapLines } from './graph'
 import { criticalOf } from './pert'
 import { gitLines, gitText } from './gitlog'
-import { BAR_EM, PALETTES, THEMES, barBox, chip, fitDashboard, fontsOf, stamp } from './svg'
+import { BAR_EM, PALETTES, THEMES, altText, barBox, chip, fitDashboard, fontsOf, stamp } from './svg'
 import { LEGEND, TERM, cellStyle, colsOf, laneColor, runsOf, toneStyle, wrapCols } from './term'
 import type { View } from './graph'
 import { LANGS, LANG_NAME, langOfLocale, langOfSetting, words } from './i18n'
@@ -1719,39 +1719,81 @@ test('公文的橫式印不溢出畫布：歐洲語言、外掛代理類型（�
   expect(bad).toEqual([])
 })
 
-test('派出列：角色名太長（外掛代理類型）時截短，不壓到右邊的用時', () => {
+test('派出列：角色名太長（外掛代理類型）時截短，不壓到右邊的用時；巢狀到最窄的面板也一樣', () => {
+  const ROLE = 'superpowers:code-reviewer'
   const bad: string[] = []
   let seen = 0
-  const long = { ...agent('a', 1_000), type: 'superpowers:code-reviewer', description: 'Review the branch' }
+  let withDesc = 0
+  // 深度 1～3：外層用內建類型，最裡面那個是長類型
+  const chains: FlowAgent[][] = [
+    [{ ...agent('a', 1_000), type: ROLE, description: 'Review the branch' }],
+    [agent('a', 1_000), { ...agent('b', 1_100, undefined, 'running', 'a'), type: ROLE, description: 'Review the branch' }],
+    [agent('a', 1_000), agent('b', 1_100, undefined, 'running', 'a'), { ...agent('c', 1_200, undefined, 'running', 'b'), type: ROLE, description: 'Review the branch' }],
+  ]
   for (const lang of LANGS) {
     for (const theme of THEMES) {
-      for (const w of [300, 360, 400, 600]) {
-        const full = fitDashboard({ ...view([long]), lang, theme }, w, 900, 1).source
-        // 只看分支圖：同一列的角色名與用時在同一個座標系
-        const s = full.slice(full.indexOf('data-part="graph"'), full.indexOf('data-part="graph-end"'))
-        const boxes = textBoxes(s, theme === 'gitlog' ? 0.602 : 0.56)
-        const label = boxes.find(b => b.text.startsWith('superpowers'))
-        const time = boxes.find(b => b !== label && /\d+s$/.test(b.text))
-        if (!label || !time) continue
-        seen++
-        if (label.right > time.left - 4) bad.push(`${lang} ${theme} ${w}: "${label.text}" ends ${Math.round(label.right)} > "${time.text}" starts ${Math.round(time.left)}`)
+      for (const list of chains) {
+        for (const w of [240, 300, 360, 400, 600, 1200, 2000]) {
+          const full = fitDashboard({ ...view(list), lang, theme }, w, 900, 1).source
+          // 只看分支圖，逐列比：同一個 y 的字都不能壓到這一列右邊的用時（連只剩「…」的字也算）
+          const s = full.slice(full.indexOf('data-part="graph"'), full.indexOf('data-part="graph-end"'))
+          const rows = new Map<string, { text: string; left: number; right: number }[]>()
+          for (const m of s.matchAll(/<text\b[^>]*\by="([-\d.]+)"[^>]*>[\s\S]*?<\/text>/g)) {
+            const box = textBoxes(m[0], theme === 'gitlog' ? 0.602 : 0.56)[0]
+            if (box) rows.set(m[1], [...(rows.get(m[1]) ?? []), box])
+          }
+          for (const [y, boxes] of rows) {
+            const time = boxes.find(b => /\d+s$/.test(b.text))
+            if (!time) continue
+            for (const b of boxes) {
+              if (b === time) continue
+              const head = b.text.split(' · ')[0].replace(/…$/, '')
+              if (head && ROLE.startsWith(head)) {
+                seen++
+                if (b.text.includes(' · ')) withDesc++
+              }
+              if (b.right > time.left - 4) bad.push(`${lang} ${theme} d${list.length} ${w} y${y}: "${b.text}" ends ${Math.round(b.right)} > "${time.text}" starts ${Math.round(time.left)}`)
+              // 說明被截短時至少留幾個字，不要只剩一個字母加刪節號
+              const desc = b.text.split(' · ')[1]
+              if (desc?.endsWith('…') && desc.length - 1 < 4) bad.push(`${lang} ${theme} d${list.length} ${w}: description too short "${b.text}"`)
+            }
+          }
+        }
       }
     }
   }
   expect(bad).toEqual([])
-  expect(seen).toBeGreaterThan(100)
+  expect(seen).toBeGreaterThan(300)
+  // 寬的時候角色名與說明都在
+  expect(withDesc).toBeGreaterThan(0)
 })
 
-test('任務名以數字開頭時，分支圖的任務編號後面加句點，不會讀成一個數', () => {
+test('任務名以數字開頭時，編號與標題之間加該語言的分隔，各外觀、終端機文字版與替代文字一致', () => {
   const t = (subject: string): Task => ({ id: '1', subject, status: 'in_progress', source: 'plan', startedAt: 500 })
-  for (const theme of ['official', 'blueprint', 'standard'] as const) {
-    const s = fitDashboard({ ...view([], [t('3 つのモジュールを並列で分析')]), lang: 'ja', theme }, 1200, 900, 1).source
-    expect([theme, s.includes('>1. 3 つの')]).toEqual([theme, true])
-    expect([theme, s.includes('>1 3 つの')]).toEqual([theme, false])
+  const cases: [Lang, string, string, string][] = [
+    // 語言、任務名、一般寫法、要徑圖（國字編號不會跟數字混在一起，照原本的全形空白）
+    ['ja', '3 つのモジュールを並列で分析', '1、3 つの', '一　3 つの'],
+    ['ja', '３つのモジュール', '1、３つの', '一　３つの'],
+    ['en', '3 modules in parallel', '1. 3 modules', '1. 3 modules'],
+    ['ko', '3개 모듈 분석', '1. 3개', '1. 3개'],
+  ]
+  for (const [lang, subject, want, pertWant] of cases) {
+    const v = { ...view([], [t(subject)]), lang }
+    for (const theme of THEMES) {
+      // 電路板的 TP 編號用不同字型另外畫，標題自成一段
+      if (theme === 'pcb') continue
+      const s = fitDashboard({ ...v, theme }, 1200, 900, 1).source
+      const w = theme === 'pert' ? pertWant : want
+      expect([lang, theme, subject, s.includes(`>${w}`)]).toEqual([lang, theme, subject, true])
+    }
+    expect([lang, subject, textGraph(buildGraph(v), v).map(r => r.label).join('\n').includes(want)]).toEqual([lang, subject, true])
+    expect([lang, subject, altText(v).includes(want)]).toEqual([lang, subject, true])
   }
   // 不是數字開頭就照舊（繁中輸出不變）
-  const zh = fitDashboard(view([], [t('盤點專案結構')]), 1200, 900, 1).source
-  expect(zh).toContain('>1 盤點專案結構')
+  const plain = view([], [t('盤點專案結構')])
+  expect(fitDashboard(plain, 1200, 900, 1).source).toContain('>1 盤點專案結構')
+  expect(textGraph(buildGraph(plain), plain).map(r => r.label).join('\n')).toContain('1 盤點專案結構')
+  expect(altText(plain)).toContain('1 盤點專案結構')
 })
 
 test('參數聯集沒有一詞多指：每種語言的外觀、字級、開關詞都解析到自己的目標', () => {
