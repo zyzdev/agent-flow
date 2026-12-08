@@ -342,6 +342,8 @@ try {
         state = JSON.parse(r.result.value ?? '{}')
       }
       if (state.error || !state.done) throw new Error(`${lang}/${shot}: ${state.error ?? 'page did not finish'}`)
+      // 動畫（處理中的呼吸、主幹流光）停在起點，每次重跑截到同一格
+      await S('Runtime.evaluate', { expression: 'document.getAnimations().forEach(a => { a.pause(); a.currentTime = 0 })' })
       await sleep(250)
       const { data } = await S('Page.captureScreenshot', { format: 'png' })
       const buf = Buffer.from(data, 'base64')
