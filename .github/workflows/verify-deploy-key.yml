@@ -1,0 +1,15 @@
+# 臨時：確認 RELEASE_DEPLOY_KEY 能在 runner 上認證並有寫入權限。合併前會刪掉。
+name: verify-deploy-key
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+      - run: git remote get-url origin
+      - run: ssh -T git@github.com || true
+      - run: git push --dry-run origin "$(git rev-parse HEAD):refs/heads/release-dryrun-check"

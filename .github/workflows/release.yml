@@ -75,9 +75,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      # release 分支的規則只讓這把 deploy key 更新（個人 repo 不能把 GitHub Actions 設成例外），
+      # 所以用它 checkout，最後一步的 git push 才會走它。建立 Release 仍用 GITHUB_TOKEN。
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
       - name: Commit list since previous tag
         run: |
